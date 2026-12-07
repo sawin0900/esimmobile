@@ -17,28 +17,95 @@ export type Product = {
     internet_description?: string;
   };
   deliveryType?: string;
+  description?: string;
 };
 
-export default function CatalogClient({ products, meta }: { products: Product[]; meta?: { fetched?: number; excluded?: number } }) {
-  const [q, setQ] = useState("");
+export default function CatalogClient({
+  products,
+  meta,
+  initialQuery = "",
+  initialStatus = "success",
+}: {
+  products: Product[];
+  meta?: { fetched?: number; excluded?: number };
+  initialQuery?: string;
+  initialStatus?: "success" | "error";
+}) {
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(products);
+  const [catalogMeta, setCatalogMeta] = useState(meta);
+  const [loadStatus, setLoadStatus] = useState<"loading" | "success" | "error">(initialStatus);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [q, setQ] = useState(initialQuery);
   const [country, setCountry] = useState("");
+  const [scope, setScope] = useState<"all" | "country" | "region">("all");
   const [type, setType] = useState<"all" | "normal" | "unlimited">("all");
   const [sort, setSort] = useState<"price-asc" | "price-desc" | "gb-desc" | "days-desc">("price-asc");
   const [minGb, setMinGb] = useState("");
   const [maxGb, setMaxGb] = useState("");
   const [maxDays, setMaxDays] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+
+  const retryLoading = async () => {
+    setIsRetrying(true);
+    setLoadStatus("loading");
+    try {
+      const response = await fetch("/api/catalog/products", { cache: "no-store" });
+      if (!response.ok) throw new Error("catalog-unavailable");
+      const data = await response.json();
+      const items = Array.isArray(data.items) ? data.items : null;
+      if (!items) throw new Error("invalid-catalog-response");
+      setCatalogProducts(items);
+      setCatalogMeta({
+        fetched: data.fetched,
+        excluded: data.excluded,
+      });
+      setLoadStatus("success");
+    } catch {
+      setLoadStatus("error");
+    } finally {
+      setIsRetrying(false);
+    }
+  };
+
+  const uniqueProducts = useMemo(() => {
+    const seen = new Set<string>();
+    return catalogProducts.filter((product) => {
+      if (!product.id || seen.has(product.id)) return false;
+      seen.add(product.id);
+      return true;
+    });
+  }, [catalogProducts]);
 
   const countries = useMemo(() => {
     const set = new Set<string>();
-    products.forEach(p => {
+    uniqueProducts.forEach(p => {
       const c = p.attributes?.country_code;
       if (c) set.add(c);
     });
     return Array.from(set).sort();
-  }, [products]);
+  }, [uniqueProducts]);
+
+  const popularDestinations = useMemo(() => {
+    const preferred = [
+      { code: "TR", name: "Турция" },
+      { code: "AE", name: "ОАЭ" },
+      { code: "TH", name: "Таиланд" },
+      { code: "EU", name: "Европа" },
+      { code: "US", name: "США" },
+      { code: "GE", name: "Грузия" },
+    ];
+    return preferred.filter((destination) => uniqueProducts.some((product) => {
+      const code = String(product.attributes?.country_code || "").toUpperCase();
+      const name = String(product.name || "").toLowerCase();
+      return code === destination.code ||
+        code.split(",").map((item) => item.trim()).includes(destination.code) ||
+        name.includes(destination.name.toLowerCase());
+    }));
+  }, [uniqueProducts]);
 
   const filtered = useMemo(() => {
-    let list = products.slice();
+    let list = uniqueProducts.slice();
     if (q.trim()) {
       const s = q.trim().toLowerCase();
       list = list.filter(p => {
@@ -51,6 +118,14 @@ export default function CatalogClient({ products, meta }: { products: Product[];
       });
     }
     if (country) list = list.filter(p => p.attributes?.country_code === country);
+    if (scope === "country") list = list.filter(p => {
+      const code = String(p.attributes?.country_code || "");
+      return Boolean(code) && !code.includes(",") && code.length === 2;
+    });
+    if (scope === "region") list = list.filter(p => {
+      const code = String(p.attributes?.country_code || "");
+      return code.includes(",") || code.toUpperCase() === "EU";
+    });
     if (type === "normal") list = list.filter(p => !isUnlimited(p.attributes));
     if (type === "unlimited") list = list.filter(p => isUnlimited(p.attributes));
     if (minGb) {
@@ -65,6 +140,14 @@ export default function CatalogClient({ products, meta }: { products: Product[];
       const n = Number(maxDays);
       if (n > 0) list = list.filter(p => (p.attributes?.package_period_days || 999) <= n);
     }
+    if (minPrice) {
+      const n = Number(minPrice);
+      if (n >= 0) list = list.filter(p => Number(p.price) >= n);
+    }
+    if (maxPrice) {
+      const n = Number(maxPrice);
+      if (n > 0) list = list.filter(p => Number(p.price) <= n);
+    }
     list.sort((a, b) => {
       if (sort === "price-asc") return Number(a.price) - Number(b.price);
       if (sort === "price-desc") return Number(b.price) - Number(a.price);
@@ -73,14 +156,14 @@ export default function CatalogClient({ products, meta }: { products: Product[];
       return 0;
     });
     return list;
-  }, [products, q, country, type, sort, minGb, maxGb, maxDays]);
+  }, [uniqueProducts, q, country, scope, type, sort, minGb, maxGb, maxDays, minPrice, maxPrice]);
 
   const reset = () => {
-    setQ(""); setCountry(""); setType("all"); setSort("price-asc");
-    setMinGb(""); setMaxGb(""); setMaxDays("");
+    setQ(""); setCountry(""); setScope("all"); setType("all"); setSort("price-asc");
+    setMinGb(""); setMaxGb(""); setMaxDays(""); setMinPrice(""); setMaxPrice("");
   };
 
-  const hasFilters = q || country || type !== "all" || minGb || maxGb || maxDays || sort !== "price-asc";
+  const hasFilters = q || country || scope !== "all" || type !== "all" || minGb || maxGb || maxDays || minPrice || maxPrice || sort !== "price-asc";
 
   return (
     <>
@@ -100,6 +183,14 @@ export default function CatalogClient({ products, meta }: { products: Product[];
               const info = countryInfo(c);
               return <option key={c} value={c}>{info.name}</option>;
             })}
+          </select>
+        </div>
+        <div className="filterGroup">
+          <label>Тип покрытия</label>
+          <select value={scope} onChange={e => setScope(e.target.value as "all" | "country" | "region")}>
+            <option value="all">Все покрытия</option>
+            <option value="country">Отдельные страны</option>
+            <option value="region">Регионы и группы стран</option>
           </select>
         </div>
         <div className="filterGroup">
@@ -130,21 +221,70 @@ export default function CatalogClient({ products, meta }: { products: Product[];
           <label>Макс. дней</label>
           <input type="number" placeholder="Например, 30" value={maxDays} onChange={e => setMaxDays(e.target.value)} />
         </div>
+        <div className="filterGroup">
+          <label>Цена, ₽</label>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+            <input type="number" placeholder="От" value={minPrice} onChange={e => setMinPrice(e.target.value)} />
+            <input type="number" placeholder="До" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} />
+          </div>
+        </div>
       </div>
       <div>
+        {loadStatus === "loading" && (
+          <div className="catalogLoading" role="status" aria-live="polite">
+            <span className="catalogSpinner" aria-hidden="true" />
+            <strong>Загружаем тарифы</strong>
+            <p>Проверяем актуальный каталог.</p>
+          </div>
+        )}
+        {loadStatus === "error" && (
+          <div className="catalogError" role="alert">
+            <span className="catalogErrorIcon" aria-hidden="true">!</span>
+            <h3>Не удалось загрузить тарифы</h3>
+            <p>Проверьте подключение к интернету или попробуйте ещё раз.</p>
+            <button type="button" onClick={retryLoading} disabled={isRetrying}>
+              {isRetrying ? "Повторная загрузка..." : "Повторить загрузку"}
+            </button>
+          </div>
+        )}
+        {loadStatus === "success" && (
+          <>
+        {popularDestinations.length > 0 && (
+          <div className="popularCatalogLinks" aria-label="Популярные направления">
+            {popularDestinations.map((destination) => (
+              <button
+                key={destination.code}
+                type="button"
+                className={country === destination.code ? "isActive" : ""}
+                onClick={() => {
+                  setCountry(destination.code);
+                  setScope("all");
+                }}
+              >
+                <CountryFlag code={destination.code} size={22} />
+                {destination.name}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="catalogCount">
-          Показано: {filtered.length} из {products.length}
-          {meta && ` · получено ${meta.fetched}, исключено без цены: ${meta.excluded}`}
+          Найдено тарифов: <strong>{filtered.length}</strong>
+          {catalogMeta && ` · уникальных товаров: ${uniqueProducts.length}`}
         </p>
-        {filtered.length === 0 ? (
+        {uniqueProducts.length === 0 ? (
+          <div className="catalogEmpty" role="status">
+            <h3>По вашему запросу ничего не найдено</h3>
+            <p>Попробуйте изменить параметры поиска или фильтры.</p>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="emptyState">Ничего не найдено по выбранным фильтрам</div>
         ) : (
           <div className="productGrid">
           {filtered.map(p => {
             const info = countryInfo(p.attributes?.country_code);
             const days = p.attributes?.package_period_days;
-            const unlim = isUnlimited(p.attributes);
             const price = formatPrice(p.price);
+            const internet = trafficLabel(p.attributes);
             return (
               <article key={p.id} className="productCard">
                 <div className="productCardTop">
@@ -153,8 +293,8 @@ export default function CatalogClient({ products, meta }: { products: Product[];
                 </div>
                 <h3 className="productName">{p.name}</h3>
                 <div className="productStats">
-                  <div><span>Интернет</span><strong>{trafficLabel(p.attributes) || "Безлимит"}</strong></div>
-                  <div><span>Срок</span><strong>{days != null ? `${days} ${daysWord(days)}` : "—"}</strong></div>
+                  {internet && <div><span>Интернет</span><strong>{internet}</strong></div>}
+                  {days != null && <div><span>Срок</span><strong>{days} {daysWord(days)}</strong></div>}
                 </div>
                 <div className="productFooter">
                   <div className="productPrice">{price} ₽</div>
@@ -164,6 +304,8 @@ export default function CatalogClient({ products, meta }: { products: Product[];
             );
           })}
           </div>
+        )}
+          </>
         )}
       </div>
     </>

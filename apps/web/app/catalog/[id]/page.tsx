@@ -40,18 +40,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             </div>
             <p className="productDetailName">{p.name}</p>
             <div className="productSpecGrid">
-              <div className="productSpec"><span>Интернет</span><strong>{trafficLabel(attrs) || "Безлимитный интернет"}</strong></div>
-              <div className="productSpec"><span>Срок действия</span><strong>{days != null ? `${days} ${daysWord(days)}` : "—"}</strong></div>
-              <div className="productSpec"><span>Тип тарифа</span><strong>{unlim ? "Безлимитный" : "Фиксированный объём"}</strong></div>
-              <div className="productSpec"><span>Код страны</span><strong>{attrs.country_code || "—"}</strong></div>
+              {trafficLabel(attrs) && <div className="productSpec"><span>Интернет</span><strong>{trafficLabel(attrs)}</strong></div>}
+              {days != null && <div className="productSpec"><span>Срок действия</span><strong>{days} {daysWord(days)}</strong></div>}
+              {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>Тип тарифа</span><strong>{unlim ? "Безлимитный" : "Фиксированный объём"}</strong></div>}
+              {attrs.country_code && <div className="productSpec"><span>Код покрытия</span><strong>{attrs.country_code}</strong></div>}
             </div>
             {attrs.internet_description && <div className="productDescription">{attrs.internet_description}</div>}
             {p.description && <div className="productDescription" dangerouslySetInnerHTML={{ __html: p.description }} />}
           </article>
           <aside className="productBuyCard">
             <div className="productBuyPrice">{price} ₽</div>
-            <button type="button" disabled className="disabledBuy">Купить</button>
-            <p className="productBuyNote">Оформление заказа будет доступно на следующем этапе</p>
+            <Link href="/login" className="buyLink">Купить</Link>
+            <p className="productBuyNote">Покупка пока не оформляется на сайте. Войдите в аккаунт, чтобы продолжить позже.</p>
           </aside>
         </div>
       </main>

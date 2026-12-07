@@ -8,8 +8,8 @@ export default function Header() {
     <header className="siteHeader">
       <div className="headerInner">
         <Link href="/" className="brand" aria-label="eSIM Mobile">
-          <span className="brandMark"><span /></span>
-          <span className="brandName">eSIM<br />Mobile</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="headerLogo" src="/logo-esim-mobile.svg" alt="eSIM Mobile" />
         </Link>
         <nav className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
           <Link href="/catalog" onClick={() => setOpen(false)}>Каталог</Link>

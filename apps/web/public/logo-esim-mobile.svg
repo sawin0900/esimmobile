@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130">
+  <defs>
+    <linearGradient id="a" x1="20" y1="20" x2="120" y2="110" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7458ef"/>
+      <stop offset=".55" stop-color="#5940d8"/>
+      <stop offset="1" stop-color="#36a9ed"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="18" width="96" height="96" rx="26" fill="url(#a)"/>
+  <path d="M35 43c0-7 5-12 12-12h22c7 0 12 5 12 12v48c0 7-5 12-12 12H47c-7 0-12-5-12-12z" fill="#fff"/>
+  <path d="M45 31v72M57 31v72M35 48h46M35 66h46M35 84h46" stroke="#6550df" stroke-width="4"/>
+  <path d="M75 52l31-24-12 34-7-8-27 25-7-7 27-25z" fill="#fff"/>
+  <path d="M77 38l29-10-14 28" fill="none" stroke="#7458ef" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="132" y="82" font-family="Arial,Helvetica,sans-serif" font-size="62" font-weight="800" letter-spacing="-3">
+    <tspan fill="#171733">eSIM</tspan>
+  </text>
+  <text x="132" y="112" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="800" letter-spacing="5" fill="#5e46df">MOBILE</text>
+</svg>
