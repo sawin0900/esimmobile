@@ -3,14 +3,16 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import CountryFlag from "@/components/CountryFlag";
+import { loadCatalog } from "@/lib/catalog-loader.mjs";
 
 export type Product = {
   id: string;
   name: string;
-  price: string | number | null;
-  attributes?: {
+  price: string | number;
+  currency: string;
+  attributes: {
     internet_gb?: number;
-    package_period_days?: number;
+    package_period_days: number;
     country_code?: string;
     data_usage_type?: string;
     internet_unlimited?: boolean;
@@ -50,16 +52,9 @@ export default function CatalogClient({
     setIsRetrying(true);
     setLoadStatus("loading");
     try {
-      const response = await fetch("/api/catalog/products", { cache: "no-store" });
-      if (!response.ok) throw new Error("catalog-unavailable");
-      const data = await response.json();
-      const items = Array.isArray(data.items) ? data.items : null;
-      if (!items) throw new Error("invalid-catalog-response");
-      setCatalogProducts(items);
-      setCatalogMeta({
-        fetched: data.fetched,
-        excluded: data.excluded,
-      });
+      const data = await loadCatalog<Product>(fetch, "/api/catalog/products");
+      setCatalogProducts(data.items);
+      setCatalogMeta(data.meta);
       setLoadStatus("success");
     } catch {
       setLoadStatus("error");
@@ -71,7 +66,21 @@ export default function CatalogClient({
   const uniqueProducts = useMemo(() => {
     const seen = new Set<string>();
     return catalogProducts.filter((product) => {
-      if (!product.id || seen.has(product.id)) return false;
+      if (!product || typeof product.id !== "string" ||
+        product.id.length === 0 ||
+        product.id.trim() !== product.id ||
+        /[\/\\\u0000-\u001f\u007f]/.test(product.id) ||
+        seen.has(product.id) ||
+        typeof product.name !== "string" ||
+        product.name.trim() === "" ||
+        formatPrice(product.price) === null ||
+        product.currency?.toUpperCase() !== "RUB") return false;
+      const attributes = product.attributes;
+      const hasDuration = Number.isInteger(Number(attributes?.package_period_days)) &&
+        Number(attributes?.package_period_days) > 0;
+      const hasTraffic = (Number.isFinite(Number(attributes?.internet_gb)) &&
+        Number(attributes?.internet_gb) > 0) || attributes?.internet_unlimited === true;
+      if (!hasDuration || !hasTraffic) return false;
       seen.add(product.id);
       return true;
     });
@@ -298,7 +307,7 @@ export default function CatalogClient({
                 </div>
                 <div className="productFooter">
                   <div className="productPrice">{price} ₽</div>
-                  <Link href={`/catalog/${p.id}`}>Подробнее</Link>
+                  <Link href={`/catalog/${encodeURIComponent(p.id)}`}>Подробнее</Link>
                 </div>
               </article>
             );

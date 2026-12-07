@@ -1,7 +1,8 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import CatalogClient from "@/components/CatalogClient";
+import CatalogClient, { type Product } from "@/components/CatalogClient";
 import { Metadata } from "next";
+import { loadCatalog } from "@/lib/catalog-loader.mjs";
 
 export const metadata: Metadata = {
   title: "Каталог eSIM",
@@ -11,12 +12,10 @@ export const metadata: Metadata = {
 
 async function load() {
   try {
-    const res = await fetch("http://127.0.0.1:3001/api/catalog/products", { cache: "no-store" });
-    if (!res.ok) return { products: [], meta: null, status: "error" as const };
-    const data = await res.json();
+    const data = await loadCatalog<Product>(fetch, "http://127.0.0.1:3001/api/catalog/products");
     return {
-      products: data.items || [],
-      meta: { fetched: data.fetched, excluded: data.excluded },
+      products: data.items,
+      meta: data.meta,
       status: "success" as const,
     };
   } catch {

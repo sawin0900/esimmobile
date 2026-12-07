@@ -2,14 +2,10 @@ import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import { isConfigured, getCategories, searchProducts, getProduct, getAllEsimProducts } from "./services/foxreload";
 import { authRoutes } from "./routes/auth";
+import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 
 const app = Fastify({ logger: true });
 app.register(cookie);
-
-function isValidPrice(p: any): boolean {
-  const n = Number(p?.price);
-  return Number.isFinite(n) && n > 0;
-}
 
 app.get("/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
 app.get("/api/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
@@ -27,15 +23,14 @@ app.get("/api/catalog/categories", async (req, reply) => {
 app.get("/api/catalog/products", async (req, reply) => {
   try {
     const result = await getAllEsimProducts();
-    const all = result.items || [];
-    const valid = all.filter(isValidPrice);
+    const { products, excluded, duplicatesRemoved } = filterCatalogProducts(result.items);
     return {
-      items: valid,
-      total: valid.length,
+      items: products,
+      total: products.length,
       fetched: result.fetched,
-      uniqueIds: result.uniqueIds,
-      duplicatesRemoved: result.duplicatesRemoved,
-      excluded: all.length - valid.length,
+      uniqueIds: products.length,
+      duplicatesRemoved,
+      excluded,
     };
   } catch (e: any) { return reply.code(e.statusCode || 503).send({ error: "Не удалось загрузить товары" }); }
 });
@@ -47,19 +42,22 @@ app.get("/api/catalog/search", async (req, reply) => {
     const all: any[] = [];
     for (let page = 0; page < 4; page++) {
       const batch = await searchProducts(q, "50", String(page * 50));
-      const list = Array.isArray(batch) ? batch : (batch.items || []);
+      const list = extractCatalogItems(batch);
       if (!list.length) break;
       all.push(...list);
       if (list.length < 50) break;
     }
-    return all.filter(isValidPrice);
+    return filterCatalogProducts(all).products;
   } catch (e: any) { return reply.code(e.statusCode || 503).send({ error: "Поиск временно недоступен" }); }
 });
 
 app.get("/api/catalog/products/:id", async (req, reply) => {
   try {
-    const data = await getProduct((req.params as any).id);
-    if (!isValidPrice(data)) return reply.code(404).send({ error: "Товар недоступен" });
+    const id = (req.params as any).id;
+    const data: unknown = await getProduct(id);
+    if (!isValidCatalogProduct(data) || data.id !== id) {
+      return reply.code(404).send({ error: "Товар недоступен" });
+    }
     return data;
   } catch (e: any) { return reply.code(e.statusCode || 503).send({ error: "Товар не найден" }); }
 });

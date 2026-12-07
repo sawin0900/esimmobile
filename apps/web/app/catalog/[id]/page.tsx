@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import CountryFlag from "@/components/CountryFlag";
+import { descriptionToText } from "@/lib/catalog-description.mjs";
 
 async function getProduct(id: string) {
   try {
@@ -18,14 +19,22 @@ async function getProduct(id: string) {
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const p = await getProduct(id);
-  if (!p || p.error) notFound();
+  if (!p || typeof p !== "object" || Array.isArray(p) || p.error || p.id !== id ||
+    typeof p.name !== "string" || p.name.trim() === "" ||
+    typeof p.currency !== "string" || p.currency.toUpperCase() !== "RUB") notFound();
   const price = formatPrice(p.price);
   if (!price) notFound();
 
   const attrs = p.attributes || {};
+  if (typeof attrs !== "object" || Array.isArray(attrs)) notFound();
   const info = countryInfo(attrs.country_code);
   const days = attrs.package_period_days;
+  const hasDuration = Number.isInteger(Number(days)) && Number(days) > 0;
+  const hasTraffic = (Number.isFinite(Number(attrs.internet_gb)) && Number(attrs.internet_gb) > 0) ||
+    attrs.internet_unlimited === true;
+  if (!hasDuration || !hasTraffic) notFound();
   const unlim = isUnlimited(attrs);
+  const description = typeof p.description === "string" ? descriptionToText(p.description) : "";
 
   return (
     <>
@@ -46,7 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               {attrs.country_code && <div className="productSpec"><span>Код покрытия</span><strong>{attrs.country_code}</strong></div>}
             </div>
             {attrs.internet_description && <div className="productDescription">{attrs.internet_description}</div>}
-            {p.description && <div className="productDescription" dangerouslySetInnerHTML={{ __html: p.description }} />}
+            {description && <div className="productDescription">{description}</div>}
           </article>
           <aside className="productBuyCard">
             <div className="productBuyPrice">{price} ₽</div>

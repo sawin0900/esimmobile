@@ -1,3 +1,5 @@
+import { extractCatalogItems } from "../lib/catalog";
+
 const BASE = process.env.FOXRELOAD_BASE_URL || "https://public-api.foxreload.com";
 const KEY = process.env.FOXRELOAD_API_KEY || "";
 
@@ -48,11 +50,6 @@ export async function getProduct(id: string) {
 
 export async function getAllEsimProducts() {
   const batch = await searchProducts("esim", "50", "0");
-  const list = Array.isArray(batch) ? batch : (batch.items || []);
-  const seen = new Set<string>();
-  const unique: any[] = [];
-  for (const p of list) {
-    if (p.id && !seen.has(p.id)) { seen.add(p.id); unique.push(p); }
-  }
-  return { items: unique, fetched: list.length, uniqueIds: unique.length, duplicatesRemoved: list.length - unique.length };
+  const items = extractCatalogItems(batch);
+  return { items, fetched: items.length };
 }
