@@ -24,11 +24,17 @@ export default function CatalogClient({
   products,
   meta,
   initialQuery = "",
+  initialStatus = "success",
 }: {
   products: Product[];
   meta?: { fetched?: number; excluded?: number };
   initialQuery?: string;
+  initialStatus?: "success" | "error";
 }) {
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(products);
+  const [catalogMeta, setCatalogMeta] = useState(meta);
+  const [loadStatus, setLoadStatus] = useState<"loading" | "success" | "error">(initialStatus);
+  const [isRetrying, setIsRetrying] = useState(false);
   const [q, setQ] = useState(initialQuery);
   const [country, setCountry] = useState("");
   const [scope, setScope] = useState<"all" | "country" | "region">("all");
@@ -40,14 +46,36 @@ export default function CatalogClient({
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
 
+  const retryLoading = async () => {
+    setIsRetrying(true);
+    setLoadStatus("loading");
+    try {
+      const response = await fetch("/api/catalog/products", { cache: "no-store" });
+      if (!response.ok) throw new Error("catalog-unavailable");
+      const data = await response.json();
+      const items = Array.isArray(data.items) ? data.items : null;
+      if (!items) throw new Error("invalid-catalog-response");
+      setCatalogProducts(items);
+      setCatalogMeta({
+        fetched: data.fetched,
+        excluded: data.excluded,
+      });
+      setLoadStatus("success");
+    } catch {
+      setLoadStatus("error");
+    } finally {
+      setIsRetrying(false);
+    }
+  };
+
   const uniqueProducts = useMemo(() => {
     const seen = new Set<string>();
-    return products.filter((product) => {
+    return catalogProducts.filter((product) => {
       if (!product.id || seen.has(product.id)) return false;
       seen.add(product.id);
       return true;
     });
-  }, [products]);
+  }, [catalogProducts]);
 
   const countries = useMemo(() => {
     const set = new Set<string>();
@@ -202,6 +230,25 @@ export default function CatalogClient({
         </div>
       </div>
       <div>
+        {loadStatus === "loading" && (
+          <div className="catalogLoading" role="status" aria-live="polite">
+            <span className="catalogSpinner" aria-hidden="true" />
+            <strong>Загружаем тарифы</strong>
+            <p>Проверяем актуальный каталог.</p>
+          </div>
+        )}
+        {loadStatus === "error" && (
+          <div className="catalogError" role="alert">
+            <span className="catalogErrorIcon" aria-hidden="true">!</span>
+            <h3>Не удалось загрузить тарифы</h3>
+            <p>Проверьте подключение к интернету или попробуйте ещё раз.</p>
+            <button type="button" onClick={retryLoading} disabled={isRetrying}>
+              {isRetrying ? "Повторная загрузка..." : "Повторить загрузку"}
+            </button>
+          </div>
+        )}
+        {loadStatus === "success" && (
+          <>
         {popularDestinations.length > 0 && (
           <div className="popularCatalogLinks" aria-label="Популярные направления">
             {popularDestinations.map((destination) => (
@@ -222,9 +269,14 @@ export default function CatalogClient({
         )}
         <p className="catalogCount">
           Найдено тарифов: <strong>{filtered.length}</strong>
-          {meta && ` · уникальных товаров: ${uniqueProducts.length}`}
+          {catalogMeta && ` · уникальных товаров: ${uniqueProducts.length}`}
         </p>
-        {filtered.length === 0 ? (
+        {uniqueProducts.length === 0 ? (
+          <div className="catalogEmpty" role="status">
+            <h3>По вашему запросу ничего не найдено</h3>
+            <p>Попробуйте изменить параметры поиска или фильтры.</p>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="emptyState">Ничего не найдено по выбранным фильтрам</div>
         ) : (
           <div className="productGrid">
@@ -252,6 +304,8 @@ export default function CatalogClient({
             );
           })}
           </div>
+        )}
+          </>
         )}
       </div>
     </>
