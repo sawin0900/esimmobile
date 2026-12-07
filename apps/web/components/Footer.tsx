@@ -6,8 +6,8 @@ export default function Footer() {
       <div className="footerInner">
         <div className="footerBrand">
           <Link href="/" className="brand brandFooter">
-            <span className="brandMark"><span /></span>
-            <span className="brandName">eSIM<br />Mobile</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="footerLogo" src="/logo-esim-mobile.svg" alt="eSIM Mobile" />
           </Link>
           <p>Мобильный интернет для поездок по всему миру.</p>
         </div>

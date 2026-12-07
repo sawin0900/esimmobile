@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import HeroCarousel from "@/components/HeroCarousel";
 import Link from "next/link";
 
 const destinations = [
@@ -30,24 +31,7 @@ export default function Home() {
     <>
       <Header />
       <main className="pageMain">
-        <section className="heroSection">
-          <div className="heroPhoto" aria-hidden="true" />
-          <div className="heroShade" aria-hidden="true" />
-          <div className="heroContent">
-            <div className="eyebrow"><span /> eSIM для международных поездок</div>
-            <h1>Интернет в путешествии.<br /><span>Связь без границ.</span></h1>
-            <p>Подключайтесь к мобильному интернету в более чем 200 странах — быстро, удобно и без роуминга.</p>
-            <form className="heroSearch" action="/catalog">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-              <input name="q" type="search" aria-label="Страна назначения" placeholder="Куда вы отправляетесь?" />
-              <button type="submit">Выбрать eSIM</button>
-            </form>
-          </div>
-          <div className="heroStats">
-            <div><strong>200+</strong><span>стран</span></div>
-            <div><strong>24/7</strong><span>поддержка</span></div>
-          </div>
-        </section>
+        <HeroCarousel />
 
         <section className="destinationsSection">
           <div className="sectionHeading">
