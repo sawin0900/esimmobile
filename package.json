@@ -1,0 +1,13 @@
+{
+  "name": "esimmobile",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "start": "pnpm -r start"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
