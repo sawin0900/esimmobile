@@ -5,25 +5,28 @@ import { useState } from "react";
 export default function Header() {
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-          eSIM Mobile
+    <header className="mx-auto max-w-[1360px] px-[34px] h-[92px] grid grid-cols-[220px_1fr_230px] items-center bg-white max-md:h-[72px] max-md:px-[18px] max-md:grid-cols-[1fr_auto]">
+      <div className="contents">
+        <Link href="/" className="flex items-center gap-[10px] text-[#22204f] no-underline">
+          <span className="grid h-[45px] w-[45px] place-items-center rounded-full bg-[linear-gradient(135deg,#8c63f6,#bb56e7,#4b83f7,#39bfe5)]">
+            <span className="h-[17px] w-[17px] rotate-45 rounded-[3px_8px_3px_8px] bg-white" />
+          </span>
+          <span className="text-[21px] font-extrabold leading-[.88] tracking-[-.7px]">eSIM<br />Mobile</span>
         </Link>
-        <nav className="hidden md:flex gap-6 text-sm font-medium text-slate-600">
-          <Link href="/" className="hover:text-blue-600 transition">Главная</Link>
-          <Link href="/catalog" className="hover:text-blue-600 transition">Страны</Link>
-          <Link href="/#how" className="hover:text-blue-600 transition">Как это работает</Link>
-          <Link href="/#help" className="hover:text-blue-600 transition">Помощь</Link>
+        <nav className="flex justify-center gap-[34px] max-md:hidden">
+          <Link href="/catalog" className="text-[14px] font-bold text-[#22204f] no-underline">Каталог</Link>
+          <Link href="/#how" className="text-[14px] font-bold text-[#22204f] no-underline">Как это работает</Link>
+          <Link href="/#about" className="text-[14px] font-bold text-[#22204f] no-underline">О нас</Link>
+          <Link href="/#faq" className="text-[14px] font-bold text-[#22204f] no-underline">FAQ</Link>
         </nav>
-        <div className="hidden md:block">
-          <Link href="/login" className="text-sm px-4 py-2 rounded-full border border-slate-300 hover:bg-slate-50 transition">
-            Вход в аккаунт
+        <div className="flex justify-end gap-[9px] max-md:gap-0">
+          <Link href="/login" className="hidden h-[43px] items-center rounded-[12px] bg-[#edf0fd] px-[17px] text-[13px] font-bold text-[#22204f] no-underline md:flex">
+            Войти
+          </Link>
+          <Link href="/register" className="flex h-[43px] items-center rounded-[12px] bg-[linear-gradient(135deg,#654ded,#6842de)] px-[17px] text-[13px] font-bold text-white no-underline">
+            Регистрация
           </Link>
         </div>
-        <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Меню">
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-        </button>
       </div>
       {open && (
         <div className="md:hidden border-t bg-white px-4 py-3 space-y-2">
