@@ -28,21 +28,25 @@ export default function RegisterPage() {
   return (
     <>
       <Header />
-      <main className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-        <form onSubmit={submit} className="w-full max-w-md bg-white rounded-2xl shadow-sm border p-8 space-y-4">
-          <h1 className="text-2xl font-bold text-center">Регистрация</h1>
-          {err && <p className="text-red-600 text-sm">{err}</p>}
-          <input placeholder="Имя" value={name} onChange={e=>setName(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          <input type="email" required placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          <input type="password" required placeholder="Пароль (мин. 8, буквы и цифры)" value={password} onChange={e=>setPassword(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          <input type="password" required placeholder="Повтор пароля" value={password2} onChange={e=>setPassword2(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          <label className="flex items-start gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)} className="mt-1" />
-            <span>Согласен с <Link href="/terms" className="text-blue-600">соглашением</Link> и <Link href="/privacy" className="text-blue-600">политикой</Link></span>
-          </label>
-          <button disabled={loading} className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium">{loading ? "..." : "Создать аккаунт"}</button>
-          <p className="text-sm text-center"><Link href="/login" className="text-blue-600">Уже есть аккаунт</Link></p>
-        </form>
+      <main className="authShell">
+        <div className="authVisual" aria-hidden="true" />
+        <div className="authCardWrap">
+          <div className="authCard">
+            <span className="sectionKicker">Новый аккаунт</span>
+            <h1>Регистрация</h1>
+            <p className="authLead">Создайте профиль для быстрого выбора и управления eSIM.</p>
+            <form onSubmit={submit} className="authForm">
+              {err && <p className="authError">{err}</p>}
+              <label>Имя<input name="name" placeholder="Как к вам обращаться" value={name} onChange={e=>setName(e.target.value)} /></label>
+              <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
+              <label>Пароль<input type="password" required placeholder="Минимум 8 символов" value={password} onChange={e=>setPassword(e.target.value)} /></label>
+              <label>Повторите пароль<input type="password" required placeholder="Повторите пароль" value={password2} onChange={e=>setPassword2(e.target.value)} /></label>
+              <label className="authCheck"><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)} /><span>Согласен с <Link href="/terms">соглашением</Link> и <Link href="/privacy">политикой конфиденциальности</Link></span></label>
+              <button disabled={loading} className="authSubmit">{loading ? "Создаём..." : "Создать аккаунт"}</button>
+            </form>
+            <div className="authLinks"><Link href="/login">Уже есть аккаунт</Link></div>
+          </div>
+        </div>
       </main>
       <Footer />
     </>

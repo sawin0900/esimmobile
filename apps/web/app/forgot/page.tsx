@@ -21,15 +21,21 @@ export default function ForgotPage() {
   return (
     <>
       <Header />
-      <main className="min-h-[60vh] flex items-center justify-center px-4 py-12">
-        <form onSubmit={submit} className="w-full max-w-md bg-white rounded-2xl border p-8 space-y-4">
-          <h1 className="text-2xl font-bold">Восстановление пароля</h1>
-          <p className="text-sm text-slate-600">Укажите email. Если аккаунт существует, инструкции будут отправлены (SMTP пока не настроен).</p>
-          {msg && <p className="text-green-700 text-sm">{msg}</p>}
-          <input type="email" required placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          <button disabled={loading} className="w-full py-3 rounded-xl bg-blue-600 text-white">{loading ? "..." : "Отправить"}</button>
-          <Link href="/login" className="text-sm text-blue-600 block text-center">Назад ко входу</Link>
-        </form>
+      <main className="authShell">
+        <div className="authVisual" aria-hidden="true" />
+        <div className="authCardWrap">
+          <div className="authCard">
+            <span className="sectionKicker">Восстановление доступа</span>
+            <h1>Сбросить пароль</h1>
+            <p className="authLead">Укажите email. Если аккаунт существует, инструкции будут отправлены.</p>
+            <form onSubmit={submit} className="authForm">
+              {msg && <p className="authSuccess">{msg}</p>}
+              <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
+              <button disabled={loading} className="authSubmit">{loading ? "Отправляем..." : "Отправить"}</button>
+            </form>
+            <div className="authLinks"><Link href="/login">Назад ко входу</Link></div>
+          </div>
+        </div>
       </main>
       <Footer />
     </>

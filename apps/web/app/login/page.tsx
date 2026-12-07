@@ -25,18 +25,25 @@ export default function LoginPage() {
   return (
     <>
       <Header />
-      <main className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-        <form onSubmit={submit} className="w-full max-w-md bg-white rounded-2xl shadow-sm border p-8 space-y-4">
-          <h1 className="text-2xl font-bold text-center">Вход</h1>
-          {err && <p className="text-red-600 text-sm">{err}</p>}
-          <input type="email" required placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          <input type="password" required placeholder="Пароль" value={password} onChange={e=>setPassword(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          <button disabled={loading} className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium">{loading ? "..." : "Войти"}</button>
-          <div className="text-sm text-center space-x-3">
-            <Link href="/register" className="text-blue-600">Регистрация</Link>
-            <Link href="/forgot" className="text-slate-500">Забыли пароль?</Link>
+      <main className="authShell">
+        <div className="authVisual" aria-hidden="true" />
+        <div className="authCardWrap">
+          <div className="authCard">
+            <span className="sectionKicker">Личный кабинет</span>
+            <h1>Добро пожаловать</h1>
+            <p className="authLead">Войдите, чтобы управлять своими eSIM и заказами.</p>
+            <form onSubmit={submit} className="authForm">
+              {err && <p className="authError">{err}</p>}
+              <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
+              <label>Пароль<input type="password" required placeholder="Введите пароль" value={password} onChange={e=>setPassword(e.target.value)} /></label>
+              <button disabled={loading} className="authSubmit">{loading ? "Входим..." : "Войти"}</button>
+            </form>
+            <div className="authLinks">
+              <Link href="/register">Создать аккаунт</Link>
+              <Link href="/forgot">Забыли пароль?</Link>
+            </div>
           </div>
-        </form>
+        </div>
       </main>
       <Footer />
     </>

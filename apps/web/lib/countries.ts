@@ -1,5 +1,9 @@
 export const COUNTRY_MAP: Record<string, { name: string; flag: string }> = {
+  TR: { name: "Турция", flag: "🇹🇷" },
   AE: { name: "ОАЭ", flag: "🇦🇪" },
+  EU: { name: "Европа", flag: "🇪🇺" },
+  US: { name: "США", flag: "🇺🇸" },
+  GE: { name: "Грузия", flag: "🇬🇪" },
   AU: { name: "Австралия", flag: "🇦🇺" },
   BA: { name: "Босния и Герцеговина", flag: "🇧🇦" },
   BH: { name: "Бахрейн", flag: "🇧🇭" },
