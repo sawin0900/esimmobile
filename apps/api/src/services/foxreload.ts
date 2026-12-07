@@ -48,8 +48,10 @@ export async function getProduct(id: string) {
   return request(`/api/products/${encodeURIComponent(id)}`);
 }
 
-export async function getAllEsimProducts() {
-  const batch = await searchProducts("esim", "50", "0");
+export async function getAllEsimProducts(
+  search: typeof searchProducts = searchProducts,
+) {
+  const batch = await search("esim", "50", "0");
   const items = extractCatalogItems(batch);
   return { items, fetched: items.length };
 }

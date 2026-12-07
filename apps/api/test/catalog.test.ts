@@ -54,3 +54,30 @@ test("accepts explicitly unlimited plans without inventing a GB amount", () => {
   };
   assert.deepEqual(filterCatalogProducts([unlimited]).products, [unlimited]);
 });
+
+test("requires a daily amount for daily_limit_reduced, even when internet_unlimited is true", () => {
+  const dailyLimit = {
+    ...validProduct,
+    attributes: {
+      internet_gb: 2,
+      package_period_days: 7,
+      internet_unlimited: true,
+      data_usage_type: "daily_limit_reduced",
+    },
+  };
+  const missingDailyAmount = {
+    ...validProduct,
+    attributes: {
+      package_period_days: 7,
+      internet_unlimited: true,
+      data_usage_type: "daily_limit_reduced",
+    },
+  };
+
+  assert.deepEqual(filterCatalogProducts([dailyLimit]).products, [dailyLimit]);
+  assert.deepEqual(filterCatalogProducts([missingDailyAmount]), {
+    products: [],
+    excluded: 1,
+    duplicatesRemoved: 0,
+  });
+});

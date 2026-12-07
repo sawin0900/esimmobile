@@ -7,6 +7,9 @@ export type CatalogProduct = {
     internet_gb?: string | number;
     package_period_days: string | number;
     internet_unlimited?: boolean;
+    data_usage_type?: string;
+    country_code?: string;
+    internet_description?: string;
   };
 };
 
@@ -48,7 +51,17 @@ export function isValidCatalogProduct(value: unknown): value is CatalogProduct {
   if (typeof value.currency !== "string" || value.currency.toUpperCase() !== "RUB") return false;
   if (!isRecord(value.attributes)) return false;
   if (!isPositiveInteger(value.attributes.package_period_days)) return false;
-  return isPositiveNumber(value.attributes.internet_gb) || value.attributes.internet_unlimited === true;
+
+  const attributes = value.attributes;
+  if (attributes.internet_unlimited !== undefined && typeof attributes.internet_unlimited !== "boolean") return false;
+  if (attributes.data_usage_type !== undefined && typeof attributes.data_usage_type !== "string") return false;
+  if (attributes.country_code != null && typeof attributes.country_code !== "string") return false;
+  if (attributes.internet_description != null && typeof attributes.internet_description !== "string") return false;
+
+  const hasInternetGb = isPositiveNumber(attributes.internet_gb);
+  if (attributes.internet_gb != null && !hasInternetGb) return false;
+  if (attributes.data_usage_type === "daily_limit_reduced") return hasInternetGb;
+  return hasInternetGb || attributes.internet_unlimited === true;
 }
 
 export function filterCatalogProducts(items: unknown[]) {

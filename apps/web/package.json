@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
-    "test": "node --test lib/catalog-loader.test.mjs lib/catalog-description.test.mjs",
+    "test": "node --test lib/catalog-loader.test.mjs lib/catalog-description.test.mjs lib/catalog-product.test.mjs",
     "start": "next start --port 3000"
   },
   "dependencies": {
