@@ -5,7 +5,10 @@ type CountryFlagProps = {
 
 export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
   const upper = code?.toUpperCase().trim();
-  const available = ["TR", "AE", "TH", "EU", "US", "GE"];
+  const available = [
+    "TR", "AE", "TH", "EU", "US", "GE", "AU", "BA", "BH", "HN", "HT",
+    "IN", "KW", "OM", "QA", "SA", "TN",
+  ];
   const file = upper && available.includes(upper) ? upper : "GLOBE";
 
   return (

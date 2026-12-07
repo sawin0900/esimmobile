@@ -23,8 +23,14 @@ async function load() {
   }
 }
 
-export default async function CatalogPage() {
+export default async function CatalogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const { products, meta } = await load();
+  const params = await searchParams;
+  const initialQuery = typeof params.q === "string" ? params.q : "";
   return (
     <>
       <Header />
@@ -32,12 +38,12 @@ export default async function CatalogPage() {
         <div className="catalogHeader">
           <div>
             <span className="sectionKicker">Международная связь</span>
-            <h1>Каталог eSIM</h1>
-            <p>Выберите тариф для следующей поездки</p>
+            <h1>Выберите интернет для путешествия</h1>
+            <p>Сравните реальные тарифы и найдите подходящий пакет для поездки</p>
           </div>
         </div>
         <div className="catalogLayout">
-          <CatalogClient products={products} meta={meta || undefined} />
+          <CatalogClient products={products} meta={meta || undefined} initialQuery={initialQuery} />
         </div>
       </main>
       <Footer />
