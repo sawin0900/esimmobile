@@ -41,7 +41,8 @@ export function createApp(
   options: {
     logger?: boolean;
     persistFoxReloadWebhookEvent?: (data: FoxReloadWebhookRecord) => Promise<unknown>;
-    pallyWebhook?: PallyWebhookDependencies;\n    pallyCheckout?: CheckoutDependencies;
+    pallyWebhook?: PallyWebhookDependencies;
+    pallyCheckout?: CheckoutDependencies;
   } = {},
 ) {
   const app = Fastify({ logger: options.logger ?? true });
