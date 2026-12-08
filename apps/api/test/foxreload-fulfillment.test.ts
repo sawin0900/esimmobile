@@ -108,3 +108,32 @@ test("does not pay twice after supplier payment has been recorded", async () => 
   assert.deepEqual(result, { state: "SUPPLIER_PAID", supplierOrderId: "supplier-order-1" });
   assert.equal(calls.some(call => call.startsWith("pay:")), false);
 });
+
+test("does not debit FoxReload when the reconciled supplier order is already paid", async () => {
+  const { deps, calls, order } = fixture({
+    foxReloadOrderId: "supplier-order-1",
+    fulfillmentStatus: "ORDER_CREATED",
+  }, {
+    findSupplierOrderByIdempotencyKey: async key => {
+      calls.push("find:" + key);
+      return { id: "supplier-order-1", status: "paid" };
+    },
+  });
+  const result = await fulfillPaidOrder("local-order-1", deps);
+  assert.deepEqual(result, { state: "PAYMENT_REVIEW" });
+  assert.equal(order.fulfillmentStatus, "PAYMENT_REVIEW");
+  assert.equal(calls.some(call => call.startsWith("pay:")), false);
+});
+
+test("does not debit FoxReload when supplier status is unknown", async () => {
+  const { deps, calls, order } = fixture({}, {
+    findSupplierOrderByIdempotencyKey: async key => {
+      calls.push("find:" + key);
+      return { id: "supplier-order-1", status: "processing" };
+    },
+  });
+  const result = await fulfillPaidOrder("local-order-1", deps);
+  assert.deepEqual(result, { state: "PAYMENT_REVIEW" });
+  assert.equal(order.fulfillmentStatus, "PAYMENT_REVIEW");
+  assert.equal(calls.some(call => call.startsWith("pay:")), false);
+});
