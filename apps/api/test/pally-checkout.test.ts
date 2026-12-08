@@ -82,7 +82,7 @@ test("reuses an existing bill URL and never creates a second Pally bill", async 
     createPendingOrder: async () => ({
       orderId: "order-existing",
       paymentId: "payment-existing",
-      amount: "402.00",
+      amount: "389.00",
       existing: true,
       paymentUrl: "https://pay.example/already-created",
       paymentStatus: "PENDING",
@@ -91,6 +91,7 @@ test("reuses an existing bill URL and never creates a second Pally bill", async 
   const result = await createCheckout(input, deps);
   assert.equal(result.reused, true);
   assert.equal(result.paymentUrl, "https://pay.example/already-created");
+  assert.equal(result.amount, "389.00");
   assert.equal(calls.bill, 0);
 });
 
