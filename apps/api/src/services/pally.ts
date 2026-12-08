@@ -61,7 +61,7 @@ export function createPallyClient(options: {
       throw error;
     }
     const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-    const response = await fetchImpl(new URL(path.replace(/^\\/+/, ""), base), {
+    const response = await fetchImpl(new URL(path.replace(/^\/+/, ""), base), {
       ...init,
       headers: {
         Authorization: `Bearer ${apiToken}`,
