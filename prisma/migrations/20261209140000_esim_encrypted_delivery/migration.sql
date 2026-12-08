@@ -1,5 +1,4 @@
 ALTER TABLE "Esim"
-  DROP COLUMN "iccid",
   ADD COLUMN "remoteItemId" TEXT,
   ADD COLUMN "encryptedPayload" TEXT,
   ADD COLUMN "encryptionIv" TEXT,
