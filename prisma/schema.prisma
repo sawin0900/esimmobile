@@ -46,6 +46,10 @@ model Order {
   status            String   @default("pending")
   total             Decimal?
   foxReloadOrderId  String?  @unique
+  checkoutRequestId String?  @unique
+  productId         String?
+  productName       String?
+  quantity          Int      @default(1)
   createdAt         DateTime @default(now())
   esims             Esim[]
   payment           Payment?
