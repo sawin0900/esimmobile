@@ -30,7 +30,7 @@ A browser redirect, callback body alone, or a FoxReload webhook is not proof of 
 
 ## Not yet enabled
 
-The coordinator is not connected to production persistence or the Pally callback. No feature flag is enabled, no supplier order is created, and no supplier balance is debited by this code path. Before wiring it in, implement durable atomic database transitions and a reconciliation process based on FoxReload's documented order/payment status fields.
+The coordinator is not connected to production persistence or the Pally callback. No feature flag is enabled, no supplier order is created, and no supplier balance is debited by this code path. A PostgreSQL-backed store and migration now persist the fulfillment state and implement atomic compare-and-set claims for creation and supplier payment. The coordinator is still not wired into the Pally callback or a background worker. A restart during CREATING or PAYING is deliberately parked for reconciliation; automatic supplier payment retries are not allowed. Before production wiring, add a reconciliation worker based on FoxReload's documented order/payment status fields and test its behavior against the provider's exact response schema.
 
 ## Activation data
 
