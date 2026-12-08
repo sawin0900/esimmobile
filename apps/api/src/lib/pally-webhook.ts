@@ -43,15 +43,15 @@ export async function confirmPallyPostback(
 
   const orderId = field(fields.InvId);
   const callbackStatus = field(fields.Status).toUpperCase();
+  if (!orderId || !callbackStatus) return { accepted: false, reason: "invalid_fields" };
+  if (callbackStatus !== "SUCCESS") {
+    return { accepted: true, reason: "non_success_status" };
+  }
   const transactionId = field(fields.TrsId);
   const callbackAmount = normalizeAmount(fields.OutSum);
   const callbackCurrency = field(fields.CurrencyIn).toUpperCase();
-
-  if (!orderId || !transactionId || !callbackAmount || !callbackCurrency) {
+  if (!transactionId || !callbackAmount || !callbackCurrency) {
     return { accepted: false, reason: "invalid_fields" };
-  }
-  if (callbackStatus !== "SUCCESS") {
-    return { accepted: true, reason: "non_success_status" };
   }
 
   const payment = await deps.getPaymentByOrderId(orderId);
