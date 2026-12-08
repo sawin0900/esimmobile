@@ -59,7 +59,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               Оформление недоступно
             </button>
             <p className="productBuyNote" id="purchase-status">
-              Стоимость указана по данным каталога. Заказать и оплатить тариф на сайте пока нельзя.
+              Стоимость указана по данным каталога. Заказ и оплата на сайте отключены.
             </p>
           </aside>
         </div>
