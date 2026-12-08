@@ -54,20 +54,18 @@ export function createPrismaEsimCompletionStore(
     async saveDeliveries(input) {
       await db.$transaction(async tx => {
         for (const delivery of input.deliveries) {
-          await tx.esim.upsert({
-            where: { remoteItemId: delivery.remoteItemId },
-            create: {
+          const existing = await tx.esim.findUnique({ where: { remoteItemId: delivery.remoteItemId } });
+          if (existing) {
+            if (existing.orderId !== input.orderId || existing.userId !== input.userId) {
+              throw new Error("eSIM remote item is already assigned to a different customer order");
+            }
+            continue;
+          }
+          await tx.esim.create({
+            data: {
               orderId: input.orderId,
               userId: input.userId,
               remoteItemId: delivery.remoteItemId,
-              encryptedPayload: delivery.encryptedPayload,
-              encryptionIv: delivery.encryptionIv,
-              encryptionAuthTag: delivery.encryptionAuthTag,
-              status: "active",
-            },
-            update: {
-              orderId: input.orderId,
-              userId: input.userId,
               encryptedPayload: delivery.encryptedPayload,
               encryptionIv: delivery.encryptionIv,
               encryptionAuthTag: delivery.encryptionAuthTag,
