@@ -137,3 +137,23 @@ test("does not debit FoxReload when supplier status is unknown", async () => {
   assert.equal(order.fulfillmentStatus, "PAYMENT_REVIEW");
   assert.equal(calls.some(call => call.startsWith("pay:")), false);
 });
+
+test("does not mark supplier payment complete without an explicit paid response", async () => {
+  const { deps, calls, order } = fixture({}, {
+    paySupplierOrder: async id => { calls.push("pay:" + id); return { status: "pending" }; },
+  });
+  const result = await fulfillPaidOrder("local-order-1", deps);
+  assert.deepEqual(result, { state: "PAYMENT_REVIEW" });
+  assert.equal(order.fulfillmentStatus, "PAYMENT_UNKNOWN");
+  assert.equal(calls.some(call => call === "state:SUPPLIER_PAID"), false);
+});
+
+test("does not mark supplier payment complete when response has no status", async () => {
+  const { deps, calls, order } = fixture({}, {
+    paySupplierOrder: async id => { calls.push("pay:" + id); return { success: true }; },
+  });
+  const result = await fulfillPaidOrder("local-order-1", deps);
+  assert.deepEqual(result, { state: "PAYMENT_REVIEW" });
+  assert.equal(order.fulfillmentStatus, "PAYMENT_UNKNOWN");
+  assert.equal(calls.some(call => call === "state:SUPPLIER_PAID"), false);
+});
