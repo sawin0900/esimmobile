@@ -50,6 +50,9 @@ model Order {
   productId         String?
   productName       String?
   quantity          Int      @default(1)
+  fulfillmentStatus  String   @default("NOT_STARTED")
+  fulfillmentError  String?
+  fulfillmentUpdatedAt DateTime?
   createdAt         DateTime @default(now())
   esims             Esim[]
   payment           Payment?
