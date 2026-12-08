@@ -68,7 +68,9 @@ export async function createCheckout(
     throw Object.assign(new Error("Product is unavailable"), { statusCode: 404 });
   }
   const product = rawProduct as CheckoutProduct;
-  let amount: string | null = null;\n  try { amount = money(calculateRetailPrice(product.price)); }\n  catch { amount = null; }
+  let amount: string | null = null;
+  try { amount = money(calculateRetailPrice(product.price)); }
+  catch { amount = null; }
   if (!amount || product.currency.toUpperCase() !== "RUB") {
     throw Object.assign(new Error("Product price is invalid"), { statusCode: 409 });
   }
