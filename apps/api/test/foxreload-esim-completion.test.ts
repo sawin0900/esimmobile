@@ -83,3 +83,22 @@ test("does not store incomplete supplier activation data", async () => {
   assert.deepEqual(result, { state: "REVIEW" });
   assert.equal(f.calls.some(call => call === "save"), false);
 });
+
+test("does not start completion processing if another worker owns the event lease", async () => {
+  const f = fixture({ claimEvent: async () => false });
+  const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
+  assert.deepEqual(result, { state: "NOT_READY" });
+  assert.equal(f.calls.length, 0);
+});
+
+test("rejects completion data until supplier payment is recorded locally", async () => {
+  const f = fixture({
+    getLocalOrder: async () => ({
+      id: "local-order-1", userId: "user-1", status: "paid", paymentStatus: "PAID",
+      foxReloadOrderId: "remote-order-1", fulfillmentStatus: "PAYING",
+    }),
+  });
+  const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
+  assert.deepEqual(result, { state: "REVIEW" });
+  assert.equal(f.calls.some(call => call === "save"), false);
+});
