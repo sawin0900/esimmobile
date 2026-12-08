@@ -1,5 +1,7 @@
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
+import { prisma } from "./lib/auth";
+import { verifyFoxReloadWebhookSignature } from "./lib/foxreload-webhook";
 import * as foxreload from "./services/foxreload";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 
@@ -20,6 +22,42 @@ function statusCode(error: unknown, fallback: number): number {
 export function createApp(services: CatalogServices = foxreload, options: { logger?: boolean } = {}) {
   const app = Fastify({ logger: options.logger ?? true });
   app.register(cookie);
+
+  // Preserve exact request bytes because FoxReload signs timestamp + "." + raw body.
+  app.removeContentTypeParser("application/json");
+  app.addContentTypeParser("application/json", { parseAs: "buffer", bodyLimit: 1024 * 1024 }, (req, body, done) => {
+    (req as any).rawBody = body;
+    try { done(null, JSON.parse((body as Buffer).toString("utf8"))); }
+    catch { done(new Error("Invalid JSON body")); }
+  });
+
+  app.post("/api/webhooks/foxreload", async (req, reply) => {
+    const secret = process.env.FOXRELOAD_WEBHOOK_SECRET || "";
+    if (!secret) return reply.code(503).send({ error: "Webhook receiver is not configured" });
+    const rawBody = (req as any).rawBody as Buffer | undefined;
+    if (!rawBody) return reply.code(400).send({ error: "Invalid webhook body" });
+    const verification = verifyFoxReloadWebhookSignature(rawBody, req.headers["x-webhook-signature"], secret);
+    if (!verification.valid) return reply.code(401).send({ error: "Invalid webhook signature" });
+    const event = req.body as { id?: unknown; type?: unknown; createdAt?: unknown };
+    if (!event || typeof event !== "object" || typeof event.id !== "string" || event.id.length < 1 || event.id.length > 200 || typeof event.type !== "string") {
+      return reply.code(400).send({ error: "Invalid webhook event" });
+    }
+    if (event.type !== "order.completed") return reply.code(204).send();
+    let createdAt: Date | null = null;
+    if (typeof event.createdAt === "string") {
+      const parsed = new Date(event.createdAt);
+      if (Number.isNaN(parsed.getTime())) return reply.code(400).send({ error: "Invalid event timestamp" });
+      createdAt = parsed;
+    }
+    try {
+      await prisma.foxReloadWebhookEvent.create({ data: { id: event.id, type: event.type, createdAt, payload: req.body as object } });
+      return reply.code(202).send({ received: true });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2002") return reply.code(200).send({ received: true, duplicate: true });
+      req.log.error({ err: error }, "Failed to persist FoxReload webhook event");
+      return reply.code(503).send({ error: "Could not store webhook event" });
+    }
+  });
 
   app.get("/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
   app.get("/api/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
