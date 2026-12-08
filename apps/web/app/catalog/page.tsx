@@ -6,7 +6,7 @@ import { loadCatalog } from "@/lib/catalog-loader.mjs";
 
 export const metadata: Metadata = {
   title: "Каталог eSIM",
-  description: "Туристические eSIM с фильтрами по странам, объёму и цене.",
+  description: "Каталог туристических eSIM: поиск по направлениям и фильтры по параметрам тарифов.",
   alternates: { canonical: "/catalog" },
 };
 
@@ -39,7 +39,7 @@ export default async function CatalogPage({
           <div>
             <span className="sectionKicker">Международная связь</span>
             <h1>Каталог eSIM для поездок</h1>
-            <p>Изучите доступные товары и указанные в каталоге параметры.</p>
+            <p>Сравните представленные тарифы по направлению, объёму трафика, сроку действия и цене.</p>
           </div>
         </div>
         <div className="catalogLayout">

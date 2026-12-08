@@ -18,7 +18,7 @@ export default function LoginPage() {
     const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }), credentials: "include" });
     const data = await res.json();
     setLoading(false);
-    if (!res.ok) { setErr(data.error || "Ошибка входа"); return; }
+    if (!res.ok) { setErr(data.error || "Не удалось войти. Проверьте введённые данные."); return; }
     r.push("/account"); r.refresh();
   }
 
@@ -30,16 +30,16 @@ export default function LoginPage() {
         <div className="authCardWrap">
           <div className="authCard">
             <span className="sectionKicker">Личный кабинет</span>
-            <h1>Добро пожаловать</h1>
-            <p className="authLead">Вход в аккаунт доступен. Заказы и управление eSIM в черновой версии недоступны.</p>
+            <h1>Вход в личный кабинет</h1>
+            <p className="authLead">Войдите, чтобы открыть личный кабинет. Заказы и управление eSIM пока недоступны.</p>
             <form onSubmit={submit} className="authForm">
               {err && <p className="authError">{err}</p>}
-              <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
+              <label>Электронная почта<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
               <label>Пароль<input type="password" required placeholder="Введите пароль" value={password} onChange={e=>setPassword(e.target.value)} /></label>
-              <button disabled={loading} className="authSubmit">{loading ? "Входим..." : "Войти"}</button>
+              <button disabled={loading} className="authSubmit">{loading ? "Выполняется вход..." : "Войти"}</button>
             </form>
             <div className="authLinks">
-              <Link href="/register">Создать аккаунт</Link>
+              <Link href="/register">Зарегистрироваться</Link>
               <Link href="/forgot">Забыли пароль?</Link>
             </div>
           </div>
