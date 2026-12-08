@@ -18,7 +18,7 @@ function statusCode(error: unknown, fallback: number): number {
 }
 
 export function createApp(services: CatalogServices = foxreload, options: { logger?: boolean } = {}) {
-  const app = Fastify({ logger: options.logger ?? true });
+  const app = Fastify({ logger: options.logger ?? true, trustProxy: "127.0.0.1" });
   app.register(cookie);
 
   app.get("/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
