@@ -40,13 +40,33 @@ model PasswordResetToken {
 }
 
 model Order {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  status    String   @default("pending")
-  total     Decimal?
-  createdAt DateTime @default(now())
-  esims     Esim[]
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id])
+  status            String   @default("pending")
+  total             Decimal?
+  foxReloadOrderId  String?  @unique
+  createdAt         DateTime @default(now())
+  esims             Esim[]
+  payment           Payment?
+}
+
+model Payment {
+  id                 String   @id @default(cuid())
+  orderId            String   @unique
+  order              Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider           String   @default("PALLY")
+  status             String   @default("PENDING")
+  amount             Decimal  @db.Decimal(12, 2)
+  currency           String   @default("RUB")
+  pallyBillId        String?  @unique
+  pallyPaymentUrl    String?
+  pallyTransactionId String?  @unique
+  paidAt             DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([status, createdAt])
 }
 
 model Esim {
@@ -60,16 +80,16 @@ model Esim {
 }
 
 model FoxReloadWebhookEvent {
-  id          String    @id
-  type        String
-  remoteOrderId String?
+  id             String    @id
+  type           String
+  remoteOrderId  String?
   idempotencyKey String?
-  createdAt   DateTime?
-  receivedAt  DateTime  @default(now())
-  payload     Json
-  status      String    @default("RECEIVED")
-  processedAt DateTime?
-  lastError   String?
+  createdAt      DateTime?
+  receivedAt     DateTime  @default(now())
+  payload        Json
+  status         String    @default("RECEIVED")
+  processedAt    DateTime?
+  lastError      String?
 
   @@index([status, receivedAt])
 }
