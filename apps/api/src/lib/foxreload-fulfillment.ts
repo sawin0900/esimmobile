@@ -64,11 +64,11 @@ export async function fulfillPaidOrder(
   }
 
   let supplierOrderId = order.foxReloadOrderId;
+  let remote: SupplierOrder | null = null;
   if (!supplierOrderId) {
     const claimed = await deps.claimCreation(orderId);
     if (!claimed) return { state: "IN_PROGRESS" };
 
-    let remote: SupplierOrder | null;
     try {
       // Reconcile by stable local ID before creating, including after process restarts.
       remote = await deps.findSupplierOrderByIdempotencyKey(order.id);
@@ -89,6 +89,26 @@ export async function fulfillPaidOrder(
     supplierOrderId = remote.id;
     await deps.saveSupplierOrderId(orderId, supplierOrderId);
     await deps.markState(orderId, "ORDER_CREATED");
+  } else {
+    try {
+      // Re-read supplier state before any balance-impacting request. A local
+      // ID alone is not proof that the supplier order remains unpaid.
+      remote = await deps.findSupplierOrderByIdempotencyKey(order.id);
+      if (!remote || remote.id !== supplierOrderId) {
+        await deps.markState(orderId, "PAYMENT_REVIEW", "Supplier order could not be safely reconciled before payment");
+        return { state: "PAYMENT_REVIEW" };
+      }
+    } catch {
+      await deps.markState(orderId, "PAYMENT_REVIEW", "Supplier order status could not be verified before payment");
+      return { state: "PAYMENT_REVIEW" };
+    }
+  }
+
+  // Fail closed: only a newly created, unpaid supplier order is eligible for
+  // the balance debit. Unknown, paid, completed or other statuses need review.
+  if (!remote || remote.status.trim().toLowerCase() !== "created") {
+    await deps.markState(orderId, "PAYMENT_REVIEW", "Supplier order is not confirmed in the created state");
+    return { state: "PAYMENT_REVIEW" };
   }
 
   const claimedPayment = await deps.claimSupplierPayment(orderId);
