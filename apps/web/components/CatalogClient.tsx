@@ -168,7 +168,7 @@ export default function CatalogClient({
         <input
           value={q}
           onChange={e => setQ(e.target.value)}
-          placeholder="Поиск по стране"
+          placeholder="Найти страну или тариф"
           className="filterSearch"
         />
         <div className="filterGroup">
@@ -182,18 +182,18 @@ export default function CatalogClient({
           </select>
         </div>
         <div className="filterGroup">
-          <label>Тип покрытия</label>
+          <label>География действия</label>
           <select value={scope} onChange={e => setScope(e.target.value as "all" | "country" | "region")}>
-            <option value="all">Все покрытия</option>
-            <option value="country">Отдельные страны</option>
-            <option value="region">Регионы и группы стран</option>
+            <option value="all">Любая география</option>
+            <option value="country">Одна страна</option>
+            <option value="region">Регион или несколько стран</option>
           </select>
         </div>
         <div className="filterGroup">
           <label>Тип тарифа</label>
           <select value={type} onChange={e => setType(e.target.value as "all" | "normal" | "unlimited")}>
             <option value="all">Все типы</option>
-            <option value="normal">Обычные</option>
+            <option value="normal">С фиксированным объёмом</option>
             <option value="unlimited">Безлимитные</option>
           </select>
         </div>
@@ -202,19 +202,19 @@ export default function CatalogClient({
           <select value={sort} onChange={e => setSort(e.target.value as "price-asc" | "price-desc" | "gb-desc" | "days-desc")}>
             <option value="price-asc">Сначала дешёвые</option>
             <option value="price-desc">Сначала дорогие</option>
-            <option value="gb-desc">Больше ГБ</option>
-            <option value="days-desc">Длиннее срок</option>
+            <option value="gb-desc">Сначала больше трафика</option>
+            <option value="days-desc">Сначала больший срок</option>
           </select>
         </div>
         <div className="filterGroup">
-          <label>Диапазон ГБ</label>
+          <label>Объём трафика, ГБ</label>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             <input type="number" placeholder="От" value={minGb} onChange={e => setMinGb(e.target.value)} />
             <input type="number" placeholder="До" value={maxGb} onChange={e => setMaxGb(e.target.value)} />
           </div>
         </div>
         <div className="filterGroup">
-          <label>Макс. дней</label>
+          <label>Срок действия, не более (дней)</label>
           <input type="number" placeholder="Например, 30" value={maxDays} onChange={e => setMaxDays(e.target.value)} />
         </div>
         <div className="filterGroup">
@@ -246,7 +246,7 @@ export default function CatalogClient({
         {loadStatus === "success" && (
           <>
         {popularDestinations.length > 0 && (
-          <div className="popularCatalogLinks" aria-label="Популярные направления">
+          <div className="popularCatalogLinks" aria-label="Выберите направление">
             {popularDestinations.map((destination) => (
               <button
                 key={destination.code}
@@ -266,17 +266,17 @@ export default function CatalogClient({
         <div className="catalogResultsBar">
           <div>
             <strong className="catalogResultsTitle">Тарифы для вашей поездки</strong>
-            <p className="catalogCount">Найдено вариантов: <strong>{filtered.length}</strong></p>
+            <p className="catalogCount">Подходящих тарифов: <strong>{filtered.length}</strong></p>
           </div>
-          <span className="catalogResultsMeta">{catalogMeta ? `${uniqueProducts.length} предложений в каталоге` : "Актуальные предложения"}</span>
+          <span className="catalogResultsMeta">{catalogMeta ? `${uniqueProducts.length} предложений в каталоге` : "Данные каталога"}</span>
         </div>
         {uniqueProducts.length === 0 ? (
           <div className="catalogEmpty" role="status">
-            <h3>По вашему запросу ничего не найдено</h3>
+            <h3>По вашему запросу тарифы не найдены</h3>
             <p>Попробуйте изменить параметры поиска или фильтры.</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="emptyState">Ничего не найдено по выбранным фильтрам</div>
+          <div className="emptyState">По выбранным условиям тарифы не найдены</div>
         ) : (
           <div className="productGrid">
           {filtered.map(p => {
@@ -295,7 +295,7 @@ export default function CatalogClient({
                     </div>
                   </div>
                   <span className={isUnlimited(p.attributes) ? "productTypePill isUnlimited" : "productTypePill"}>
-                    {isUnlimited(p.attributes) ? "Безлимит" : "Пакет ГБ"}
+                    {isUnlimited(p.attributes) ? "Безлимит" : "Пакет трафика"}
                   </span>
                 </div>
                 <p className="productCardName" title={p.name}>{p.name}</p>
@@ -312,7 +312,7 @@ export default function CatalogClient({
                     <span className="productPriceCaption">Стоимость тарифа</span>
                     <div className="productPrice">{price} <small>₽</small></div>
                   </div>
-                  <Link href={`/catalog/${encodeURIComponent(p.id)}`}>Подробнее <span aria-hidden="true">→</span></Link>
+                  <Link href={`/catalog/${encodeURIComponent(p.id)}`}>Условия тарифа <span aria-hidden="true">→</span></Link>
                 </div>
               </article>
             );
