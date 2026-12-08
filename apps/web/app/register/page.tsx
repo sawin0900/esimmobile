@@ -21,7 +21,7 @@ export default function RegisterPage() {
     const res = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, password, password2, agree }), credentials: "include" });
     const data = await res.json();
     setLoading(false);
-    if (!res.ok) { setErr(data.error || "Ошибка регистрации"); return; }
+    if (!res.ok) { setErr(data.error || "Не удалось создать аккаунт. Проверьте введённые данные."); return; }
     r.push("/account"); r.refresh();
   }
 
@@ -34,17 +34,17 @@ export default function RegisterPage() {
           <div className="authCard">
             <span className="sectionKicker">Новый аккаунт</span>
             <h1>Регистрация</h1>
-            <p className="authLead">Не вводите реальные персональные данные: политика конфиденциальности и соглашение пока являются черновиками.</p>
+            <p className="authLead">Важно: документы сайта пока находятся в разработке. Не указывайте реальные персональные данные до публикации окончательных документов.</p>
             <form onSubmit={submit} className="authForm">
               {err && <p className="authError">{err}</p>}
-              <label>Имя<input name="name" placeholder="Как к вам обращаться" value={name} onChange={e=>setName(e.target.value)} /></label>
-              <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
-              <label>Пароль<input type="password" required placeholder="Минимум 8 символов" value={password} onChange={e=>setPassword(e.target.value)} /></label>
-              <label>Повторите пароль<input type="password" required placeholder="Повторите пароль" value={password2} onChange={e=>setPassword2(e.target.value)} /></label>
-              <label className="authCheck"><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)} /><span>Я ознакомился с <Link href="/terms">проектом соглашения</Link> и <Link href="/privacy">проектом политики конфиденциальности</Link></span></label>
-              <button disabled={loading} className="authSubmit">{loading ? "Создаём..." : "Создать аккаунт"}</button>
+              <label>Имя<input name="name" placeholder="Ваше имя" value={name} onChange={e=>setName(e.target.value)} /></label>
+              <label>Электронная почта<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
+              <label>Пароль<input type="password" required placeholder="Не менее 8 символов" value={password} onChange={e=>setPassword(e.target.value)} /></label>
+              <label>Введите пароль ещё раз<input type="password" required placeholder="Введите пароль ещё раз" value={password2} onChange={e=>setPassword2(e.target.value)} /></label>
+              <label className="authCheck"><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)} /><span>Я ознакомился с <Link href="/terms">проектом пользовательского соглашения</Link> и <Link href="/privacy">проектом политики конфиденциальности</Link></span></label>
+              <button disabled={loading} className="authSubmit">{loading ? "Создаём аккаунт..." : "Создать аккаунт"}</button>
             </form>
-            <div className="authLinks"><Link href="/login">Уже есть аккаунт</Link></div>
+            <div className="authLinks"><Link href="/login">Уже зарегистрированы? Войти</Link></div>
           </div>
         </div>
       </main>

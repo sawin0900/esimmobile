@@ -6,13 +6,13 @@ export default function ContactsPage() {
     <>
       <Header />
       <main className="contentShell draftDocument">
-        <span className="sectionKicker">Контакт проекта</span>
+        <span className="sectionKicker">Связаться с нами</span>
         <h1 className="contentTitle">Контакты</h1>
         <div className="draftDocumentNotice" role="note">
-          <strong>Черновик. Контактные сведения требуют подтверждения.</strong>
-          <p>Перед открытым запуском необходимо проверить адрес и добавить подтверждённые сведения продавца.</p>
+          <strong>Контактная информация</strong>
+          <p>Для связи по вопросам работы сайта используйте указанный ниже адрес электронной почты. Полные сведения о продавце будут опубликованы перед запуском продаж.</p>
         </div>
-        <p>В текущем проекте указан адрес электронной почты:</p>
+        <p>Электронная почта для связи:</p>
         <p><a href="mailto:support@esimmobile.ru">support@esimmobile.ru</a></p>
       </main>
       <Footer />

@@ -9,24 +9,24 @@ export default function Footer() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="footerLogo" src="/logo-esim-mobile.svg" alt="eSIM Mobile" />
           </Link>
-          <p>Черновой каталог eSIM для поездок.</p>
+          <p>Каталог туристических eSIM. Сейчас доступен только для ознакомления.</p>
         </div>
         <div className="footerColumn">
           <strong>Сервис</strong>
           <Link href="/catalog">Каталог eSIM</Link>
-          <Link href="/#how">Как это работает</Link>
+          <Link href="/#how">Как выбрать тариф</Link>
           <Link href="/account">Личный кабинет</Link>
         </div>
         <div className="footerColumn">
           <strong>Помощь</strong>
-          <Link href="/contacts">Контакты проекта</Link>
+          <Link href="/contacts">Контакты</Link>
           <Link href="/terms">Пользовательское соглашение</Link>
           <Link href="/privacy">Политика конфиденциальности</Link>
         </div>
         <div className="footerColumn">
-          <strong>Контакт проекта</strong>
+          <strong>Связаться с нами</strong>
           <a href="mailto:support@esimmobile.ru">support@esimmobile.ru</a>
-          <span>Адрес требует подтверждения перед запуском</span>
+          <span>Почта для связи: support@esimmobile.ru</span>
         </div>
       </div>
       <div className="footerBottom">© {new Date().getFullYear()} eSIM Mobile</div>
