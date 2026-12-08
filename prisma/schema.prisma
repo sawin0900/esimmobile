@@ -62,6 +62,8 @@ model Esim {
 model FoxReloadWebhookEvent {
   id          String    @id
   type        String
+  remoteOrderId String?
+  idempotencyKey String?
   createdAt   DateTime?
   receivedAt  DateTime  @default(now())
   payload     Json
