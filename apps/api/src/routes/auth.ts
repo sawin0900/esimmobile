@@ -102,6 +102,43 @@ export async function authRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
+  app.get("/api/account/orders", async (req, reply) => {
+    const user = await getUser(req);
+    if (!user) return reply.code(401).send({ error: "Не авторизован" });
+    const orders = await prisma.order.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        status: true,
+        total: true,
+        productName: true,
+        quantity: true,
+        createdAt: true,
+        payment: {
+          select: { status: true, amount: true, currency: true, paidAt: true },
+        },
+      },
+    });
+    return {
+      items: orders.map((order) => ({
+        id: order.id,
+        status: order.status,
+        total: order.total?.toString() ?? null,
+        productName: order.productName,
+        quantity: order.quantity,
+        createdAt: order.createdAt,
+        payment: order.payment ? {
+          status: order.payment.status,
+          amount: order.payment.amount.toString(),
+          currency: order.payment.currency,
+          paidAt: order.payment.paidAt,
+        } : null,
+      })),
+    };
+  });
+
   app.get("/api/account/profile", async (req, reply) => {
     const user = await getUser(req);
     if (!user) return reply.code(401).send({ error: "Не авторизован" });
