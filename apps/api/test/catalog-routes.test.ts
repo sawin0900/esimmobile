@@ -4,6 +4,7 @@ import { createApp, type CatalogServices } from "../src/app";
 
 const validProduct = {
   id: "product-1",
+  deliveryType: "esim",
   name: "Travel eSIM",
   price: 250,
   currency: "RUB",
