@@ -35,3 +35,17 @@ The coordinator is not connected to production persistence or the Pally callback
 ## Activation data
 
 Do not copy LPA activation codes, QR payloads, or ICCIDs into general webhook logs. Before customer delivery, store activation secrets encrypted at rest, restrict reads to the owning account, and ensure logs/errors never include those values.
+
+
+## Encrypted eSIM delivery
+
+The current FoxReload OpenAPI defines:
+- `items[].externalData` as delivered data; for `deliveryType: "esim"` it contains the LPA activation code(s).
+- `items[].externalId` as the external product ID; for eSIM it carries the profile ICCID.
+- `order.completed` webhook `data` as the full order response, including delivered codes.
+
+The API code now includes an AES-256-GCM helper, strict completed-eSIM-line validation, a completion processor, a PostgreSQL persistence adapter, and an authenticated `GET /api/account/esims` endpoint. New activation payloads are stored encrypted; the legacy plaintext ICCID column is retained for migration safety but is not used for new records.
+
+Set `ESIM_ENCRYPTION_KEY` to a randomly generated 32-byte hexadecimal value and keep it outside source control. Losing this key makes stored activation data unrecoverable; rotation requires an explicit re-encryption migration.
+
+The completion processor is not yet attached to a background worker or invoked by the webhook receiver. The account UI is ready to display records after that processing path is wired and tested.
