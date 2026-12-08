@@ -39,3 +39,63 @@ export function verifyFoxReloadWebhookSignature(
   }
   return { valid: true };
 }
+
+
+export type SanitizedFoxReloadCompletedEvent = {
+  id: string;
+  type: "order.completed";
+  createdAt: Date;
+  remoteOrderId: string;
+  idempotencyKey: string | null;
+  payload: {
+    id: string;
+    type: "order.completed";
+    createdAt: string;
+    data: {
+      id: string;
+      status: "completed";
+      idempotencyKey: string | null;
+    };
+  };
+};
+
+/**
+ * Keep only correlation metadata. FoxReload's order.completed data also
+ * contains LPA activation codes, ICCIDs and fulfillment notes; those secrets
+ * must not be copied into the general webhook-event JSON column.
+ */
+export function sanitizeFoxReloadCompletedEvent(input: unknown): SanitizedFoxReloadCompletedEvent | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const event = input as Record<string, unknown>;
+  if (
+    typeof event.id !== "string" ||
+    event.id.length < 1 ||
+    event.id.length > 200 ||
+    event.type !== "order.completed" ||
+    typeof event.createdAt !== "string"
+  ) return null;
+
+  const createdAt = new Date(event.createdAt);
+  if (Number.isNaN(createdAt.getTime())) return null;
+
+  if (!event.data || typeof event.data !== "object" || Array.isArray(event.data)) return null;
+  const order = event.data as Record<string, unknown>;
+  if (typeof order.id !== "string" || !order.id || order.status !== "completed") return null;
+  const idempotencyKey = typeof order.idempotencyKey === "string" && order.idempotencyKey.length <= 128
+    ? order.idempotencyKey
+    : null;
+
+  return {
+    id: event.id,
+    type: "order.completed",
+    createdAt,
+    remoteOrderId: order.id,
+    idempotencyKey,
+    payload: {
+      id: event.id,
+      type: "order.completed",
+      createdAt: event.createdAt,
+      data: { id: order.id, status: "completed", idempotencyKey },
+    },
+  };
+}
