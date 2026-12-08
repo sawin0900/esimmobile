@@ -676,3 +676,18 @@ button, input, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+
+/* Account order history */
+.accountOrders h2 { margin: 0 0 18px; font-size: 22px; }
+.accountOrderCard { margin: 12px 0; border: 1px solid var(--line); border-radius: 16px; padding: 18px; background: #fff; }
+.accountOrderTop, .accountOrderBottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.accountOrderTop strong { font-size: 15px; }
+.accountOrderTop span { border-radius: 999px; padding: 6px 10px; color: #5746bd; background: #f1efff; font-size: 12px; font-weight: 800; }
+.accountOrderCard p { margin: 8px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.accountOrderBottom { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 13px; }
+.accountOrderBottom strong { font-size: 18px; }
+.accountOrderBottom span { color: var(--muted); font-size: 12px; }
+@media (max-width: 600px) {
+  .accountOrderTop, .accountOrderBottom { align-items: flex-start; flex-direction: column; }
+}
