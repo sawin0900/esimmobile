@@ -24,7 +24,7 @@ export function createPrismaEsimCompletionStore(
         where: {
           id: eventId,
           OR: [
-            { status: { in: ["RECEIVED", "REVIEW"] } },
+            { status: "RECEIVED" },
             { status: "PROCESSING", processingStartedAt: { lt: new Date(Date.now() - 5 * 60 * 1000) } },
           ],
         },
