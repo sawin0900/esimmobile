@@ -6,7 +6,9 @@ import { sanitizeFoxReloadCompletedEvent, verifyFoxReloadWebhookSignature } from
 import * as foxreload from "./services/foxreload";
 import { fulfillPaidOrder } from "./lib/foxreload-fulfillment";
 import { createPrismaFulfillmentStore } from "./lib/foxreload-fulfillment-store";
-import { normalizeFoxReloadCreatedOrder, normalizeFoxReloadOrderResponse } from "./lib/foxreload-order-adapter";
+import { normalizeFoxReloadCreatedOrder, normalizeFoxReloadOrderResponse, normalizeFoxReloadOrderDetails } from "./lib/foxreload-order-adapter";
+import { processFoxReloadEsimCompletion } from "./lib/foxreload-esim-completion";
+import { createPrismaEsimCompletionStore } from "./lib/foxreload-esim-completion-store";
 import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./services/pally";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
 import { applyRetailPricing } from "./lib/retail-pricing";
@@ -291,7 +293,38 @@ export function createApp(
         results.push({ orderId: order.id, state: "REVIEW" });
       }
     }
-    return { processed: results.length, results };
+    const staleLeaseBefore = new Date(Date.now() - 5 * 60 * 1000);
+    const pendingEvents = await prisma.foxReloadWebhookEvent.findMany({
+      where: {
+        OR: [
+          { status: { in: ["RECEIVED", "REVIEW"] } },
+          { status: "PROCESSING", processingStartedAt: { lt: staleLeaseBefore } },
+        ],
+      },
+      orderBy: { receivedAt: "asc" },
+      take: 20,
+      select: { id: true },
+    });
+    const completionStore = createPrismaEsimCompletionStore(
+      async remoteOrderId => normalizeFoxReloadOrderDetails(await foxreload.getOrder(remoteOrderId)),
+      prisma,
+    );
+    const eventResults = [];
+    for (const event of pendingEvents) {
+      try {
+        const result = await processFoxReloadEsimCompletion(event.id, completionStore);
+        eventResults.push({ eventId: event.id, state: result.state });
+      } catch (error) {
+        req.log.error({ err: error, eventId: event.id }, "eSIM completion processing failed");
+        eventResults.push({ eventId: event.id, state: "REVIEW" });
+      }
+    }
+    return {
+      processed: results.length,
+      results,
+      completionEventsProcessed: eventResults.length,
+      completionEvents: eventResults,
+    };
   });
 
   app.get("/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
