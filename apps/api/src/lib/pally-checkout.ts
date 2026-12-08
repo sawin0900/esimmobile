@@ -21,7 +21,7 @@ export type CheckoutDependencies = {
     productId: string;
     productName: string;
     amount: string;
-  }): Promise<{ orderId: string; paymentId: string; existing: boolean; paymentUrl: string | null; paymentStatus: string }>;
+  }): Promise<{ orderId: string; paymentId: string; amount: string; existing: boolean; paymentUrl: string | null; paymentStatus: string }>;
   createBill(input: {
     orderId: string;
     amount: string;
@@ -83,7 +83,9 @@ export async function createCheckout(
     amount,
   });
   if (local.paymentUrl) {
-    return { orderId: local.orderId, paymentUrl: local.paymentUrl, amount, currency: "RUB", reused: true };
+    const storedAmount = money(local.amount);
+    if (!storedAmount) throw Object.assign(new Error("Stored payment amount is invalid"), { statusCode: 409 });
+    return { orderId: local.orderId, paymentUrl: local.paymentUrl, amount: storedAmount, currency: "RUB", reused: true };
   }
   if (local.existing) {
     // A prior bill request may have timed out after Pally created the bill.
