@@ -66,7 +66,7 @@ export function createPallyClient(options: {
       headers: {
         Authorization: `Bearer ${apiToken}`,
         Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
         ...(init.headers || {}),
       },
     });
@@ -90,7 +90,7 @@ export function createPallyClient(options: {
       }
       return request("/bill/create", {
         method: "POST",
-        body: JSON.stringify({
+        body: new URLSearchParams({
           amount: input.amount,
           shop_id: shopId,
           order_id: input.orderId,
@@ -100,12 +100,12 @@ export function createPallyClient(options: {
           success_url: input.successUrl,
           fail_url: input.failUrl,
           result_url: input.resultUrl,
-        }),
+        }).toString(),
       });
     },
     getPaymentStatus(billId: string) {
       if (!billId) throw new Error("Pally bill ID is required");
-      return request(`/payment/status?id=${encodeURIComponent(billId)}`);
+      return request(`/bill/status?id=${encodeURIComponent(billId)}`);
     },
   };
 }
