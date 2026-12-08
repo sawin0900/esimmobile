@@ -77,7 +77,7 @@ test("checks payment status using the bill ID", async () => {
   });
 
   await client.getPaymentStatus("bill-123");
-  assert.equal(calls[0], "https://pal24.pro/api/v1/payment/status?id=bill-123");
+  assert.equal(calls[0], "https://pal24.pro/api/v1/bill/status?id=bill-123");
 });
 
 test("rejects unconfigured Pally and invalid or non-HTTPS bill inputs before network calls", async () => {
