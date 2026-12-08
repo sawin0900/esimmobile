@@ -1,4 +1,5 @@
 "use client";
+
 import { useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
@@ -7,15 +8,32 @@ import Footer from "@/components/Footer";
 export default function ForgotPage() {
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    setMsg("");
+    setErr("");
     setLoading(true);
-    const res = await fetch("/api/auth/forgot-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
-    const data = await res.json();
-    setLoading(false);
-    setMsg(data.message || "Запрос принят");
+
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(data.error || "Не удалось выполнить запрос. Попробуйте позже.");
+      } else {
+        setMsg(data.message || "Если аккаунт существует, инструкция будет отправлена.");
+      }
+    } catch {
+      setErr("Не удалось связаться с сервером. Попробуйте позже.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -27,13 +45,29 @@ export default function ForgotPage() {
           <div className="authCard">
             <span className="sectionKicker">Восстановление доступа</span>
             <h1>Сбросить пароль</h1>
-            <p className="authLead">Укажите email. Если аккаунт существует, инструкции будут отправлены.</p>
+            <p className="authLead">
+              Укажите email аккаунта. Если он зарегистрирован, мы отправим инструкцию по восстановлению.
+            </p>
             <form onSubmit={submit} className="authForm">
               {msg && <p className="authSuccess">{msg}</p>}
-              <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
-              <button disabled={loading} className="authSubmit">{loading ? "Отправляем..." : "Отправить"}</button>
+              {err && <p className="authError">{err}</p>}
+              <label>
+                Email
+                <input
+                  type="email"
+                  required
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <button disabled={loading} className="authSubmit">
+                {loading ? "Отправляем..." : "Отправить"}
+              </button>
             </form>
-            <div className="authLinks"><Link href="/login">Назад ко входу</Link></div>
+            <div className="authLinks">
+              <Link href="/login">Назад ко входу</Link>
+            </div>
           </div>
         </div>
       </main>
