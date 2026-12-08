@@ -38,7 +38,7 @@ test("claims creation with a PostgreSQL compare-and-set update", async () => {
   const store = createPrismaFulfillmentStore(db);
   assert.equal(await store.claimCreation("local-1"), true);
   assert.deepEqual(calls[0].args.where, {
-    id: "local-1", status: "paid", fulfillmentStatus: "NOT_STARTED", foxReloadOrderId: null,
+    id: "local-1", status: "paid", fulfillmentStatus: { in: ["NOT_STARTED", "QUEUED"] }, foxReloadOrderId: null, payment: { is: { status: "PAID" } },
   });
   assert.equal(calls[0].args.data.fulfillmentStatus, "CREATING");
 });
@@ -48,7 +48,7 @@ test("claims supplier payment only from ORDER_CREATED and records PAYING first",
   const store = createPrismaFulfillmentStore(db);
   assert.equal(await store.claimSupplierPayment("local-1"), true);
   assert.deepEqual(calls[0].args.where, {
-    id: "local-1", status: "paid", fulfillmentStatus: "ORDER_CREATED", foxReloadOrderId: { not: null },
+    id: "local-1", status: "paid", fulfillmentStatus: "ORDER_CREATED", foxReloadOrderId: { not: null }, payment: { is: { status: "PAID" } },
   });
   assert.equal(calls[0].args.data.fulfillmentStatus, "PAYING");
 });
@@ -58,7 +58,7 @@ test("requires the supplier ID to be saved while creation is claimed", async () 
   const store = createPrismaFulfillmentStore(db);
   await store.saveSupplierOrderId("local-1", "remote-1");
   assert.deepEqual(calls[0].args.where, {
-    id: "local-1", status: "paid", fulfillmentStatus: "CREATING", foxReloadOrderId: null,
+    id: "local-1", status: "paid", fulfillmentStatus: "CREATING", foxReloadOrderId: null, payment: { is: { status: "PAID" } },
   });
   assert.equal(calls[0].args.data.foxReloadOrderId, "remote-1");
 });
