@@ -49,3 +49,26 @@ The API code now includes an AES-256-GCM helper, strict completed-eSIM-line vali
 Set `ESIM_ENCRYPTION_KEY` to a randomly generated 32-byte hexadecimal value and keep it outside source control. Losing this key makes stored activation data unrecoverable; rotation requires an explicit re-encryption migration.
 
 The completion processor is not yet attached to a background worker or invoked by the webhook receiver. The account UI is ready to display records after that processing path is wired and tested.
+
+
+## Automatic worker
+
+A successful, independently verified Pally callback now changes the local order to `paid` and places it in `fulfillmentStatus=QUEUED` in the same database transaction.
+
+A protected worker endpoint is available at:
+
+`POST /api/internal/fulfillment/run`
+
+It requires `Authorization: Bearer <FULFILLMENT_WORKER_TOKEN>`. Configure a long random token and a 32-byte hexadecimal `ESIM_ENCRYPTION_KEY`; the worker refuses to start if encryption is not configured. Schedule this endpoint from a trusted server-side cron/scheduler (for example, once per minute). Do not call it from the public browser.
+
+Each worker run:
+1. Claims up to 10 confirmed-paid queued orders using database compare-and-set.
+2. Looks up the supplier order by the stable local idempotency key before creating.
+3. Persists the supplier order ID before charging the FoxReload balance.
+4. Never automatically repeats an ambiguous supplier balance payment.
+5. Processes up to 20 persisted `order.completed` events, re-fetching the supplier order and checking local payment, supplier order ID, idempotency key and `SUPPLIER_PAID` state.
+6. Encrypts activation codes and ICCID, saves them transactionally, and marks the local order delivered.
+
+Webhook events have an atomic processing lease. Stale leases can be reclaimed after five minutes. Duplicate event deliveries cannot overwrite an existing eSIM profile or reassign it to another customer.
+
+The worker is implemented but has not been configured or invoked against production. Before enabling it, configure the encryption key and worker token, apply the new Prisma migrations, and test with supplier sandbox/test products if available. A real paid customer order will debit the FoxReload balance, so production execution still requires explicit approval.
