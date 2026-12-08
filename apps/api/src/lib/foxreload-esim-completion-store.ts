@@ -21,8 +21,14 @@ export function createPrismaEsimCompletionStore(
 
     async claimEvent(eventId) {
       const result = await db.foxReloadWebhookEvent.updateMany({
-        where: { id: eventId, status: { in: ["RECEIVED", "REVIEW"] } },
-        data: { status: "PROCESSING", lastError: null },
+        where: {
+          id: eventId,
+          OR: [
+            { status: { in: ["RECEIVED", "REVIEW"] } },
+            { status: "PROCESSING", processingStartedAt: { lt: new Date(Date.now() - 5 * 60 * 1000) } },
+          ],
+        },
+        data: { status: "PROCESSING", processingStartedAt: new Date(), lastError: null },
       });
       return result.count === 1;
     },
@@ -79,14 +85,14 @@ export function createPrismaEsimCompletionStore(
     async markEventProcessed(eventId) {
       await db.foxReloadWebhookEvent.update({
         where: { id: eventId },
-        data: { status: "PROCESSED", processedAt: new Date(), lastError: null },
+        data: { status: "PROCESSED", processedAt: new Date(), processingStartedAt: null, lastError: null },
       });
     },
 
     async markEventFailed(eventId, safeError) {
       await db.foxReloadWebhookEvent.update({
         where: { id: eventId },
-        data: { status: "REVIEW", lastError: safeError },
+        data: { status: "REVIEW", processingStartedAt: null, lastError: safeError },
       });
     },
   };
