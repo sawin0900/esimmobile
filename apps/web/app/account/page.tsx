@@ -55,10 +55,10 @@ export default function AccountPage() {
               </div>
             )}
             {tab === "orders" && (
-              <div className="accountEmpty"><p>У вас пока нет заказов</p><Link href="/catalog">Перейти в каталог</Link></div>
+              <div className="accountEmpty"><p>Оформление заказов отключено в черновой версии.</p><Link href="/catalog">Посмотреть каталог</Link></div>
             )}
             {tab === "esim" && (
-              <div className="accountEmpty"><p>У вас пока нет активных eSIM</p><Link href="/catalog">Выбрать тариф</Link></div>
+              <div className="accountEmpty"><p>Управление eSIM пока недоступно.</p><Link href="/catalog">Посмотреть каталог</Link></div>
             )}
             {tab === "settings" && <p>Настройки профиля будут расширены позже.</p>}
             {tab === "security" && (

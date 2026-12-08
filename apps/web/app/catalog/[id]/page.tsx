@@ -55,8 +55,12 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           </article>
           <aside className="productBuyCard">
             <div className="productBuyPrice">{price} ₽</div>
-            <Link href="/login" className="buyLink">Купить</Link>
-            <p className="productBuyNote">Покупка пока не оформляется на сайте. Войдите в аккаунт, чтобы продолжить позже.</p>
+            <button type="button" className="disabledBuy" disabled aria-describedby="purchase-status">
+              Оформление недоступно
+            </button>
+            <p className="productBuyNote" id="purchase-status">
+              Цена показана по данным каталога. Заказ и оплата на сайте отключены.
+            </p>
           </aside>
         </div>
       </main>

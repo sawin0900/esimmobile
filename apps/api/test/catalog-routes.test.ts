@@ -108,3 +108,19 @@ test("GET /api/catalog/products/:id rejects invalid currency types", async () =>
   assert.equal(response.statusCode, 404);
   assert.deepEqual(response.json(), { error: "Товар недоступен" });
 });
+
+test("createApp exposes no order, checkout, or payment routes", async () => {
+  const app = createApp(defaultServices, { logger: false });
+  try {
+    for (const [method, url] of [
+      ["POST", "/api/orders"],
+      ["POST", "/api/checkout"],
+      ["POST", "/api/payments"],
+    ] as const) {
+      const response = await app.inject({ method, url });
+      assert.equal(response.statusCode, 404, `${method} ${url} must remain unavailable`);
+    }
+  } finally {
+    await app.close();
+  }
+});

@@ -5,9 +5,14 @@ export default function Page() {
   return (
     <>
       <Header />
-      <main className="max-w-3xl mx-auto px-4 py-16">
-        <h1 className="text-2xl font-bold">Страница в разработке</h1>
-        <p className="mt-4 text-slate-600">Содержимое будет добавлено позже.</p>
+      <main className="contentShell draftDocument">
+        <span className="sectionKicker">Проект документа</span>
+        <h1 className="contentTitle">Пользовательское соглашение</h1>
+        <div className="draftDocumentNotice" role="note">
+          <strong>Черновик. Эта страница не является опубликованным соглашением.</strong>
+          <p>Условия использования сервиса здесь не установлены.</p>
+        </div>
+        <p>До публикации необходимо подтвердить сведения продавца и подготовить согласованные условия. Неизвестные реквизиты, цены, сроки, гарантии, правила оплаты и возврата в этот проект не включены.</p>
       </main>
       <Footer />
     </>

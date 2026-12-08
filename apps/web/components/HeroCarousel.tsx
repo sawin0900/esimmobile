@@ -6,31 +6,31 @@ import { useEffect, useRef, useState } from "react";
 const slides = [
   {
     image: "/images/hero.jpg",
-    eyebrow: "eSIM для международных поездок",
-    title: "Интернет в путешествии.",
-    accent: "Связь без границ.",
-    description: "Подключайтесь к мобильному интернету в более чем 200 странах — быстро, удобно и без роуминга.",
+    eyebrow: "Черновик eSIM Mobile",
+    title: "Каталог eSIM",
+    accent: "для поездок.",
+    description: "Изучите доступные направления и параметры товаров из текущего каталога.",
   },
   {
     image: "/images/tokyo.jpg",
-    eyebrow: "Тарифы для Азии",
-    title: "Оставайтесь на связи.",
-    accent: "Даже за тысячи километров.",
-    description: "Готовые eSIM-пакеты для Японии, Таиланда и других популярных направлений.",
+    eyebrow: "Доступные направления",
+    title: "Найдите страну",
+    accent: "в каталоге.",
+    description: "Список направлений зависит от товаров, доступных в текущих данных каталога.",
   },
   {
     image: "/images/maldives.jpg",
-    eyebrow: "Путешествуйте свободнее",
-    title: "Интернет с первого дня.",
-    accent: "Без поиска местной SIM.",
-    description: "Активируйте eSIM до выезда и подключайтесь сразу после посадки.",
+    eyebrow: "Параметры товаров",
+    title: "Сравните то,",
+    accent: "что указано.",
+    description: "В карточках показаны сведения о покрытии, объёме и сроке, если они доступны.",
   },
   {
     image: "/images/mountains.jpg",
-    eyebrow: "Для любых маршрутов",
-    title: "Связь в любой точке.",
-    accent: "Горы, города и побережья.",
-    description: "Выберите подходящий объём интернета и управляйте eSIM прямо с телефона.",
+    eyebrow: "Статус сайта",
+    title: "Сайт в разработке.",
+    accent: "Покупки отключены.",
+    description: "Оформить заказ или оплатить тариф сейчас нельзя. Юридические документы — черновики.",
   },
 ];
 
@@ -42,7 +42,7 @@ export default function HeroCarousel() {
   const goTo = (index: number) => setActive((index + slides.length) % slides.length);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
       setActive((current) => (current + 1) % slides.length);
     }, 15000);
@@ -53,7 +53,7 @@ export default function HeroCarousel() {
     <section
       className="heroSection heroCarousel"
       aria-roledescription="carousel"
-      aria-label="Рекламные предложения eSIM Mobile"
+      aria-label="Информация о черновом каталоге eSIM Mobile"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }}
@@ -78,13 +78,9 @@ export default function HeroCarousel() {
             <h1>{slide.title}<br /><span>{slide.accent}</span></h1>
             <p>{slide.description}</p>
             <div className="heroActions">
-              <Link href="/catalog" className="heroCatalogButton">Выбрать eSIM</Link>
+              <Link href="/catalog" className="heroCatalogButton">Смотреть каталог</Link>
               <Link href="/#how" className="heroTextLink">Как это работает <span>→</span></Link>
             </div>
-          </div>
-          <div className="heroStats">
-            <div><strong>200+</strong><span>стран</span></div>
-            <div><strong>24/7</strong><span>поддержка</span></div>
           </div>
         </article>
       ))}
