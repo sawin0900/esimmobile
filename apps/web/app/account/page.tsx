@@ -50,7 +50,7 @@ export default function AccountPage() {
           <section className="accountPanel">
             {tab === "profile" && (
               <div className="accountProfile">
-                <div className="accountAvatar">{(user.name || user.email || "U").slice(0,1).toUpper()}</div>
+                <div className="accountAvatar">{(user.name || user.email || "U").slice(0,1).toUpperCase()}</div>
                 <div><p>Имя: <strong>{user.name || "—"}</strong></p><p>Email: <strong>{user.email}</strong></p></div>
               </div>
             )}
