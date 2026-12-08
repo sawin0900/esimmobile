@@ -24,6 +24,7 @@ Only create the dashboard webhook after the receiver is deployed and reachable o
 - Rejects timestamps more than five minutes from server time.
 - Uses constant-time signature comparison.
 - Persists each event in `FoxReloadWebhookEvent`, whose primary key is the provider event ID; duplicate deliveries are acknowledged without duplicate inserts.
+- Stores only the supplier order ID, local `idempotencyKey`, event metadata and status. It deliberately strips `items[].externalData` (LPA activation codes), ICCIDs and fulfillment notes from the event JSON. A later fulfillment worker must fetch the order by supplier ID and store customer activation data through a separate protected/encrypted path.
 - Returns 202 only after durable persistence, so FoxReload can retry on storage failures.
 - Does not create supplier orders, trigger payments, or deliver an eSIM. Fulfilment must be implemented separately after matching the supplier order to a verified paid customer order.
 
