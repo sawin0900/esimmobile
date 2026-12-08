@@ -7,6 +7,7 @@ export type PallyPaymentRecord = {
   currency: string;
   pallyBillId: string | null;
   status: string;
+  pallyTransactionId: string | null;
 };
 
 export type PallyWebhookDependencies = {
