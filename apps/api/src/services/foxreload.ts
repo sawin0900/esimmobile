@@ -215,3 +215,4 @@ const defaultOrdersClient = createFoxReloadOrdersClient();
 export const createOrder = defaultOrdersClient.createOrder;
 export const payOrder = defaultOrdersClient.payOrder;
 export const getOrder = defaultOrdersClient.getOrder;
+export const findOrderByIdempotencyKey = defaultOrdersClient.findOrderByIdempotencyKey;
