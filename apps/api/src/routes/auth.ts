@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { decryptStoredEsim } from "../lib/foxreload-esim-completion";
 import { prisma, hashPassword, verifyPassword, randomToken, hashToken, rateLimit } from "../lib/auth";
 
 const COOKIE = "esim_session";
@@ -137,6 +138,49 @@ export async function authRoutes(app: FastifyInstance) {
         } : null,
       })),
     };
+  });
+
+  app.get("/api/account/esims", async (req, reply) => {
+    const user = await getUser(req);
+    if (!user) return reply.code(401).send({ error: "Не авторизован" });
+    reply.header("Cache-Control", "no-store, private");
+    const records = await prisma.esim.findMany({
+      where: { userId: user.id, status: "active" },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        orderId: true,
+        remoteItemId: true,
+        encryptedPayload: true,
+        encryptionIv: true,
+        encryptionAuthTag: true,
+        createdAt: true,
+      },
+    });
+    try {
+      return {
+        items: records.map(record => {
+          if (!record.encryptedPayload || !record.encryptionIv || !record.encryptionAuthTag) {
+            throw new Error("Encrypted eSIM payload is unavailable");
+          }
+          const secret = decryptStoredEsim({
+            encryptedPayload: record.encryptedPayload,
+            encryptionIv: record.encryptionIv,
+            encryptionAuthTag: record.encryptionAuthTag,
+          });
+          return {
+            id: record.id,
+            orderId: record.orderId,
+            remoteItemId: record.remoteItemId,
+            activationCodes: secret.activationCodes,
+            iccid: secret.iccid,
+            createdAt: record.createdAt,
+          };
+        }),
+      };
+    } catch {
+      return reply.code(503).send({ error: "Данные eSIM временно недоступны" });
+    }
   });
 
   app.get("/api/account/profile", async (req, reply) => {
