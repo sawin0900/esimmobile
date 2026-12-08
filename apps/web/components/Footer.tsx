@@ -14,14 +14,16 @@ export default function Footer() {
         <div className="footerColumn">
           <strong>Сервис</strong>
           <Link href="/catalog">Каталог eSIM</Link>
+          <Link href="/compatible-devices-esim">Совместимость устройств</Link>
           <Link href="/#how">Как выбрать тариф</Link>
           <Link href="/account">Личный кабинет</Link>
         </div>
         <div className="footerColumn">
-          <strong>Помощь</strong>
-          <Link href="/contacts">Контакты</Link>
+          <strong>Информация</strong>
           <Link href="/terms">Пользовательское соглашение</Link>
           <Link href="/privacy">Политика конфиденциальности</Link>
+          <Link href="/delete-account">Удаление аккаунта</Link>
+          <Link href="/contacts">Контакты</Link>
         </div>
         <div className="footerColumn">
           <strong>Связаться с нами</strong>
