@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadAllEsimProducts } from "../src/services/foxreload";
 
+// Test the supplier cursor contract without making live API requests.
 const esim = (id: string) => ({
   id,
   deliveryType: "esim",
