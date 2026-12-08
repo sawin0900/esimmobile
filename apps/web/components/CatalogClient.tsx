@@ -263,10 +263,13 @@ export default function CatalogClient({
             ))}
           </div>
         )}
-        <p className="catalogCount">
-          Найдено тарифов: <strong>{filtered.length}</strong>
-          {catalogMeta && ` · уникальных товаров: ${uniqueProducts.length}`}
-        </p>
+        <div className="catalogResultsBar">
+          <div>
+            <strong className="catalogResultsTitle">Тарифы для вашей поездки</strong>
+            <p className="catalogCount">Найдено вариантов: <strong>{filtered.length}</strong></p>
+          </div>
+          <span className="catalogResultsMeta">{catalogMeta ? `${uniqueProducts.length} предложений в каталоге` : "Актуальные предложения"}</span>
+        </div>
         {uniqueProducts.length === 0 ? (
           <div className="catalogEmpty" role="status">
             <h3>По вашему запросу ничего не найдено</h3>
@@ -282,19 +285,33 @@ export default function CatalogClient({
             const price = formatPrice(p.price);
             const internet = trafficLabel(p.attributes);
             return (
-              <article key={p.id} className="productCard">
+              <article key={p.id} className="productCard productCardModern">
                 <div className="productCardTop">
-                  <CountryFlag code={p.attributes?.country_code} size={34} />
-                  <strong>{info.name}</strong>
+                  <div className="productCountry">
+                    <CountryFlag code={p.attributes?.country_code} size={38} />
+                    <div>
+                      <strong>{info.name}</strong>
+                      <span>Туристическая eSIM</span>
+                    </div>
+                  </div>
+                  <span className={isUnlimited(p.attributes) ? "productTypePill isUnlimited" : "productTypePill"}>
+                    {isUnlimited(p.attributes) ? "Безлимит" : "Пакет ГБ"}
+                  </span>
                 </div>
-                <h3 className="productName">{p.name}</h3>
-                <div className="productStats">
-                  {internet && <div><span>Интернет</span><strong>{internet}</strong></div>}
-                  <div><span>Срок</span><strong>{days} {daysWord(days)}</strong></div>
+                <div className="productOffer">
+                  <span className="productOfferLabel">Интернет</span>
+                  <strong>{internet || "По условиям тарифа"}</strong>
                 </div>
-                <div className="productFooter">
-                  <div className="productPrice">{price} ₽</div>
-                  <Link href={`/catalog/${encodeURIComponent(p.id)}`}>Подробнее</Link>
+                <div className="productDuration">
+                  <span>Срок действия</span>
+                  <strong>{days} {daysWord(days)}</strong>
+                </div>
+                <div className="productFooter productFooterModern">
+                  <div>
+                    <span className="productPriceCaption">Стоимость тарифа</span>
+                    <div className="productPrice">{price} <small>₽</small></div>
+                  </div>
+                  <Link href={`/catalog/${encodeURIComponent(p.id)}`}>Подробнее <span aria-hidden="true">→</span></Link>
                 </div>
               </article>
             );
