@@ -35,7 +35,7 @@ Verified notifications are written to `PallyWebhookEvent`. The unique `eventKey`
 Apply the Prisma migration during a controlled database maintenance/deployment step:
 
 ```sh
-pnpm exec prisma migrate deploy
+pnpm --filter api exec prisma migrate deploy --schema ../../prisma/schema.prisma
 ```
 
 Run it from the repository root with `DATABASE_URL` set to the target database. Generate the Prisma client as part of the API build.
