@@ -25,20 +25,20 @@ async function getUser(req: any) {
 export async function authRoutes(app: FastifyInstance) {
   app.post("/api/auth/register", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`reg:${ip}`, 5, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
+    if (!rateLimit(`reg:${ip}`, 5, 60000)) return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
     const b = req.body as any;
     const email = String(b.email || "").trim().toLowerCase();
     const name = String(b.name || "").trim();
     const password = String(b.password || "");
     const password2 = String(b.password2 || "");
     const agree = !!b.agree;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply.code(400).send({ error: "Некорректный email" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply.code(400).send({ error: "Укажите корректный адрес электронной почты." });
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))
-      return reply.code(400).send({ error: "Пароль: минимум 8 символов, буквы и цифры" });
+      return reply.code(400).send({ error: "Пароль должен содержать не менее 8 символов, включая латинскую букву и цифру." });
     if (password !== password2) return reply.code(400).send({ error: "Пароли не совпадают" });
-    if (!agree) return reply.code(400).send({ error: "Необходимо согласие с документами" });
+    if (!agree) return reply.code(400).send({ error: "Подтвердите согласие с документами." });
     const exists = await prisma.user.findUnique({ where: { email } });
-    if (exists) return reply.code(409).send({ error: "Пользователь с таким email уже существует" });
+    if (exists) return reply.code(409).send({ error: "Аккаунт с таким адресом электронной почты уже существует." });
     const passwordHash = await hashPassword(password);
     const user = await prisma.user.create({ data: { email, name: name || null, passwordHash, agreedAt: new Date() } });
     const token = randomToken();
@@ -49,13 +49,13 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post("/api/auth/login", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`login:${ip}`, 10, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
+    if (!rateLimit(`login:${ip}`, 10, 60000)) return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
     const b = req.body as any;
     const email = String(b.email || "").trim().toLowerCase();
     const password = String(b.password || "");
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !(await verifyPassword(password, user.passwordHash)))
-      return reply.code(401).send({ error: "Неверный email или пароль" });
+      return reply.code(401).send({ error: "Неверный адрес электронной почты или пароль." });
     const token = randomToken();
     await prisma.session.create({ data: { token, userId: user.id, expiresAt: new Date(Date.now() + WEEK) } });
     reply.setCookie(COOKIE, token, cookieOpts());
@@ -77,7 +77,7 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post("/api/auth/forgot-password", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`forgot:${ip}`, 3, 300000)) return reply.code(429).send({ error: "Слишком много попыток" });
+    if (!rateLimit(`forgot:${ip}`, 3, 300000)) return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
     const email = String((req.body as any).email || "").trim().toLowerCase();
     const user = await prisma.user.findUnique({ where: { email } });
     if (user) {
@@ -93,9 +93,9 @@ export async function authRoutes(app: FastifyInstance) {
     const b = req.body as any;
     const token = String(b.token || "");
     const password = String(b.password || "");
-    if (!token || password.length < 8) return reply.code(400).send({ error: "Некорректные данные" });
+    if (!token || password.length < 8) return reply.code(400).send({ error: "Проверьте введённые данные." });
     const rec = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(token) } });
-    if (!rec || rec.usedAt || rec.expiresAt < new Date()) return reply.code(400).send({ error: "Ссылка недействительна" });
+    if (!rec || rec.usedAt || rec.expiresAt < new Date()) return reply.code(400).send({ error: "Ссылка недействительна или срок её действия истёк." });
     await prisma.user.update({ where: { id: rec.userId }, data: { passwordHash: await hashPassword(password) } });
     await prisma.passwordResetToken.update({ where: { id: rec.id }, data: { usedAt: new Date() } });
     await prisma.session.deleteMany({ where: { userId: rec.userId } });
