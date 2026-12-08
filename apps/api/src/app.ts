@@ -263,9 +263,14 @@ export function createApp(
     const secret = process.env.FULFILLMENT_WORKER_TOKEN || "";
     const authorization = req.headers.authorization || "";
     const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!secret || supplied.length !== secret.length ||
-        !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) {
+    const suppliedBytes = Buffer.from(supplied);
+    const secretBytes = Buffer.from(secret);
+    if (!secret || suppliedBytes.length !== secretBytes.length ||
+        !crypto.timingSafeEqual(suppliedBytes, secretBytes)) {
       return reply.code(401).send({ error: "Unauthorized" });
+    }
+    if (!/^[a-f0-9]{64}$/i.test(process.env.ESIM_ENCRYPTION_KEY || "")) {
+      return reply.code(503).send({ error: "eSIM encryption is not configured" });
     }
     if (!foxreload.isConfigured()) return reply.code(503).send({ error: "FoxReload is not configured" });
 
