@@ -13,8 +13,8 @@ export default function Header() {
         </Link>
         <nav id="site-navigation" className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
           <Link href="/catalog" onClick={() => setOpen(false)}>Каталог</Link>
-          <Link href="/#how" onClick={() => setOpen(false)}>Как это работает</Link>
-          <Link href="/#trust" onClick={() => setOpen(false)}>О нас</Link>
+          <Link href="/#how" onClick={() => setOpen(false)}>Как выбрать тариф</Link>
+          <Link href="/#trust" onClick={() => setOpen(false)}>Поддержка</Link>
           <Link href="/terms" onClick={() => setOpen(false)}>Документы</Link>
           <Link href="/contacts" onClick={() => setOpen(false)}>Контакты</Link>
         </nav>
