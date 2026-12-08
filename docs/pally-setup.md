@@ -13,8 +13,8 @@ The Pally client is prepared but is not connected to checkout and cannot create 
 
 - Base URL: `https://pal24.pro/api/v1`
 - Authentication: `Authorization: Bearer <PALLY_API_TOKEN>`
-- Bill creation: `POST /bill/create`
-- Payment status: `GET /payment/status?id=<bill_id>`
+- Bill creation: `POST /bill/create` with `application/x-www-form-urlencoded` body
+- Payment status: `GET /bill/status?id=<bill_id>`
 - Bill type: `normal`
 - Supported storefront methods in the client: `BANK_CARD` and `SBP`
 
