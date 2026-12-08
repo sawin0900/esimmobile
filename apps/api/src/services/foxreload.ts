@@ -105,3 +105,107 @@ export async function loadAllEsimProducts(
 export async function getAllEsimProducts() {
   return loadAllEsimProducts((params) => request("/api/products/", params));
 }
+
+
+export type FoxReloadOrderItemInput = {
+  itemId: string;
+  quantity: number;
+  note?: Record<string, unknown>;
+};
+
+export type FoxReloadCreateOrderInput = {
+  /** Stable local order ID; FoxReload uses this to make retries idempotent. */
+  idempotencyKey: string;
+  items: FoxReloadOrderItemInput[];
+};
+
+type FoxReloadFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
+
+export function createFoxReloadOrdersClient(options: {
+  baseUrl?: string;
+  apiKey?: string;
+  fetchImpl?: FoxReloadFetch;
+} = {}) {
+  const baseUrl = options.baseUrl || BASE;
+  const apiKey = options.apiKey ?? KEY;
+  const fetchImpl = options.fetchImpl || fetch;
+
+  async function orderRequest(path: string, init: RequestInit = {}) {
+    if (!apiKey || apiKey.length <= 10) {
+      const err: any = new Error("FoxReload API key not configured");
+      err.statusCode = 503;
+      throw err;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const response = await fetchImpl(new URL(path, baseUrl), {
+        ...init,
+        headers: {
+          "X-API-Key": apiKey,
+          "X-Language": "ru",
+          "X-Currency": "rub",
+          Accept: "application/json",
+          ...(init.body ? { "Content-Type": "application/json" } : {}),
+          ...(init.headers || {}),
+        },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const err: any = new Error(`FoxReload order API returned HTTP ${response.status}`);
+        err.statusCode = response.status === 429 ? 503 : response.status >= 500 ? 502 : response.status;
+        const retryAfter = response.headers.get("retry-after");
+        if (retryAfter) err.retryAfter = retryAfter;
+        throw err;
+      }
+      return await response.json();
+    } catch (error: any) {
+      if (error?.name === "AbortError") {
+        const err: any = new Error("FoxReload order API timeout; check the order by idempotencyKey before retrying");
+        err.statusCode = 504;
+        throw err;
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  return {
+    createOrder(input: FoxReloadCreateOrderInput) {
+      if (!input.idempotencyKey || input.idempotencyKey.length > 128) {
+        throw new Error("FoxReload idempotencyKey must contain 1–128 characters");
+      }
+      if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 10) {
+        throw new Error("FoxReload orders require 1–10 items");
+      }
+      for (const item of input.items) {
+        if (!item.itemId || !Number.isInteger(item.quantity) || item.quantity < 1) {
+          throw new Error("Each FoxReload order item needs an itemId and positive integer quantity");
+        }
+      }
+      // No totalPrice or paymentProvider is sent: the supplier resolves the
+      // current RUB price, and the later /pay call deducts the supplier balance.
+      return orderRequest("/api/orders/", {
+        method: "POST",
+        body: JSON.stringify({ idempotencyKey: input.idempotencyKey, items: input.items }),
+      });
+    },
+    payOrder(orderId: string) {
+      if (!orderId) throw new Error("FoxReload order ID is required");
+      // The order was created without an external payment provider. An empty
+      // POST /pay therefore charges the FoxReload account balance.
+      return orderRequest(`/api/orders/${encodeURIComponent(orderId)}/pay`, { method: "POST" });
+    },
+    getOrder(orderId: string) {
+      if (!orderId) throw new Error("FoxReload order ID is required");
+      return orderRequest(`/api/orders/${encodeURIComponent(orderId)}`);
+    },
+  };
+}
+
+const defaultOrdersClient = createFoxReloadOrdersClient();
+
+export const createOrder = defaultOrdersClient.createOrder;
+export const payOrder = defaultOrdersClient.payOrder;
+export const getOrder = defaultOrdersClient.getOrder;
