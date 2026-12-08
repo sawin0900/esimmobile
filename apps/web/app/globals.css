@@ -725,3 +725,20 @@ button, input, select { font: inherit; }
 @media (max-width:1100px) { .guideGrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:820px) { .guideSection { margin:52px 18px 0; padding:34px 28px; } }
 @media (max-width:480px) { .guideSection { margin:52px 14px 0; padding:28px 20px; border-radius:20px; } .guideIntro h2 { font-size:26px; } .guideIntro > p { font-size:14px; } .guideGrid { grid-template-columns:1fr; gap:9px; } .guideGrid article { min-height:0; padding:18px; } .guideGrid h3 { margin-top:12px; } }
+
+
+/* Homepage FAQ */
+.faqSection { display:grid; grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr); gap:42px; margin:74px 34px 0; padding:46px; border:1px solid var(--line); border-radius:26px; background:#fff; }
+.faqHeading { max-width:390px; }
+.faqHeading h2 { margin:0; font-size:32px; line-height:1.12; letter-spacing:-1.2px; }
+.faqHeading > p { margin:14px 0 0; color:var(--muted); font-size:14px; line-height:1.7; }
+.faqList { display:grid; gap:10px; }
+.faqList details { border:1px solid var(--line); border-radius:15px; padding:0 18px; background:#fbfbfe; transition:border-color .2s ease,background .2s ease; }
+.faqList details[open] { border-color:#d8d1fa; background:#fff; }
+.faqList summary { position:relative; min-height:58px; display:flex; align-items:center; padding:12px 30px 12px 0; color:var(--ink); font-size:14px; font-weight:800; cursor:pointer; list-style:none; }
+.faqList summary::-webkit-details-marker { display:none; }
+.faqList summary::after { content:"+"; position:absolute; right:0; top:50%; width:25px; height:25px; display:grid; place-items:center; border-radius:8px; color:var(--primary); background:#f0edff; font-size:19px; font-weight:500; transform:translateY(-50%); }
+.faqList details[open] summary::after { content:"−"; }
+.faqList details p { margin:0; padding:0 26px 17px 0; color:var(--muted); font-size:13px; line-height:1.7; }
+@media (max-width:820px) { .faqSection { grid-template-columns:1fr; gap:24px; margin:52px 18px 0; padding:34px 28px; } }
+@media (max-width:480px) { .faqSection { margin:52px 14px 0; padding:28px 20px; border-radius:20px; } .faqHeading h2 { font-size:26px; } .faqList summary { min-height:54px; font-size:13px; } }
