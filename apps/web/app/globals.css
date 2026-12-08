@@ -23,6 +23,15 @@ body {
 }
 a { color: inherit; }
 button, input, select { font: inherit; }
+.draftBanner {
+  padding: 9px 16px;
+  color: #342a78;
+  background: #f0edff;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+:focus-visible { outline: 3px solid #8574ed; outline-offset: 3px; }
 .pageMain { max-width: 1360px; margin: 0 auto; }
 
 .siteHeader {
@@ -349,6 +358,11 @@ button, input, select { font: inherit; }
 }
 
 .catalogShell, .contentShell { max-width: 1360px; margin: 0 auto; padding: 46px 34px 84px; }
+.draftDocument { max-width: 900px; }
+.draftDocument > p { max-width: 760px; color: var(--muted); line-height: 1.7; }
+.draftDocumentNotice { margin: 24px 0; border: 1px solid #ddd6fe; border-radius: 16px; padding: 20px; color: #43358f; background: #f7f5ff; line-height: 1.6; }
+.draftDocumentNotice p { margin: 7px 0 0; color: #625a87; }
+.draftDocument > p a { color: var(--primary); font-weight: 800; }
 .catalogHeader { display: flex; justify-content: space-between; align-items: end; margin-bottom: 24px; }
 .catalogHeader h1, .contentTitle { margin: 4px 0 8px; font-size: 38px; letter-spacing:-1.5px; }
 .catalogHeader p, .contentSubtitle { margin: 0; color: var(--muted); }
@@ -483,21 +497,7 @@ button, input, select { font: inherit; }
 .productBuyCard { height:max-content; position:sticky; top:18px; padding:24px; }
 .productBuyPrice { font-size:36px; letter-spacing:-1px; }
 .productBuyPrice span { color:var(--muted); font-size:13px; }
-.disabledBuy { width:100%; height:52px; margin-top:22px; border:0; border-radius:13px; color:#fff; background:linear-gradient(135deg,#6752e9,#5038d1); opacity:.55; font-weight:800; }
-.buyLink {
-  width:100%;
-  height:52px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  margin-top:22px;
-  border-radius:13px;
-  color:#fff;
-  background:linear-gradient(135deg,#6752e9,#5038d1);
-  text-decoration:none;
-  font-weight:800;
-  box-shadow:0 10px 22px rgba(89,66,211,.16);
-}
+.disabledBuy { width:100%; min-height:52px; margin-top:22px; border:1px solid #e3e3ed; border-radius:13px; padding:10px; color:#66677a; background:#f1f1f6; font-weight:800; cursor:not-allowed; }
 .productBuyNote { margin:12px 0 0; color:var(--muted); font-size:12px; text-align:center; }
 
 .authShell { min-height:calc(100vh - 84px); display:grid; grid-template-columns:1fr 1fr; background:linear-gradient(135deg,#f7f8fd,#f1f4fb); }
@@ -620,12 +620,12 @@ button, input, select { font: inherit; }
   .registerLink { display:none !important; }
   .headerActions { gap:0; }
   .menuButton { margin-left:0; }
-  .heroSection { height:520px; margin:0 12px; }
-  .heroPhoto { inset:180px 0 0; }
-  .heroSlideImage { inset:180px 0 0; height:340px; }
+  .heroSection { height:590px; margin:0 12px; }
+  .heroPhoto { inset:250px 0 0; }
+  .heroSlideImage { inset:250px 0 0; height:340px; }
   .heroContent { left:20px; right:20px; top:28px; }
   .eyebrow { margin-bottom:14px; font-size:11px; }
-  .heroContent h1 { max-width:100%; font-size:20px; line-height:1.1; letter-spacing:-.5px; }
+  .heroContent h1 { max-width:100%; font-size:clamp(28px,7vw,32px); line-height:1.08; letter-spacing:-1px; }
   .heroContent > p { font-size:14px; line-height:1.48; }
   .heroActions { gap:14px; }
   .heroCatalogButton { height:48px; padding:0 16px; font-size:12px; }
@@ -664,4 +664,8 @@ button, input, select { font: inherit; }
   .authLinks { flex-direction:column; }
   .accountTab { height:40px; font-size:12px; }
   .accountPanel { padding:20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }

@@ -38,8 +38,8 @@ export default async function CatalogPage({
         <div className="catalogHeader">
           <div>
             <span className="sectionKicker">Международная связь</span>
-            <h1>Выберите интернет для путешествия</h1>
-            <p>Сравните реальные тарифы и найдите подходящий пакет для поездки</p>
+            <h1>Каталог eSIM для поездок</h1>
+            <p>Изучите доступные товары и указанные в каталоге параметры.</p>
           </div>
         </div>
         <div className="catalogLayout">

@@ -14,10 +14,10 @@ const destinations = [
 ];
 
 const benefits = [
-  { title: "Мгновенная активация", text: "Получите QR-код сразу после выбора тарифа", icon: "bolt" },
-  { title: "Стабильный интернет", text: "Надёжные локальные сети в каждой стране", icon: "wifi" },
-  { title: "Прозрачная цена", text: "Без скрытых списаний и роуминговых платежей", icon: "wallet" },
-  { title: "Поддержка 24/7", text: "Поможем с установкой и настройкой eSIM", icon: "headset" },
+  { title: "Данные каталога", text: "Направления отображаются по доступным товарам поставщика.", icon: "wifi" },
+  { title: "Параметры тарифов", text: "Сравните покрытие, объём данных и срок, если они указаны.", icon: "wallet" },
+  { title: "Покупки отключены", text: "Сейчас на сайте нельзя оформить заказ или оплатить тариф.", icon: "bolt" },
+  { title: "Документы — черновики", text: "Юридические страницы будут завершены после подтверждения данных продавца.", icon: "headset" },
 ];
 
 async function getAvailableDestinations(): Promise<Destination[]> {
@@ -65,7 +65,7 @@ export default async function Home() {
 
         <section className="benefitsSection">
           <div className="sectionHeading">
-            <div><span className="sectionKicker">Почему eSIM Mobile</span><h2>Связь, которая работает для вас</h2></div>
+            <div><span className="sectionKicker">Сайт в разработке</span><h2>Что доступно в черновике</h2></div>
           </div>
           <div className="benefitsGrid">
             {benefits.map((benefit) => (
@@ -80,17 +80,17 @@ export default async function Home() {
 
         <section className="howSection" id="how">
           <div className="howIntro">
-            <span className="sectionKicker">Как это работает</span>
-            <h2>Всего четыре шага до связи</h2>
-            <p>Никаких магазинов сим-карт и роуминговых сюрпризов. Подключитесь за несколько минут прямо из телефона.</p>
-            <Link href="/catalog" className="primaryLink">Выбрать тариф</Link>
+            <span className="sectionKicker">Как пользоваться каталогом</span>
+            <h2>Изучите доступные тарифы</h2>
+            <p>Сайт находится в разработке: каталог доступен для ознакомления, оформление и оплата отключены.</p>
+            <Link href="/catalog" className="primaryLink">Открыть каталог</Link>
           </div>
           <div className="howSteps">
             {[
-              ["1", "Выберите страну", "Найдите направление и подходящий объём данных"],
-              ["2", "Подберите тариф", "Выберите объём интернета и срок действия"],
-              ["3", "Получите QR-код", "Получите QR-код после подтверждения заказа"],
-              ["4", "Установите eSIM", "Установите eSIM и подключитесь к интернету"],
+              ["1", "Откройте каталог", "Посмотрите доступные направления и товары."],
+              ["2", "Сравните параметры", "Изучите данные о покрытии, объёме и сроке."],
+              ["3", "Покупки отключены", "Оформить заказ и оплатить тариф сейчас нельзя."],
+              ["4", "Документы в работе", "Условия не опубликованы: страницы остаются черновиками."],
             ].map(([number, title, text]) => (
               <article key={number}>
                 <span>{number}</span>
@@ -102,11 +102,11 @@ export default async function Home() {
 
         <section className="trustSection" id="trust">
           <div>
-            <span className="sectionKicker">Надёжная поддержка</span>
-            <h2>Поможем на каждом этапе</h2>
+            <span className="sectionKicker">Контакт проекта</span>
+            <h2>Есть вопрос?</h2>
           </div>
-          <p>Не уверены, подходит ли eSIM вашему устройству или как настроить сеть? Наши специалисты готовы помочь.</p>
-          <Link href="mailto:support@esimmobile.ru">Написать в поддержку</Link>
+          <p>Контактный адрес и сведения о продавце необходимо подтвердить до открытого запуска.</p>
+          <Link href="/contacts">Контакты проекта</Link>
         </section>
       </main>
       <Footer />
