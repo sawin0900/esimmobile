@@ -1,6 +1,6 @@
 # FoxReload order fulfillment state machine
 
-This module is a dependency-injected coordinator. It does not call FoxReload by itself and is not wired to the Pally webhook yet. Tests use mock dependencies only.
+This module is a dependency-injected coordinator called by the protected internal worker endpoint. A confirmed Pally callback queues eligible orders; the worker performs supplier fulfillment. Tests use mock dependencies only.
 
 ## Preconditions
 
@@ -48,7 +48,7 @@ The API code now includes an AES-256-GCM helper, strict completed-eSIM-line vali
 
 Set `ESIM_ENCRYPTION_KEY` to a randomly generated 32-byte hexadecimal value and keep it outside source control. Losing this key makes stored activation data unrecoverable; rotation requires an explicit re-encryption migration.
 
-The completion processor is not yet attached to a background worker or invoked by the webhook receiver. The account UI is ready to display records after that processing path is wired and tested.
+The completion processor is invoked by the protected worker after webhook events have been persisted. The account UI can display records after successful processing. The worker is not scheduled in production.
 
 
 ## Automatic worker
