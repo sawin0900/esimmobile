@@ -1,8 +1,12 @@
 import Fastify from "fastify";
+import crypto from "node:crypto";
 import cookie from "@fastify/cookie";
 import { prisma, rateLimit } from "./lib/auth";
 import { sanitizeFoxReloadCompletedEvent, verifyFoxReloadWebhookSignature } from "./lib/foxreload-webhook";
 import * as foxreload from "./services/foxreload";
+import { fulfillPaidOrder } from "./lib/foxreload-fulfillment";
+import { createPrismaFulfillmentStore } from "./lib/foxreload-fulfillment-store";
+import { normalizeFoxReloadCreatedOrder, normalizeFoxReloadOrderResponse } from "./lib/foxreload-order-adapter";
 import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./services/pally";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
 import { applyRetailPricing } from "./lib/retail-pricing";
@@ -238,7 +242,7 @@ export function createApp(
             throw new Error("Payment was already processed with a different transaction");
           }
           const current = await tx.payment.findUnique({ where: { id: paymentId } });
-          if (current) await tx.order.update({ where: { id: current.orderId }, data: { status: "paid" } });
+          if (current) await tx.order.update({ where: { id: current.orderId }, data: { status: "paid", fulfillmentStatus: "QUEUED", fulfillmentError: null, fulfillmentUpdatedAt: new Date() } });
         });
       },
     };
@@ -251,6 +255,43 @@ export function createApp(
       req.log.error({ err: error }, "Failed to confirm Pally postback");
       return reply.code(503).send({ error: "Could not confirm payment" });
     }
+  });
+
+  app.post("/api/internal/fulfillment/run", async (req, reply) => {
+    const secret = process.env.FULFILLMENT_WORKER_TOKEN || "";
+    const authorization = req.headers.authorization || "";
+    const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!secret || supplied.length !== secret.length ||
+        !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) {
+      return reply.code(401).send({ error: "Unauthorized" });
+    }
+    if (!foxreload.isConfigured()) return reply.code(503).send({ error: "FoxReload is not configured" });
+
+    const queued = await prisma.order.findMany({
+      where: { status: "paid", fulfillmentStatus: "QUEUED", payment: { is: { status: "PAID" } } },
+      orderBy: { createdAt: "asc" },
+      take: 10,
+      select: { id: true },
+    });
+    const store = createPrismaFulfillmentStore(prisma);
+    const results = [];
+    for (const order of queued) {
+      try {
+        const result = await fulfillPaidOrder(order.id, {
+          ...store,
+          findSupplierOrderByIdempotencyKey: async key =>
+            normalizeFoxReloadOrderResponse(await foxreload.findOrderByIdempotencyKey(key), key),
+          createSupplierOrder: async input =>
+            normalizeFoxReloadCreatedOrder(await foxreload.createOrder(input)),
+          paySupplierOrder: async id => foxreload.payOrder(id),
+        });
+        results.push({ orderId: order.id, state: result.state });
+      } catch (error) {
+        req.log.error({ err: error, orderId: order.id }, "Fulfillment worker failed");
+        results.push({ orderId: order.id, state: "REVIEW" });
+      }
+    }
+    return { processed: results.length, results };
   });
 
   app.get("/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
