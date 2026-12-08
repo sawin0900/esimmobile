@@ -1,0 +1,102 @@
+export type FulfillmentOrder = {
+  id: string;
+  status: string;
+  paymentStatus: string;
+  productId: string | null;
+  quantity: number;
+  foxReloadOrderId: string | null;
+  fulfillmentStatus: string;
+};
+
+export type SupplierOrder = { id: string; status: string };
+
+export type FoxReloadFulfillmentDependencies = {
+  getLocalOrder(orderId: string): Promise<FulfillmentOrder | null>;
+  /** Atomic compare-and-set: NOT_STARTED -> CREATING. */
+  claimCreation(orderId: string): Promise<boolean>;
+  findSupplierOrderByIdempotencyKey(key: string): Promise<SupplierOrder | null>;
+  createSupplierOrder(input: { idempotencyKey: string; items: Array<{ itemId: string; quantity: number }> }): Promise<SupplierOrder>;
+  /** Persist supplier ID before any balance-impacting request. */
+  saveSupplierOrderId(orderId: string, supplierOrderId: string): Promise<void>;
+  /** Atomic compare-and-set: ORDER_CREATED -> PAYING. */
+  claimSupplierPayment(orderId: string): Promise<boolean>;
+  paySupplierOrder(supplierOrderId: string): Promise<unknown>;
+  markState(orderId: string, state: string, safeError?: string): Promise<void>;
+};
+
+export type FulfillmentResult =
+  | { state: "NOT_PAID" | "NOT_READY" | "IN_PROGRESS" | "CREATE_REVIEW" | "PAYMENT_REVIEW" }
+  | { state: "ORDER_CREATED"; supplierOrderId: string }
+  | { state: "SUPPLIER_PAID"; supplierOrderId: string };
+
+/**
+ * Safe, retry-conscious FoxReload fulfillment coordinator.
+ *
+ * It requires an already-confirmed Pally payment. Ambiguous supplier create/pay
+ * outcomes are deliberately parked for reconciliation instead of blindly retried.
+ * All network and persistence effects are injected; tests use mocks.
+ */
+export async function fulfillPaidOrder(
+  orderId: string,
+  deps: FoxReloadFulfillmentDependencies,
+): Promise<FulfillmentResult> {
+  const order = await deps.getLocalOrder(orderId);
+  if (!order) throw new Error("Local order not found");
+  if (order.paymentStatus !== "PAID" || order.status !== "paid") return { state: "NOT_PAID" };
+  if (!order.productId || !Number.isInteger(order.quantity) || order.quantity < 1) {
+    await deps.markState(orderId, "NOT_READY", "Missing product snapshot");
+    return { state: "NOT_READY" };
+  }
+  if (order.fulfillmentStatus === "CREATE_UNKNOWN" || order.fulfillmentStatus === "PAYMENT_UNKNOWN" ||
+      order.fulfillmentStatus === "CREATE_REVIEW" || order.fulfillmentStatus === "PAYMENT_REVIEW") {
+    return { state: order.fulfillmentStatus === "CREATE_UNKNOWN" || order.fulfillmentStatus === "CREATE_REVIEW"
+      ? "CREATE_REVIEW" : "PAYMENT_REVIEW" };
+  }
+  if (order.fulfillmentStatus === "SUPPLIER_PAID") {
+    return order.foxReloadOrderId
+      ? { state: "SUPPLIER_PAID", supplierOrderId: order.foxReloadOrderId }
+      : { state: "NOT_READY" };
+  }
+
+  let supplierOrderId = order.foxReloadOrderId;
+  if (!supplierOrderId) {
+    const claimed = await deps.claimCreation(orderId);
+    if (!claimed) return { state: "IN_PROGRESS" };
+
+    let remote: SupplierOrder | null;
+    try {
+      // Reconcile by stable local ID before creating, including after process restarts.
+      remote = await deps.findSupplierOrderByIdempotencyKey(order.id);
+      if (!remote) {
+        remote = await deps.createSupplierOrder({
+          idempotencyKey: order.id,
+          items: [{ itemId: order.productId, quantity: order.quantity }],
+        });
+      }
+      if (!remote || typeof remote.id !== "string" || !remote.id.trim()) {
+        throw new Error("Supplier returned an invalid order identifier");
+      }
+    } catch {
+      await deps.markState(orderId, "CREATE_UNKNOWN", "Supplier order creation outcome requires reconciliation");
+      return { state: "CREATE_REVIEW" };
+    }
+
+    supplierOrderId = remote.id;
+    await deps.saveSupplierOrderId(orderId, supplierOrderId);
+    await deps.markState(orderId, "ORDER_CREATED");
+  }
+
+  const claimedPayment = await deps.claimSupplierPayment(orderId);
+  if (!claimedPayment) return { state: "IN_PROGRESS" };
+
+  try {
+    await deps.paySupplierOrder(supplierOrderId);
+  } catch {
+    // A timeout may happen after FoxReload charged the balance. Never auto-repeat.
+    await deps.markState(orderId, "PAYMENT_UNKNOWN", "Supplier payment outcome requires reconciliation");
+    return { state: "PAYMENT_REVIEW" };
+  }
+
+  await deps.markState(orderId, "SUPPLIER_PAID");
+  return { state: "SUPPLIER_PAID", supplierOrderId };
+}
