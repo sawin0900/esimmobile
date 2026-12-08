@@ -6,31 +6,31 @@ import { useEffect, useRef, useState } from "react";
 const slides = [
   {
     image: "/images/hero.jpg",
-    eyebrow: "Черновик eSIM Mobile",
+    eyebrow: "Каталог eSIM для путешествий",
     title: "Каталог eSIM",
     accent: "для поездок.",
-    description: "Изучите доступные направления и параметры товаров из текущего каталога.",
+    description: "Посмотрите, какие направления и тарифы представлены в каталоге.",
   },
   {
     image: "/images/tokyo.jpg",
-    eyebrow: "Доступные направления",
+    eyebrow: "Выбор направления",
     title: "Найдите страну",
     accent: "в каталоге.",
-    description: "Список направлений зависит от товаров, доступных в текущих данных каталога.",
+    description: "Состав направлений определяется тарифами, представленными в каталоге.",
   },
   {
     image: "/images/maldives.jpg",
-    eyebrow: "Параметры товаров",
-    title: "Сравните то,",
-    accent: "что указано.",
-    description: "В карточках показаны сведения о покрытии, объёме и сроке, если они доступны.",
+    eyebrow: "Условия тарифов",
+    title: "Сравните условия",
+    accent: "перед поездкой.",
+    description: "В карточках указаны зона действия, объём трафика и срок действия — если эти сведения предоставлены поставщиком.",
   },
   {
     image: "/images/mountains.jpg",
-    eyebrow: "Статус сайта",
-    title: "Сайт в разработке.",
-    accent: "Покупки отключены.",
-    description: "Оформить заказ или оплатить тариф сейчас нельзя. Юридические документы — черновики.",
+    eyebrow: "Информация о сайте",
+    title: "Сайт пока в разработке.",
+    accent: "Заказы недоступны.",
+    description: "Заказать и оплатить тариф пока нельзя. Страницы документов опубликованы в виде черновиков.",
   },
 ];
 
@@ -78,8 +78,8 @@ export default function HeroCarousel() {
             <h1>{slide.title}<br /><span>{slide.accent}</span></h1>
             <p>{slide.description}</p>
             <div className="heroActions">
-              <Link href="/catalog" className="heroCatalogButton">Смотреть каталог</Link>
-              <Link href="/#how" className="heroTextLink">Как это работает <span>→</span></Link>
+              <Link href="/catalog" className="heroCatalogButton">Открыть каталог</Link>
+              <Link href="/#how" className="heroTextLink">Как выбрать тариф <span>→</span></Link>
             </div>
           </div>
         </article>
