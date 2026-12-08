@@ -1,5 +1,6 @@
 import { isValidCatalogProduct } from "./catalog";
 import type { PallyPaymentMethod } from "../services/pally";
+import { calculateRetailPrice } from "./retail-pricing";
 
 export type CheckoutProduct = {
   id: string;
@@ -67,7 +68,7 @@ export async function createCheckout(
     throw Object.assign(new Error("Product is unavailable"), { statusCode: 404 });
   }
   const product = rawProduct as CheckoutProduct;
-  const amount = money(product.price);
+  let amount: string | null = null;\n  try { amount = money(calculateRetailPrice(product.price)); }\n  catch { amount = null; }
   if (!amount || product.currency.toUpperCase() !== "RUB") {
     throw Object.assign(new Error("Product price is invalid"), { statusCode: 409 });
   }
