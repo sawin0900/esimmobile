@@ -1,6 +1,18 @@
 import Fastify from "fastify";
+import crypto from "node:crypto";
 import cookie from "@fastify/cookie";
+import { prisma, rateLimit } from "./lib/auth";
+import { sanitizeFoxReloadCompletedEvent, verifyFoxReloadWebhookSignature } from "./lib/foxreload-webhook";
 import * as foxreload from "./services/foxreload";
+import { fulfillPaidOrder } from "./lib/foxreload-fulfillment";
+import { createPrismaFulfillmentStore } from "./lib/foxreload-fulfillment-store";
+import { normalizeFoxReloadCreatedOrder, normalizeFoxReloadOrderResponse, normalizeFoxReloadOrderDetails } from "./lib/foxreload-order-adapter";
+import { processFoxReloadEsimCompletion } from "./lib/foxreload-esim-completion";
+import { createPrismaEsimCompletionStore } from "./lib/foxreload-esim-completion-store";
+import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./services/pally";
+import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
+import { applyRetailPricing } from "./lib/retail-pricing";
+import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 
 export type CatalogServices = {
@@ -17,9 +29,308 @@ function statusCode(error: unknown, fallback: number): number {
   return typeof value === "number" && value >= 400 && value <= 599 ? value : fallback;
 }
 
-export function createApp(services: CatalogServices = foxreload, options: { logger?: boolean } = {}) {
+type FoxReloadWebhookRecord = {
+  id: string;
+  type: "order.completed";
+  createdAt: Date;
+  remoteOrderId: string;
+  idempotencyKey: string | null;
+  payload: {
+    id: string;
+    type: "order.completed";
+    createdAt: string;
+    data: { id: string; status: "completed"; idempotencyKey: string | null };
+  };
+};
+
+export function createApp(
+  services: CatalogServices = foxreload,
+  options: {
+    logger?: boolean;
+    persistFoxReloadWebhookEvent?: (data: FoxReloadWebhookRecord) => Promise<unknown>;
+    pallyWebhook?: PallyWebhookDependencies;
+    pallyCheckout?: CheckoutDependencies;
+  } = {},
+) {
   const app = Fastify({ logger: options.logger ?? true });
   app.register(cookie);
+
+  // Preserve exact request bytes because FoxReload signs timestamp + "." + raw body.
+  app.removeContentTypeParser("application/json");
+  app.addContentTypeParser("application/json", { parseAs: "buffer", bodyLimit: 1024 * 1024 }, (req, body, done) => {
+    (req as any).rawBody = body;
+    try { done(null, JSON.parse((body as Buffer).toString("utf8"))); }
+    catch { done(new Error("Invalid JSON body")); }
+  });
+
+  app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 64 * 1024 }, (_req, body, done) => {
+    try { done(null, Object.fromEntries(new URLSearchParams(body as string))); }
+    catch { done(new Error("Invalid form body")); }
+  });
+
+  app.post("/api/webhooks/foxreload", async (req, reply) => {
+    const secret = process.env.FOXRELOAD_WEBHOOK_SECRET || "";
+    if (!secret) return reply.code(503).send({ error: "Webhook receiver is not configured" });
+    const rawBody = (req as any).rawBody as Buffer | undefined;
+    if (!rawBody) return reply.code(400).send({ error: "Invalid webhook body" });
+    const signature = req.headers["x-webhook-signature"];
+    const verification = verifyFoxReloadWebhookSignature(rawBody, typeof signature === "string" ? signature : undefined, secret);
+    if (!verification.valid) return reply.code(401).send({ error: "Invalid webhook signature" });
+    const event = req.body as { id?: unknown; type?: unknown };
+    if (!event || typeof event !== "object" || typeof event.id !== "string" || event.id.length < 1 || event.id.length > 200 || typeof event.type !== "string") {
+      return reply.code(400).send({ error: "Invalid webhook event" });
+    }
+    if (event.type !== "order.completed") return reply.code(204).send();
+    const eventHeader = req.headers["x-webhook-event"];
+    if (typeof eventHeader === "string" && eventHeader !== event.type) {
+      return reply.code(400).send({ error: "Webhook event header does not match body" });
+    }
+    const sanitized = sanitizeFoxReloadCompletedEvent(req.body);
+    if (!sanitized) return reply.code(400).send({ error: "Invalid order.completed payload" });
+    try {
+      const record: FoxReloadWebhookRecord = sanitized;
+      if (options.persistFoxReloadWebhookEvent) {
+        await options.persistFoxReloadWebhookEvent(record);
+      } else {
+        await prisma.foxReloadWebhookEvent.create({ data: record });
+      }
+      return reply.code(202).send({ received: true });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2002") return reply.code(200).send({ received: true, duplicate: true });
+      req.log.error({ err: error }, "Failed to persist FoxReload webhook event");
+      return reply.code(503).send({ error: "Could not store webhook event" });
+    }
+  });
+
+
+  const checkoutDependencies: CheckoutDependencies = options.pallyCheckout || {
+    isEnabled: () => process.env.PALLY_CHECKOUT_ENABLED === "true",
+    isPallyConfigured,
+    getProduct: services.getProduct,
+    createPendingOrder: async (input) => {
+      const existing = await prisma.order.findUnique({
+        where: { checkoutRequestId: input.requestKey },
+        include: { payment: true },
+      });
+      if (existing) {
+        if (existing.userId !== input.userId || existing.productId !== input.productId || !existing.payment) {
+          throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
+        }
+        return {
+          orderId: existing.id,
+          paymentId: existing.payment.id,
+          amount: existing.payment.amount.toString(),
+          existing: true,
+          paymentUrl: existing.payment.pallyPaymentUrl,
+          paymentStatus: existing.payment.status,
+        };
+      }
+      const order = await prisma.order.create({
+        data: {
+          userId: input.userId,
+          checkoutRequestId: input.requestKey,
+          productId: input.productId,
+          productName: input.productName,
+          quantity: 1,
+          status: "awaiting_payment",
+          total: input.amount,
+          payment: {
+            create: {
+              amount: input.amount,
+              currency: "RUB",
+              status: "CREATING",
+            },
+          },
+        },
+        include: { payment: true },
+      });
+      if (!order.payment) throw new Error("Payment record was not created");
+      return {
+        orderId: order.id,
+        paymentId: order.payment.id,
+        amount: order.payment.amount.toString(),
+        existing: false,
+        paymentUrl: null,
+        paymentStatus: order.payment.status,
+      };
+    },
+    createBill: createPallyBill,
+    saveBill: async (paymentId, billId, paymentUrl) => {
+      await prisma.payment.update({
+        where: { id: paymentId },
+        data: { pallyBillId: billId, pallyPaymentUrl: paymentUrl, status: "PENDING" },
+      });
+    },
+    markBillCreationFailed: async (paymentId) => {
+      await prisma.$transaction(async (tx) => {
+        const payment = await tx.payment.update({
+          where: { id: paymentId },
+          data: { status: "BILL_CREATE_UNKNOWN" },
+        });
+        await tx.order.update({ where: { id: payment.orderId }, data: { status: "payment_review" } });
+      });
+    },
+  };
+
+  app.post("/api/checkout", async (req, reply) => {
+    if (!checkoutDependencies.isEnabled()) return reply.code(404).send({ error: "Not found" });
+    const ip = req.ip || "unknown";
+    if (!rateLimit(`checkout:${ip}`, 10, 60000)) {
+      return reply.code(429).send({ error: "Слишком много попыток" });
+    }
+    const token = (req as any).cookies?.["esim_session"];
+    if (!token) return reply.code(401).send({ error: "Не авторизован" });
+    const session = await prisma.session.findUnique({ where: { token }, include: { user: true } });
+    if (!session || session.expiresAt < new Date()) {
+      return reply.code(401).send({ error: "Не авторизован" });
+    }
+    const body = req.body as Record<string, unknown>;
+    const productId = typeof body?.productId === "string" ? body.productId : "";
+    const paymentMethod = body?.paymentMethod;
+    const requestKey = req.headers["idempotency-key"];
+    if (typeof requestKey !== "string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(requestKey)) {
+      return reply.code(400).send({ error: "Некорректный Idempotency-Key" });
+    }
+    try {
+      const result = await createCheckout({
+        userId: session.userId,
+        productId,
+        paymentMethod: paymentMethod as "BANK_CARD" | "SBP",
+        requestKey,
+      }, checkoutDependencies);
+      return reply.code(200).send(result);
+    } catch (error) {
+      const code = error && typeof error === "object" && "statusCode" in error &&
+        typeof error.statusCode === "number" ? error.statusCode : 503;
+      if (code >= 500) req.log.error({ err: error }, "Checkout bill creation failed");
+      return reply.code(code).send({ error: code === 404 ? "Товар недоступен" : code === 409 ? "Не удалось безопасно повторить оформление" : code === 400 ? "Некорректные данные заказа" : "Оплата временно недоступна" });
+    }
+  });
+
+  app.post("/api/webhooks/pally", async (req, reply) => {
+    const deps = options.pallyWebhook;
+    if (!deps && !process.env.PALLY_API_TOKEN) {
+      return reply.code(503).send({ error: "Pally webhook receiver is not configured" });
+    }
+    const fields = req.body as Record<string, unknown>;
+    if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+      return reply.code(400).send({ error: "Invalid Pally postback" });
+    }
+    const dependencies: PallyWebhookDependencies = deps || {
+      apiToken: process.env.PALLY_API_TOKEN || "",
+      getPaymentByOrderId: async (orderId) => {
+        const payment = await prisma.payment.findUnique({ where: { orderId } });
+        if (!payment) return null;
+        return {
+          id: payment.id,
+          orderId: payment.orderId,
+          amount: payment.amount.toString(),
+          currency: payment.currency,
+          pallyBillId: payment.pallyBillId,
+          status: payment.status,
+          pallyTransactionId: payment.pallyTransactionId,
+        };
+      },
+      getPaymentStatus: getPallyPaymentStatus,
+      markPaid: async (paymentId, transactionId, paidAt) => {
+        await prisma.$transaction(async (tx) => {
+          const updated = await tx.payment.updateMany({
+            where: { id: paymentId, status: { not: "PAID" } },
+            data: { status: "PAID", pallyTransactionId: transactionId, paidAt },
+          });
+          if (updated.count === 0) {
+            const current = await tx.payment.findUnique({ where: { id: paymentId } });
+            if (current?.status === "PAID" && current.pallyTransactionId === transactionId) return;
+            throw new Error("Payment was already processed with a different transaction");
+          }
+          const current = await tx.payment.findUnique({ where: { id: paymentId } });
+          if (current) await tx.order.update({ where: { id: current.orderId }, data: { status: "paid", fulfillmentStatus: "QUEUED", fulfillmentError: null, fulfillmentUpdatedAt: new Date() } });
+        });
+      },
+    };
+    try {
+      const result = await confirmPallyPostback(fields, dependencies);
+      if (result.accepted) return reply.code(200).send({ received: true, result: result.reason });
+      const code = result.reason === "invalid_signature" ? 401 : 409;
+      return reply.code(code).send({ error: result.reason });
+    } catch (error) {
+      req.log.error({ err: error }, "Failed to confirm Pally postback");
+      return reply.code(503).send({ error: "Could not confirm payment" });
+    }
+  });
+
+  app.post("/api/internal/fulfillment/run", async (req, reply) => {
+    const secret = process.env.FULFILLMENT_WORKER_TOKEN || "";
+    const authorization = req.headers.authorization || "";
+    const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    const suppliedBytes = Buffer.from(supplied);
+    const secretBytes = Buffer.from(secret);
+    if (!secret || suppliedBytes.length !== secretBytes.length ||
+        !crypto.timingSafeEqual(suppliedBytes, secretBytes)) {
+      return reply.code(401).send({ error: "Unauthorized" });
+    }
+    if (!/^[a-f0-9]{64}$/i.test(process.env.ESIM_ENCRYPTION_KEY || "")) {
+      return reply.code(503).send({ error: "eSIM encryption is not configured" });
+    }
+    if (!foxreload.isConfigured()) return reply.code(503).send({ error: "FoxReload is not configured" });
+
+    const queued = await prisma.order.findMany({
+      where: { status: "paid", fulfillmentStatus: "QUEUED", payment: { is: { status: "PAID" } } },
+      orderBy: { createdAt: "asc" },
+      take: 10,
+      select: { id: true },
+    });
+    const store = createPrismaFulfillmentStore(prisma);
+    const results = [];
+    for (const order of queued) {
+      try {
+        const result = await fulfillPaidOrder(order.id, {
+          ...store,
+          findSupplierOrderByIdempotencyKey: async key =>
+            normalizeFoxReloadOrderResponse(await foxreload.findOrderByIdempotencyKey(key), key),
+          createSupplierOrder: async input =>
+            normalizeFoxReloadCreatedOrder(await foxreload.createOrder(input)),
+          paySupplierOrder: async id => foxreload.payOrder(id),
+        });
+        results.push({ orderId: order.id, state: result.state });
+      } catch (error) {
+        req.log.error({ err: error, orderId: order.id }, "Fulfillment worker failed");
+        results.push({ orderId: order.id, state: "REVIEW" });
+      }
+    }
+    const staleLeaseBefore = new Date(Date.now() - 5 * 60 * 1000);
+    const pendingEvents = await prisma.foxReloadWebhookEvent.findMany({
+      where: {
+        OR: [
+          { status: "RECEIVED" },
+          { status: "PROCESSING", processingStartedAt: { lt: staleLeaseBefore } },
+        ],
+      },
+      orderBy: { receivedAt: "asc" },
+      take: 20,
+      select: { id: true },
+    });
+    const completionStore = createPrismaEsimCompletionStore(
+      async remoteOrderId => normalizeFoxReloadOrderDetails(await foxreload.getOrder(remoteOrderId)),
+      prisma,
+    );
+    const eventResults = [];
+    for (const event of pendingEvents) {
+      try {
+        const result = await processFoxReloadEsimCompletion(event.id, completionStore);
+        eventResults.push({ eventId: event.id, state: result.state });
+      } catch (error) {
+        req.log.error({ err: error, eventId: event.id }, "eSIM completion processing failed");
+        eventResults.push({ eventId: event.id, state: "REVIEW" });
+      }
+    }
+    return {
+      processed: results.length,
+      results,
+      completionEventsProcessed: eventResults.length,
+      completionEvents: eventResults,
+    };
+  });
 
   app.get("/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
   app.get("/api/health", async () => ({ status: "ok", service: "api", timestamp: new Date().toISOString() }));
@@ -39,7 +350,7 @@ export function createApp(services: CatalogServices = foxreload, options: { logg
       const all = extractCatalogItems(await services.getAllEsimProducts());
       const { products, excluded, duplicatesRemoved } = filterCatalogProducts(all);
       return {
-        items: products,
+        items: products.map((product) => applyRetailPricing(product)),
         total: products.length,
         fetched: all.length,
         uniqueIds: products.length,
@@ -64,7 +375,7 @@ export function createApp(services: CatalogServices = foxreload, options: { logg
         all.push(...list);
         if (list.length < 50) break;
       }
-      return filterCatalogProducts(all).products;
+      return filterCatalogProducts(all).products.map((product) => applyRetailPricing(product));
     } catch (error) {
       return reply.code(statusCode(error, 503)).send({ error: "Поиск временно недоступен" });
     }
@@ -77,7 +388,7 @@ export function createApp(services: CatalogServices = foxreload, options: { logg
       if (!isValidCatalogProduct(data) || data.id !== id) {
         return reply.code(404).send({ error: "Товар недоступен" });
       }
-      return data;
+      return applyRetailPricing(data);
     } catch (error) {
       return reply.code(statusCode(error, 503)).send({ error: "Товар не найден" });
     }

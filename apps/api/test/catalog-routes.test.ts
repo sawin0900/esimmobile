@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createApp, type CatalogServices } from "../src/app";
-import { getAllEsimProducts as loadAllMockedProducts } from "../src/services/foxreload";
 
 const validProduct = {
   id: "product-1",
+  deliveryType: "esim",
   name: "Travel eSIM",
   price: 250,
   currency: "RUB",
@@ -36,16 +36,16 @@ async function getResponse(
 
 test("GET /api/catalog/products returns validated supplier products", async () => {
   const response = await getResponse("/api/catalog/products", {
-    getAllEsimProducts: async () => loadAllMockedProducts(async () => ({ items: [validProduct] })),
+    getAllEsimProducts: async () => ({ items: [validProduct] }),
   });
 
   assert.equal(response.statusCode, 200);
-  assert.deepEqual(response.json().items, [validProduct]);
+  assert.deepEqual(response.json().items, [{ ...validProduct, price: 288 }]);
 });
 
 test("GET /api/catalog/products preserves a valid empty catalog", async () => {
   const response = await getResponse("/api/catalog/products", {
-    getAllEsimProducts: async () => loadAllMockedProducts(async () => ({ items: [] })),
+    getAllEsimProducts: async () => ({ items: [] }),
   });
 
   assert.equal(response.statusCode, 200);
@@ -55,7 +55,7 @@ test("GET /api/catalog/products preserves a valid empty catalog", async () => {
 
 test("GET /api/catalog/products reports an invalid supplier response generically", async () => {
   const response = await getResponse("/api/catalog/products", {
-    getAllEsimProducts: async () => loadAllMockedProducts(async () => ({ items: "invalid" })),
+    getAllEsimProducts: async () => ({ items: "invalid" }),
   });
 
   assert.equal(response.statusCode, 503);
@@ -84,11 +84,11 @@ test("GET /api/catalog/products accepts a daily reduced-speed limit only with it
     },
   };
   const response = await getResponse("/api/catalog/products", {
-    getAllEsimProducts: async () => loadAllMockedProducts(async () => ({ items: [dailyLimit] })),
+    getAllEsimProducts: async () => ({ items: [dailyLimit] }),
   });
 
   assert.equal(response.statusCode, 200);
-  assert.deepEqual(response.json().items, [dailyLimit]);
+  assert.deepEqual(response.json().items, [{ ...dailyLimit, price: 288 }]);
 });
 
 test("GET /api/catalog/products/:id rejects a product without a valid matching ID", async () => {
@@ -123,4 +123,23 @@ test("createApp exposes no order, checkout, or payment routes", async () => {
   } finally {
     await app.close();
   }
+});
+
+test("GET /api/catalog/search excludes non-eSIM delivery products", async () => {
+  const response = await getResponse("/api/catalog/search?q=travel", {
+    searchProducts: async () => [
+      validProduct,
+      { ...validProduct, id: "topup-1", deliveryType: "topup" },
+    ],
+  });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), [{ ...validProduct, price: 288 }]);
+});
+
+test("GET /api/catalog/products/:id rejects non-eSIM delivery products", async () => {
+  const response = await getResponse("/api/catalog/products/topup-1", {
+    getProduct: async () => ({ ...validProduct, id: "topup-1", deliveryType: "topup" }),
+  });
+  assert.equal(response.statusCode, 404);
+  assert.deepEqual(response.json(), { error: "Товар недоступен" });
 });

@@ -16,11 +16,16 @@ test("legal pages are visibly drafts and do not invent seller terms", async () =
   assert.match(terms, /цены, сроки, гарантии, правила оплаты и возврата .* не включены/);
 });
 
-test("product detail exposes no active purchase action", async () => {
-  const productPage = await source("../app/catalog/[id]/page.tsx");
+test("product detail delegates purchase UI and checkout remains disabled by default", async () => {
+  const [productPage, purchasePanel] = await Promise.all([
+    source("../app/catalog/[id]/page.tsx"),
+    source("../components/PurchasePanel.tsx"),
+  ]);
 
-  assert.match(productPage, /<button[^>]*disabled[^>]*>[\s\S]*?Оформление недоступно/);
-  assert.match(productPage, /Заказ и оплата на сайте отключены/);
+  assert.match(productPage, /<PurchasePanel productId=/);
+  assert.match(purchasePanel, /process\.env\.NEXT_PUBLIC_CHECKOUT_ENABLED === "true"/);
+  assert.match(purchasePanel, /<button[^>]*className="disabledBuy" disabled/);
+  assert.match(purchasePanel, /Приём платежей пока отключён/);
   assert.doesNotMatch(productPage, /<Link[^>]*>\s*(?:Купить|Оплатить|Оформить заказ)\s*<\/Link>/);
 });
 

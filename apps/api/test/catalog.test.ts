@@ -4,6 +4,7 @@ import { extractCatalogItems, filterCatalogProducts } from "../src/lib/catalog";
 
 const validProduct = {
   id: "product-1",
+  deliveryType: "esim",
   name: "Travel eSIM",
   price: 250,
   currency: "RUB",

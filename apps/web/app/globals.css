@@ -500,6 +500,13 @@ button, input, select { font: inherit; }
 .disabledBuy { width:100%; min-height:52px; margin-top:22px; border:1px solid #e3e3ed; border-radius:13px; padding:10px; color:#66677a; background:#f1f1f6; font-weight:800; cursor:not-allowed; }
 .productBuyNote { margin:12px 0 0; color:var(--muted); font-size:12px; text-align:center; }
 
+.paymentMethods { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+.paymentMethods button { min-height:44px; border:1px solid var(--line); border-radius:11px; padding:8px; color:var(--ink); background:#fff; font-size:12px; font-weight:800; cursor:pointer; }
+.paymentMethods button.isActive { border-color:#8b7be9; color:#5942d6; background:#f4f1ff; box-shadow:0 0 0 2px rgba(103,82,233,.08); }
+.purchaseSubmit { margin-top:14px; }
+.checkoutError { margin:12px 0 0; border-radius:10px; padding:10px 12px; color:#a83242; background:#fff0f1; font-size:12px; line-height:1.5; }
+
+
 .authShell { min-height:calc(100vh - 84px); display:grid; grid-template-columns:1fr 1fr; background:linear-gradient(135deg,#f7f8fd,#f1f4fb); }
 .authVisual { min-height:620px; margin:20px 0 20px 20px; border-radius:24px; background:linear-gradient(90deg,rgba(29,28,78,.22),rgba(29,28,78,.02)),url("/images/hero.jpg") center/cover no-repeat; }
 .authCardWrap { display:flex; align-items:center; justify-content:center; padding:40px; }
@@ -668,4 +675,45 @@ button, input, select { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
+
+
+/* Account order history */
+.accountOrders h2 { margin: 0 0 18px; font-size: 22px; }
+.accountOrderCard { margin: 12px 0; border: 1px solid var(--line); border-radius: 16px; padding: 18px; background: #fff; }
+.accountOrderTop, .accountOrderBottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.accountOrderTop strong { font-size: 15px; }
+.accountOrderTop span { border-radius: 999px; padding: 6px 10px; color: #5746bd; background: #f1efff; font-size: 12px; font-weight: 800; }
+.accountOrderCard p { margin: 8px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.accountOrderBottom { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 13px; }
+.accountOrderBottom strong { font-size: 18px; }
+.accountOrderBottom span { color: var(--muted); font-size: 12px; }
+@media (max-width: 600px) {
+  .accountOrderTop, .accountOrderBottom { align-items: flex-start; flex-direction: column; }
+}
+
+
+/* Payment return pages */
+.paymentResultCard { max-width: 720px; margin: 30px auto; border: 1px solid var(--line); border-radius: 24px; padding: 38px; background: #fff; box-shadow: 0 16px 42px rgba(49,51,96,.06); }
+.paymentResultIcon { width: 54px; height: 54px; display: grid; place-items: center; margin-bottom: 22px; border-radius: 50%; color: #267c58; background: #e9f8f0; font-size: 28px; font-weight: 900; }
+.paymentResultIconMuted { color: #7a6b45; background: #f7f3e8; }
+.paymentResultCard h1 { margin: 0 0 14px; font-size: 34px; letter-spacing: -1px; }
+.paymentResultCard p { color: var(--muted); line-height: 1.7; }
+.paymentResultActions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 24px; }
+.paymentResultActions > a:not(.primaryLink) { color: var(--primary); text-decoration: none; font-weight: 800; font-size: 13px; }
+@media (max-width: 600px) { .paymentResultCard { padding: 24px; } .paymentResultCard h1 { font-size: 28px; } }
+
+/* eSIM activation details */
+.esimActivationCode {
+  display: block;
+  margin-top: 10px;
+  padding: 13px 14px;
+  border: 1px solid #e4e0fa;
+  border-radius: 12px;
+  background: #f8f7ff;
+  color: #30266f;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
