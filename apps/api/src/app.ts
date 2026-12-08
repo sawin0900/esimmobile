@@ -3,6 +3,8 @@ import cookie from "@fastify/cookie";
 import { prisma } from "./lib/auth";
 import { sanitizeFoxReloadCompletedEvent, verifyFoxReloadWebhookSignature } from "./lib/foxreload-webhook";
 import * as foxreload from "./services/foxreload";
+import { getPallyPaymentStatus } from "./services/pally";
+import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 
 export type CatalogServices = {
@@ -38,6 +40,7 @@ export function createApp(
   options: {
     logger?: boolean;
     persistFoxReloadWebhookEvent?: (data: FoxReloadWebhookRecord) => Promise<unknown>;
+    pallyWebhook?: PallyWebhookDependencies;
   } = {},
 ) {
   const app = Fastify({ logger: options.logger ?? true });
@@ -49,6 +52,11 @@ export function createApp(
     (req as any).rawBody = body;
     try { done(null, JSON.parse((body as Buffer).toString("utf8"))); }
     catch { done(new Error("Invalid JSON body")); }
+  });
+
+  app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 64 * 1024 }, (_req, body, done) => {
+    try { done(null, Object.fromEntries(new URLSearchParams(body as string))); }
+    catch { done(new Error("Invalid form body")); }
   });
 
   app.post("/api/webhooks/foxreload", async (req, reply) => {
@@ -82,6 +90,59 @@ export function createApp(
       if (error && typeof error === "object" && "code" in error && error.code === "P2002") return reply.code(200).send({ received: true, duplicate: true });
       req.log.error({ err: error }, "Failed to persist FoxReload webhook event");
       return reply.code(503).send({ error: "Could not store webhook event" });
+    }
+  });
+
+
+  app.post("/api/webhooks/pally", async (req, reply) => {
+    const deps = options.pallyWebhook;
+    if (!deps && !process.env.PALLY_API_TOKEN) {
+      return reply.code(503).send({ error: "Pally webhook receiver is not configured" });
+    }
+    const fields = req.body as Record<string, unknown>;
+    if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+      return reply.code(400).send({ error: "Invalid Pally postback" });
+    }
+    const dependencies: PallyWebhookDependencies = deps || {
+      apiToken: process.env.PALLY_API_TOKEN || "",
+      getPaymentByOrderId: async (orderId) => {
+        const payment = await prisma.payment.findUnique({ where: { orderId } });
+        if (!payment) return null;
+        return {
+          id: payment.id,
+          orderId: payment.orderId,
+          amount: payment.amount.toString(),
+          currency: payment.currency,
+          pallyBillId: payment.pallyBillId,
+          status: payment.status,
+          pallyTransactionId: payment.pallyTransactionId,
+        };
+      },
+      getPaymentStatus: getPallyPaymentStatus,
+      markPaid: async (paymentId, transactionId, paidAt) => {
+        await prisma.$transaction(async (tx) => {
+          const updated = await tx.payment.updateMany({
+            where: { id: paymentId, status: { not: "PAID" } },
+            data: { status: "PAID", pallyTransactionId: transactionId, paidAt },
+          });
+          if (updated.count === 0) {
+            const current = await tx.payment.findUnique({ where: { id: paymentId } });
+            if (current?.status === "PAID" && current.pallyTransactionId === transactionId) return;
+            throw new Error("Payment was already processed with a different transaction");
+          }
+          const current = await tx.payment.findUnique({ where: { id: paymentId } });
+          if (current) await tx.order.update({ where: { id: current.orderId }, data: { status: "paid" } });
+        });
+      },
+    };
+    try {
+      const result = await confirmPallyPostback(fields, dependencies);
+      if (result.accepted) return reply.code(200).send({ received: true, result: result.reason });
+      const code = result.reason === "invalid_signature" ? 401 : 409;
+      return reply.code(code).send({ error: result.reason });
+    } catch (error) {
+      req.log.error({ err: error }, "Failed to confirm Pally postback");
+      return reply.code(503).send({ error: "Could not confirm payment" });
     }
   });
 
