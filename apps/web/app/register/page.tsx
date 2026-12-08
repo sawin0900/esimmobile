@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 export default function RegisterPage() {
   const r = useRouter();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setЭлектронная почта] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [agree, setAgree] = useState(false);
@@ -38,7 +38,7 @@ export default function RegisterPage() {
             <form onSubmit={submit} className="authForm">
               {err && <p className="authError">{err}</p>}
               <label>Имя<input name="name" placeholder="Ваше имя" value={name} onChange={e=>setName(e.target.value)} /></label>
-              <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
+              <label>Электронная почта<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setЭлектронная почта(e.target.value)} /></label>
               <label>Пароль<input type="password" required placeholder="Не менее 8 символов" value={password} onChange={e=>setPassword(e.target.value)} /></label>
               <label>Введите пароль ещё раз<input type="password" required placeholder="Введите пароль ещё раз" value={password2} onChange={e=>setPassword2(e.target.value)} /></label>
               <label className="authCheck"><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)} /><span>Я ознакомился с <Link href="/terms">проектом пользовательского соглашения</Link> и <Link href="/privacy">проектом политики конфиденциальности</Link></span></label>
