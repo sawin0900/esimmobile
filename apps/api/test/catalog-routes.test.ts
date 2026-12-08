@@ -124,3 +124,22 @@ test("createApp exposes no order, checkout, or payment routes", async () => {
     await app.close();
   }
 });
+
+test("GET /api/catalog/search excludes non-eSIM delivery products", async () => {
+  const response = await getResponse("/api/catalog/search?q=travel", {
+    searchProducts: async () => [
+      validProduct,
+      { ...validProduct, id: "topup-1", deliveryType: "topup" },
+    ],
+  });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), [{ ...validProduct, price: 288 }]);
+});
+
+test("GET /api/catalog/products/:id rejects non-eSIM delivery products", async () => {
+  const response = await getResponse("/api/catalog/products/topup-1", {
+    getProduct: async () => ({ ...validProduct, id: "topup-1", deliveryType: "topup" }),
+  });
+  assert.equal(response.statusCode, 404);
+  assert.deepEqual(response.json(), { error: "Товар недоступен" });
+});
