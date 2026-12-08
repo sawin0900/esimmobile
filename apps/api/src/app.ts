@@ -269,7 +269,7 @@ export function createApp(
       const all = extractCatalogItems(await services.getAllEsimProducts());
       const { products, excluded, duplicatesRemoved } = filterCatalogProducts(all);
       return {
-        items: products,
+        items: products.map((product) => applyRetailPricing(product)),
         total: products.length,
         fetched: all.length,
         uniqueIds: products.length,
@@ -307,7 +307,7 @@ export function createApp(
       if (!isValidCatalogProduct(data) || data.id !== id) {
         return reply.code(404).send({ error: "Товар недоступен" });
       }
-      return data;
+      return applyRetailPricing(data);
     } catch (error) {
       return reply.code(statusCode(error, 503)).send({ error: "Товар не найден" });
     }
