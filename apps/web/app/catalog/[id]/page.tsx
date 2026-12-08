@@ -36,7 +36,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     <>
       <Header />
       <main className="productPage">
-        <Link href="/catalog" className="backLink">← Назад в каталог</Link>
+        <Link href="/catalog" className="backLink">← Вернуться в каталог</Link>
         <div className="productDetail">
           <article className="productDetailMain">
             <div className="productDetailCountry">
@@ -47,8 +47,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <div className="productSpecGrid">
               {trafficLabel(attrs) && <div className="productSpec"><span>Интернет</span><strong>{trafficLabel(attrs)}</strong></div>}
               {days != null && <div className="productSpec"><span>Срок действия</span><strong>{days} {daysWord(days)}</strong></div>}
-              {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>Тип тарифа</span><strong>{dailyLimit ? "Ежедневный лимит" : unlim ? "Безлимитный" : "Фиксированный объём"}</strong></div>}
-              {attrs.country_code && <div className="productSpec"><span>Код покрытия</span><strong>{attrs.country_code}</strong></div>}
+              {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>Тип тарифа</span><strong>{dailyLimit ? "Ежедневный лимит" : unlim ? "Безлимитный" : "Пакет с фиксированным объёмом"}</strong></div>}
+              {attrs.country_code && <div className="productSpec"><span>Код страны или региона</span><strong>{attrs.country_code}</strong></div>}
             </div>
             {attrs.internet_description && <div className="productDescription">{attrs.internet_description}</div>}
             {description && <div className="productDescription">{description}</div>}
@@ -56,10 +56,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <aside className="productBuyCard">
             <div className="productBuyPrice">{price} ₽</div>
             <button type="button" className="disabledBuy" disabled aria-describedby="purchase-status">
-              Оформление недоступно
+              Заказ пока недоступен
             </button>
             <p className="productBuyNote" id="purchase-status">
-              Цена показана по данным каталога. Заказ и оплата на сайте отключены.
+              Стоимость указана по данным каталога. Заказать и оплатить тариф на сайте пока нельзя.
             </p>
           </aside>
         </div>
