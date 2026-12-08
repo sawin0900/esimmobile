@@ -24,11 +24,11 @@ export default function AccountPage() {
     r.push("/"); r.refresh();
   }
 
-  if (loading || !user) return <><Header /><main className="accountShell">Загрузка...</main><Footer /></>;
+  if (loading || !user) return <><Header /><main className="accountShell">Загружаем личный кабинет...</main><Footer /></>;
 
   const tabs = [
     { id: "profile", label: "Профиль" },
-    { id: "orders", label: "Заказы" },
+    { id: "orders", label: "Мои заказы" },
     { id: "esim", label: "Мои eSIM" },
     { id: "settings", label: "Настройки" },
     { id: "security", label: "Безопасность" },
@@ -55,14 +55,14 @@ export default function AccountPage() {
               </div>
             )}
             {tab === "orders" && (
-              <div className="accountEmpty"><p>Оформление заказов отключено в черновой версии.</p><Link href="/catalog">Посмотреть каталог</Link></div>
+              <div className="accountEmpty"><p>Оформление заказов пока недоступно: сайт работает в ознакомительном режиме.</p><Link href="/catalog">Перейти в каталог</Link></div>
             )}
             {tab === "esim" && (
-              <div className="accountEmpty"><p>Управление eSIM пока недоступно.</p><Link href="/catalog">Посмотреть каталог</Link></div>
+              <div className="accountEmpty"><p>Здесь будут отображаться приобретённые eSIM. Сейчас заказы и управление профилями недоступны.</p><Link href="/catalog">Перейти в каталог</Link></div>
             )}
-            {tab === "settings" && <p>Настройки профиля будут расширены позже.</p>}
+            {tab === "settings" && <p>Дополнительные настройки профиля появятся позднее.</p>}
             {tab === "security" && (
-              <div><p>Пароль хранится в защищённом виде.</p><Link href="/forgot" className="text-[#5b43df]">Сменить пароль</Link></div>
+              <div><p>Чтобы задать новый пароль, воспользуйтесь восстановлением доступа.</p><Link href="/forgot" className="text-[#5b43df]">Восстановить пароль</Link></div>
             )}
           </section>
         </div>
