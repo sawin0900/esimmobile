@@ -191,6 +191,12 @@ export function createFoxReloadOrdersClient(options: {
         body: JSON.stringify({ idempotencyKey: input.idempotencyKey, items: input.items }),
       });
     },
+    findOrderByIdempotencyKey(idempotencyKey: string) {
+      if (!idempotencyKey || idempotencyKey.length > 128) {
+        throw new Error("FoxReload idempotencyKey must contain 1–128 characters");
+      }
+      return orderRequest(`/api/orders/?idempotencyKey=${encodeURIComponent(idempotencyKey)}&limit=1`);
+    },
     payOrder(orderId: string) {
       if (!orderId) throw new Error("FoxReload order ID is required");
       // The order was created without an external payment provider. An empty
