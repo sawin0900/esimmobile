@@ -81,6 +81,7 @@ model Esim {
   orderId             String?
   order               Order?   @relation(fields: [orderId], references: [id])
   userId              String?
+  iccid               String?  // Legacy column; new deliveries keep ICCID only inside encryptedPayload.
   remoteItemId        String?  @unique
   encryptedPayload    String?
   encryptionIv        String?
