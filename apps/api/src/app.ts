@@ -1,9 +1,10 @@
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
-import { prisma } from "./lib/auth";
+import { prisma, rateLimit } from "./lib/auth";
 import { sanitizeFoxReloadCompletedEvent, verifyFoxReloadWebhookSignature } from "./lib/foxreload-webhook";
 import * as foxreload from "./services/foxreload";
-import { getPallyPaymentStatus } from "./services/pally";
+import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./services/pally";
+import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
 import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 
@@ -40,7 +41,7 @@ export function createApp(
   options: {
     logger?: boolean;
     persistFoxReloadWebhookEvent?: (data: FoxReloadWebhookRecord) => Promise<unknown>;
-    pallyWebhook?: PallyWebhookDependencies;
+    pallyWebhook?: PallyWebhookDependencies;\n    pallyCheckout?: CheckoutDependencies;
   } = {},
 ) {
   const app = Fastify({ logger: options.logger ?? true });
@@ -93,6 +94,108 @@ export function createApp(
     }
   });
 
+
+  const checkoutDependencies: CheckoutDependencies = options.pallyCheckout || {
+    isEnabled: () => process.env.PALLY_CHECKOUT_ENABLED === "true",
+    isPallyConfigured,
+    getProduct: services.getProduct,
+    createPendingOrder: async (input) => {
+      const existing = await prisma.order.findUnique({
+        where: { checkoutRequestId: input.requestKey },
+        include: { payment: true },
+      });
+      if (existing) {
+        if (existing.userId !== input.userId || existing.productId !== input.productId || !existing.payment) {
+          throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
+        }
+        return {
+          orderId: existing.id,
+          paymentId: existing.payment.id,
+          existing: true,
+          paymentUrl: existing.payment.pallyPaymentUrl,
+          paymentStatus: existing.payment.status,
+        };
+      }
+      const order = await prisma.order.create({
+        data: {
+          userId: input.userId,
+          checkoutRequestId: input.requestKey,
+          productId: input.productId,
+          productName: input.productName,
+          quantity: 1,
+          status: "awaiting_payment",
+          total: input.amount,
+          payment: {
+            create: {
+              amount: input.amount,
+              currency: "RUB",
+              status: "CREATING",
+            },
+          },
+        },
+        include: { payment: true },
+      });
+      if (!order.payment) throw new Error("Payment record was not created");
+      return {
+        orderId: order.id,
+        paymentId: order.payment.id,
+        existing: false,
+        paymentUrl: null,
+        paymentStatus: order.payment.status,
+      };
+    },
+    createBill: createPallyBill,
+    saveBill: async (paymentId, billId, paymentUrl) => {
+      await prisma.payment.update({
+        where: { id: paymentId },
+        data: { pallyBillId: billId, pallyPaymentUrl: paymentUrl, status: "PENDING" },
+      });
+    },
+    markBillCreationFailed: async (paymentId) => {
+      await prisma.$transaction(async (tx) => {
+        const payment = await tx.payment.update({
+          where: { id: paymentId },
+          data: { status: "BILL_CREATE_UNKNOWN" },
+        });
+        await tx.order.update({ where: { id: payment.orderId }, data: { status: "payment_review" } });
+      });
+    },
+  };
+
+  app.post("/api/checkout", async (req, reply) => {
+    if (!checkoutDependencies.isEnabled()) return reply.code(404).send({ error: "Not found" });
+    const ip = req.ip || "unknown";
+    if (!rateLimit(`checkout:${ip}`, 10, 60000)) {
+      return reply.code(429).send({ error: "Слишком много попыток" });
+    }
+    const token = (req as any).cookies?.["esim_session"];
+    if (!token) return reply.code(401).send({ error: "Не авторизован" });
+    const session = await prisma.session.findUnique({ where: { token }, include: { user: true } });
+    if (!session || session.expiresAt < new Date()) {
+      return reply.code(401).send({ error: "Не авторизован" });
+    }
+    const body = req.body as Record<string, unknown>;
+    const productId = typeof body?.productId === "string" ? body.productId : "";
+    const paymentMethod = body?.paymentMethod;
+    const requestKey = req.headers["idempotency-key"];
+    if (typeof requestKey !== "string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(requestKey)) {
+      return reply.code(400).send({ error: "Некорректный Idempotency-Key" });
+    }
+    try {
+      const result = await createCheckout({
+        userId: session.userId,
+        productId,
+        paymentMethod: paymentMethod as "BANK_CARD" | "SBP",
+        requestKey,
+      }, checkoutDependencies);
+      return reply.code(200).send(result);
+    } catch (error) {
+      const code = error && typeof error === "object" && "statusCode" in error &&
+        typeof error.statusCode === "number" ? error.statusCode : 503;
+      if (code >= 500) req.log.error({ err: error }, "Checkout bill creation failed");
+      return reply.code(code).send({ error: code === 404 ? "Товар недоступен" : code === 409 ? "Не удалось безопасно повторить оформление" : code === 400 ? "Некорректные данные заказа" : "Оплата временно недоступна" });
+    }
+  });
 
   app.post("/api/webhooks/pally", async (req, reply) => {
     const deps = options.pallyWebhook;
