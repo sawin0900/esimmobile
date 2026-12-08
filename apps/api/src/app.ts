@@ -302,7 +302,7 @@ export function createApp(
     const pendingEvents = await prisma.foxReloadWebhookEvent.findMany({
       where: {
         OR: [
-          { status: { in: ["RECEIVED", "REVIEW"] } },
+          { status: "RECEIVED" },
           { status: "PROCESSING", processingStartedAt: { lt: staleLeaseBefore } },
         ],
       },
