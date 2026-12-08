@@ -36,8 +36,18 @@ async function request(path: string, params?: Record<string, string>) {
   }
 }
 
+function getNextCursor(data: unknown): string | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const record = data as Record<string, unknown>;
+  const pagination = record.pagination && typeof record.pagination === "object"
+    ? record.pagination as Record<string, unknown>
+    : undefined;
+  const value = record.nextCursor ?? pagination?.nextCursor;
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
 export async function getCategories() {
-  return request("/api/categories/", { limit: "50" });
+  return request("/api/categories/tree");
 }
 
 export async function searchProducts(query: string, limit = "50", offset = "0") {
@@ -48,10 +58,44 @@ export async function getProduct(id: string) {
   return request(`/api/products/${encodeURIComponent(id)}`);
 }
 
-export async function getAllEsimProducts(
-  search: typeof searchProducts = searchProducts,
-) {
-  const batch = await search("esim", "50", "0");
-  const items = extractCatalogItems(batch);
-  return { items, fetched: items.length };
+/**
+ * Imports the complete FoxReload catalogue using cursor pagination, then
+ * keeps only eSIM-delivered products. FoxReload prices are requested in RUB.
+ */
+export async function getAllEsimProducts() {
+  const allEsimItems: unknown[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | null = null;
+  let pages = 0;
+
+  do {
+    const params: Record<string, string> = {
+      includeDescendants: "true",
+      limit: "200",
+    };
+    if (cursor) params.cursor = cursor;
+
+    const batch = await request("/api/products/", params);
+    const pageItems = extractCatalogItems(batch);
+    allEsimItems.push(...pageItems.filter((item) =>
+      Boolean(item) &&
+      typeof item === "object" &&
+      !Array.isArray(item) &&
+      (item as Record<string, unknown>).deliveryType === "esim"
+    ));
+
+    const nextCursor = getNextCursor(batch);
+    pages += 1;
+    if (!nextCursor) break;
+    if (seenCursors.has(nextCursor)) {
+      throw new Error("FoxReload catalogue pagination returned a repeated cursor");
+    }
+    seenCursors.add(nextCursor);
+    cursor = nextCursor;
+
+    // Guard against a malformed upstream cursor that never terminates.
+    if (pages >= 1000) throw new Error("FoxReload catalogue exceeded the pagination safety limit");
+  } while (cursor);
+
+  return { items: allEsimItems, fetched: allEsimItems.length, pages };
 }
