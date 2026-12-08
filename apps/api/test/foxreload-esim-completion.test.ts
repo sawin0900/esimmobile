@@ -24,6 +24,7 @@ function fixture(overrides: Partial<EsimCompletionDependencies> = {}) {
   let saved: any = null;
   const deps: EsimCompletionDependencies = {
     getEvent: async () => ({ id: "event-1", remoteOrderId: "remote-order-1", idempotencyKey: "local-order-1", status: eventStatus }),
+    claimEvent: async () => true,
     getLocalOrder: async () => ({
       id: "local-order-1", userId: "user-1", status: "paid", paymentStatus: "PAID",
       foxReloadOrderId: "remote-order-1", fulfillmentStatus: "SUPPLIER_PAID",
