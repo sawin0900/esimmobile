@@ -1,5 +1,6 @@
 export type CatalogProduct = {
   id: string;
+  deliveryType: "esim";
   name: string;
   price: string | number;
   currency: string;
@@ -46,6 +47,7 @@ export function extractCatalogItems(data: unknown): unknown[] {
 
 export function isValidCatalogProduct(value: unknown): value is CatalogProduct {
   if (!isRecord(value) || !isValidId(value.id)) return false;
+  if (value.deliveryType !== "esim") return false;
   if (typeof value.name !== "string" || value.name.trim() === "") return false;
   if (!isPositiveNumber(value.price)) return false;
   if (typeof value.currency !== "string" || value.currency.toUpperCase() !== "RUB") return false;
