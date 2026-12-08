@@ -47,7 +47,7 @@ test("creates a Pally bill with the configured shop ID and Bearer authentication
   assert.equal(calls[0].init?.method, "POST");
   const headers = new Headers(calls[0].init?.headers);
   assert.equal(headers.get("Authorization"), "Bearer test-pally-token");
-  const body = JSON.parse(String(calls[0].init?.body));
+  const body = Object.fromEntries(new URLSearchParams(String(calls[0].init?.body)));
   assert.deepEqual(body, {
     amount: "123.45",
     shop_id: "shop-123",
