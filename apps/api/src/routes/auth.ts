@@ -86,7 +86,7 @@ export async function authRoutes(app: FastifyInstance) {
         data: { tokenHash: hashToken(raw), userId: user.id, expiresAt: new Date(Date.now() + 3600000) },
       });
     }
-    return { ok: true, message: "Если email зарегистрирован, инструкции будут отправлены" };
+    return { ok: true, message: "Восстановление пароля пока не настроено. Обратитесь в службу поддержки." };
   });
 
   app.post("/api/auth/reset-password", async (req, reply) => {
