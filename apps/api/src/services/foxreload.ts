@@ -62,7 +62,9 @@ export async function getProduct(id: string) {
  * Imports the complete FoxReload catalogue using cursor pagination, then
  * keeps only eSIM-delivered products. FoxReload prices are requested in RUB.
  */
-export async function getAllEsimProducts() {
+export async function loadAllEsimProducts(
+  fetchPage: (params: Record<string, string>) => Promise<unknown>,
+) {
   const allEsimItems: unknown[] = [];
   const seenCursors = new Set<string>();
   let cursor: string | null = null;
@@ -75,7 +77,7 @@ export async function getAllEsimProducts() {
     };
     if (cursor) params.cursor = cursor;
 
-    const batch = await request("/api/products/", params);
+    const batch = await fetchPage(params);
     const pageItems = extractCatalogItems(batch);
     allEsimItems.push(...pageItems.filter((item) =>
       Boolean(item) &&
@@ -98,4 +100,8 @@ export async function getAllEsimProducts() {
   } while (cursor);
 
   return { items: allEsimItems, fetched: allEsimItems.length, pages };
+}
+
+export async function getAllEsimProducts() {
+  return loadAllEsimProducts((params) => request("/api/products/", params));
 }
