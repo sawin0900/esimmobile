@@ -1,6 +1,6 @@
 # Pally payment integration
 
-The Pally client is prepared but is not connected to checkout and cannot create bills unless the server has both `PALLY_API_TOKEN` and `PALLY_SHOP_ID`.
+The Pally API client and a server-side checkout endpoint are implemented. Checkout is disabled by default and cannot create bills unless `PALLY_CHECKOUT_ENABLED=true`, `PALLY_API_TOKEN`, and `PALLY_SHOP_ID` are configured.
 
 ## Required account setup
 
