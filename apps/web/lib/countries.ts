@@ -1,3 +1,5 @@
+import { isDailyLimitReduced, isUnlimited, trafficLabel } from "./product-usage.mjs";
+
 export const COUNTRY_MAP: Record<string, { name: string; flag: string }> = {
   TR: { name: "Турция", flag: "🇹🇷" },
   AE: { name: "ОАЭ", flag: "🇦🇪" },
@@ -46,16 +48,4 @@ export function formatPrice(p: string | number | null | undefined): string | nul
   return n.toLocaleString("ru-RU");
 }
 
-export function isUnlimited(attrs?: any): boolean {
-  return attrs?.internet_unlimited === true || attrs?.data_usage_type === "daily_limit_reduced";
-}
-
-export function trafficLabel(attrs?: any): string {
-  if (!attrs) return "";
-  const gb = attrs.internet_gb;
-  if (isUnlimited(attrs)) {
-    if (gb) return `${gb} ГБ/день на высокой скорости`;
-    return "Безлимитный интернет";
-  }
-  return gb != null ? `${gb} ГБ` : "";
-}
+export { isDailyLimitReduced, isUnlimited, trafficLabel };

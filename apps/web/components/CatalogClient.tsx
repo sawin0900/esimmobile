@@ -3,14 +3,17 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import CountryFlag from "@/components/CountryFlag";
+import { loadCatalog } from "@/lib/catalog-loader.mjs";
+import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
 
 export type Product = {
   id: string;
   name: string;
-  price: string | number | null;
-  attributes?: {
-    internet_gb?: number;
-    package_period_days?: number;
+  price: string | number;
+  currency: string;
+  attributes: {
+    internet_gb?: string | number;
+    package_period_days: string | number;
     country_code?: string;
     data_usage_type?: string;
     internet_unlimited?: boolean;
@@ -50,16 +53,9 @@ export default function CatalogClient({
     setIsRetrying(true);
     setLoadStatus("loading");
     try {
-      const response = await fetch("/api/catalog/products", { cache: "no-store" });
-      if (!response.ok) throw new Error("catalog-unavailable");
-      const data = await response.json();
-      const items = Array.isArray(data.items) ? data.items : null;
-      if (!items) throw new Error("invalid-catalog-response");
-      setCatalogProducts(items);
-      setCatalogMeta({
-        fetched: data.fetched,
-        excluded: data.excluded,
-      });
+      const data = await loadCatalog<Product>(fetch, "/api/catalog/products");
+      setCatalogProducts(data.items);
+      setCatalogMeta(data.meta);
       setLoadStatus("success");
     } catch {
       setLoadStatus("error");
@@ -71,7 +67,7 @@ export default function CatalogClient({
   const uniqueProducts = useMemo(() => {
     const seen = new Set<string>();
     return catalogProducts.filter((product) => {
-      if (!product.id || seen.has(product.id)) return false;
+      if (!isDisplayableCatalogProduct(product) || seen.has(product.id)) return false;
       seen.add(product.id);
       return true;
     });
@@ -130,15 +126,15 @@ export default function CatalogClient({
     if (type === "unlimited") list = list.filter(p => isUnlimited(p.attributes));
     if (minGb) {
       const n = Number(minGb);
-      if (n > 0) list = list.filter(p => (p.attributes?.internet_gb || 0) >= n);
+      if (n > 0) list = list.filter(p => Number(p.attributes?.internet_gb || 0) >= n);
     }
     if (maxGb) {
       const n = Number(maxGb);
-      if (n > 0) list = list.filter(p => (p.attributes?.internet_gb || 0) <= n);
+      if (n > 0) list = list.filter(p => Number(p.attributes?.internet_gb || 0) <= n);
     }
     if (maxDays) {
       const n = Number(maxDays);
-      if (n > 0) list = list.filter(p => (p.attributes?.package_period_days || 999) <= n);
+      if (n > 0) list = list.filter(p => Number(p.attributes?.package_period_days || 999) <= n);
     }
     if (minPrice) {
       const n = Number(minPrice);
@@ -151,8 +147,8 @@ export default function CatalogClient({
     list.sort((a, b) => {
       if (sort === "price-asc") return Number(a.price) - Number(b.price);
       if (sort === "price-desc") return Number(b.price) - Number(a.price);
-      if (sort === "gb-desc") return (b.attributes?.internet_gb || 0) - (a.attributes?.internet_gb || 0);
-      if (sort === "days-desc") return (b.attributes?.package_period_days || 0) - (a.attributes?.package_period_days || 0);
+      if (sort === "gb-desc") return Number(b.attributes?.internet_gb || 0) - Number(a.attributes?.internet_gb || 0);
+      if (sort === "days-desc") return Number(b.attributes?.package_period_days || 0) - Number(a.attributes?.package_period_days || 0);
       return 0;
     });
     return list;
@@ -282,7 +278,7 @@ export default function CatalogClient({
           <div className="productGrid">
           {filtered.map(p => {
             const info = countryInfo(p.attributes?.country_code);
-            const days = p.attributes?.package_period_days;
+            const days = Number(p.attributes.package_period_days);
             const price = formatPrice(p.price);
             const internet = trafficLabel(p.attributes);
             return (
@@ -294,11 +290,11 @@ export default function CatalogClient({
                 <h3 className="productName">{p.name}</h3>
                 <div className="productStats">
                   {internet && <div><span>Интернет</span><strong>{internet}</strong></div>}
-                  {days != null && <div><span>Срок</span><strong>{days} {daysWord(days)}</strong></div>}
+                  <div><span>Срок</span><strong>{days} {daysWord(days)}</strong></div>
                 </div>
                 <div className="productFooter">
                   <div className="productPrice">{price} ₽</div>
-                  <Link href={`/catalog/${p.id}`}>Подробнее</Link>
+                  <Link href={`/catalog/${encodeURIComponent(p.id)}`}>Подробнее</Link>
                 </div>
               </article>
             );
