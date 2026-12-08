@@ -1,14 +1,14 @@
 import nodemailer from "nodemailer";
 
 export async function sendPasswordResetEmail(to: string, token: string) {
-  const host = process.env.SMTP_HOST || "smtp.beget.com";
+  const host = process.env.SMTP_HOST || "";
   const port = Number(process.env.SMTP_PORT || 465);
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
   const from = process.env.SMTP_FROM || user;
   const appUrl = (process.env.APP_URL || "https://esimmobile.ru").replace(/\/+$/, "");
 
-  if (!user || !pass || !from) {
+  if (!host || !user || !pass || !from) {
     throw new Error("SMTP configuration is incomplete");
   }
 
