@@ -102,6 +102,7 @@ model FoxReloadWebhookEvent {
   payload        Json
   status         String    @default("RECEIVED")
   processedAt    DateTime?
+  processingStartedAt DateTime?
   lastError      String?
 
   @@index([status, receivedAt])
