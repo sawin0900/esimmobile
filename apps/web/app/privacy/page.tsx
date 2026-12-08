@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <>
       <Header />
       <main className="contentShell draftDocument">
-        <span className="sectionKicker">Правовая информация · проект</span>
+        <span className="sectionKicker">Черновик · правовая информация</span>
         <h1 className="contentTitle">Политика обработки персональных данных</h1>
         <div className="draftDocumentNotice" role="note">
           <strong>Проект документа. До публикации необходимо заполнить сведения об операторе и проверить фактические сроки хранения, места обработки и состав подключённых сервисов.</strong>
