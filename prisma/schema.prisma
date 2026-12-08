@@ -58,3 +58,16 @@ model Esim {
   status    String   @default("pending")
   createdAt DateTime @default(now())
 }
+
+model FoxReloadWebhookEvent {
+  id          String    @id
+  type        String
+  createdAt   DateTime?
+  receivedAt  DateTime  @default(now())
+  payload     Json
+  status      String    @default("RECEIVED")
+  processedAt DateTime?
+  lastError   String?
+
+  @@index([status, receivedAt])
+}
