@@ -298,6 +298,7 @@ export default function CatalogClient({
                     {isUnlimited(p.attributes) ? "Безлимит" : "Пакет ГБ"}
                   </span>
                 </div>
+                <p className="productCardName" title={p.name}>{p.name}</p>
                 <div className="productOffer">
                   <span className="productOfferLabel">Интернет</span>
                   <strong>{internet || "По условиям тарифа"}</strong>
