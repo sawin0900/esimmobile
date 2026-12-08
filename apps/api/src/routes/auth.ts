@@ -74,7 +74,10 @@ export async function authRoutes(app: FastifyInstance) {
   app.get("/api/auth/me", async (req, reply) => {
     const user = await getUser(req);
     if (!user) return reply.code(401).send({ error: "Не авторизован" });
-    return { id  app.post("/api/auth/forgot-password", async (req, reply) => {
+    return { id: user.id, email: user.email, name: user.name };
+  });
+
+  app.post("/api/auth/forgot-password", async (req, reply) => {
     const ip = req.ip || "unknown";
     if (!rateLimit(`forgot:${ip}`, 3, 300000)) {
       return reply.code(429).send({ error: "Слишком много попыток" });
@@ -176,10 +179,6 @@ export async function authRoutes(app: FastifyInstance) {
       throw error;
     }
 
-    return { ok: true };
-  });
-
-serId: rec.userId } });
     return { ok: true };
   });
 
