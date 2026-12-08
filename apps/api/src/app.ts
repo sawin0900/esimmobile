@@ -36,7 +36,8 @@ export function createApp(services: CatalogServices = foxreload, options: { logg
     if (!secret) return reply.code(503).send({ error: "Webhook receiver is not configured" });
     const rawBody = (req as any).rawBody as Buffer | undefined;
     if (!rawBody) return reply.code(400).send({ error: "Invalid webhook body" });
-    const verification = verifyFoxReloadWebhookSignature(rawBody, req.headers["x-webhook-signature"], secret);
+    const signature = req.headers["x-webhook-signature"];
+    const verification = verifyFoxReloadWebhookSignature(rawBody, typeof signature === "string" ? signature : undefined, secret);
     if (!verification.valid) return reply.code(401).send({ error: "Invalid webhook signature" });
     const event = req.body as { id?: unknown; type?: unknown; createdAt?: unknown };
     if (!event || typeof event !== "object" || typeof event.id !== "string" || event.id.length < 1 || event.id.length > 200 || typeof event.type !== "string") {
@@ -50,7 +51,7 @@ export function createApp(services: CatalogServices = foxreload, options: { logg
       createdAt = parsed;
     }
     try {
-      await prisma.foxReloadWebhookEvent.create({ data: { id: event.id, type: event.type, createdAt, payload: req.body as object } });
+      await prisma.foxReloadWebhookEvent.create({ data: { id: event.id, type: event.type, createdAt, payload: req.body as any } });
       return reply.code(202).send({ received: true });
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "P2002") return reply.code(200).send({ received: true, duplicate: true });
