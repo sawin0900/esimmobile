@@ -47,10 +47,15 @@ export async function fulfillPaidOrder(
     await deps.markState(orderId, "NOT_READY", "Missing product snapshot");
     return { state: "NOT_READY" };
   }
-  if (order.fulfillmentStatus === "CREATE_UNKNOWN" || order.fulfillmentStatus === "PAYMENT_UNKNOWN" ||
-      order.fulfillmentStatus === "CREATE_REVIEW" || order.fulfillmentStatus === "PAYMENT_REVIEW") {
-    return { state: order.fulfillmentStatus === "CREATE_UNKNOWN" || order.fulfillmentStatus === "CREATE_REVIEW"
-      ? "CREATE_REVIEW" : "PAYMENT_REVIEW" };
+  if (["CREATING", "CREATE_UNKNOWN", "CREATE_REVIEW"].includes(order.fulfillmentStatus)) {
+    // A worker may have stopped after sending the create request. Reconcile
+    // manually rather than risk creating a second supplier order.
+    return { state: "CREATE_REVIEW" };
+  }
+  if (["PAYING", "PAYMENT_UNKNOWN", "PAYMENT_REVIEW"].includes(order.fulfillmentStatus)) {
+    // A worker may have stopped after FoxReload charged the balance.
+    // Never retry a potentially successful balance debit automatically.
+    return { state: "PAYMENT_REVIEW" };
   }
   if (order.fulfillmentStatus === "SUPPLIER_PAID") {
     return order.foxReloadOrderId
