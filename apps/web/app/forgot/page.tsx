@@ -26,14 +26,14 @@ export default function ForgotPage() {
         <div className="authCardWrap">
           <div className="authCard">
             <span className="sectionKicker">Восстановление доступа</span>
-            <h1>Сбросить пароль</h1>
-            <p className="authLead">Укажите email. Если аккаунт существует, инструкции будут отправлены.</p>
+            <h1>Восстановление пароля</h1>
+            <p className="authLead">Укажите адрес электронной почты, связанный с аккаунтом. Если такой аккаунт существует, мы отправим инструкции по восстановлению пароля.</p>
             <form onSubmit={submit} className="authForm">
               {msg && <p className="authSuccess">{msg}</p>}
               <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
-              <button disabled={loading} className="authSubmit">{loading ? "Отправляем..." : "Отправить"}</button>
+              <button disabled={loading} className="authSubmit">{loading ? "Отправляем запрос..." : "Отправить инструкцию"}</button>
             </form>
-            <div className="authLinks"><Link href="/login">Назад ко входу</Link></div>
+            <div className="authLinks"><Link href="/login">Вернуться ко входу</Link></div>
           </div>
         </div>
       </main>
