@@ -5,6 +5,7 @@ import { sanitizeFoxReloadCompletedEvent, verifyFoxReloadWebhookSignature } from
 import * as foxreload from "./services/foxreload";
 import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./services/pally";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
+import { applyRetailPricing } from "./lib/retail-pricing";
 import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 
@@ -293,7 +294,7 @@ export function createApp(
         all.push(...list);
         if (list.length < 50) break;
       }
-      return filterCatalogProducts(all).products;
+      return filterCatalogProducts(all).products.map((product) => applyRetailPricing(product));
     } catch (error) {
       return reply.code(statusCode(error, 503)).send({ error: "Поиск временно недоступен" });
     }
