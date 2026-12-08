@@ -99,6 +99,7 @@ test("does not blindly retry a bill whose previous creation result is unknown", 
     createPendingOrder: async () => ({
       orderId: "order-existing",
       paymentId: "payment-existing",
+      amount: "402.00",
       existing: true,
       paymentUrl: null,
       paymentStatus: "BILL_CREATE_UNKNOWN",
