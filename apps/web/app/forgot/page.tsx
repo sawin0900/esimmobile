@@ -27,12 +27,7 @@ export default function ForgotPage() {
           <div className="authCard">
             <span className="sectionKicker">Восстановление доступа</span>
             <h1>Восстановление пароля</h1>
-            <p className="authLead">Укажите адрес электронной почты, связанный с аккаунтом. Если такой аккаунт существует, мы отправим инструкции по восстановлению пароля.</p>
-            <form onSubmit={submit} className="authForm">
-              {msg && <p className="authSuccess">{msg}</p>}
-              <label>Email<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
-              <button disabled={loading} className="authSubmit">{loading ? "Отправляем запрос..." : "Отправить инструкцию"}</button>
-            </form>
+            <p className="authLead">Отправка писем для восстановления пароля пока не подключена. Чтобы восстановить доступ, напишите нам на <a href="mailto:support@esimmobile.ru">support@esimmobile.ru</a>.</p>
             <div className="authLinks"><Link href="/login">Вернуться ко входу</Link></div>
           </div>
         </div>
