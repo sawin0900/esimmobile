@@ -77,13 +77,18 @@ model Payment {
 }
 
 model Esim {
-  id        String   @id @default(cuid())
-  orderId   String?
-  order     Order?   @relation(fields: [orderId], references: [id])
-  userId    String?
-  iccid     String?
-  status    String   @default("pending")
-  createdAt DateTime @default(now())
+  id                  String   @id @default(cuid())
+  orderId             String?
+  order               Order?   @relation(fields: [orderId], references: [id])
+  userId              String?
+  remoteItemId        String?  @unique
+  encryptedPayload    String?
+  encryptionIv        String?
+  encryptionAuthTag   String?
+  status              String   @default("pending")
+  createdAt           DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model FoxReloadWebhookEvent {
