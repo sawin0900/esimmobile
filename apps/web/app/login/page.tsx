@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 
 export default function LoginPage() {
   const r = useRouter();
-  const [email, setЭлектронная почта] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -34,7 +34,7 @@ export default function LoginPage() {
             <p className="authLead">Войдите, чтобы открыть личный кабинет. Заказы и управление eSIM пока недоступны.</p>
             <form onSubmit={submit} className="authForm">
               {err && <p className="authError">{err}</p>}
-              <label>Электронная почта<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setЭлектронная почта(e.target.value)} /></label>
+              <label>Электронная почта<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
               <label>Пароль<input type="password" required placeholder="Введите пароль" value={password} onChange={e=>setPassword(e.target.value)} /></label>
               <button disabled={loading} className="authSubmit">{loading ? "Выполняется вход..." : "Войти"}</button>
             </form>
