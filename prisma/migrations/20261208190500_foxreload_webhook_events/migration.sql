@@ -1,6 +1,8 @@
 CREATE TABLE "FoxReloadWebhookEvent" (
     "id" TEXT NOT NULL,
     "type" TEXT NOT NULL,
+    "remoteOrderId" TEXT,
+    "idempotencyKey" TEXT,
     "createdAt" TIMESTAMP(3),
     "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "payload" JSONB NOT NULL,
