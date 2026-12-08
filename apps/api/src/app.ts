@@ -113,6 +113,7 @@ export function createApp(
         return {
           orderId: existing.id,
           paymentId: existing.payment.id,
+          amount: existing.payment.amount.toString(),
           existing: true,
           paymentUrl: existing.payment.pallyPaymentUrl,
           paymentStatus: existing.payment.status,
@@ -141,6 +142,7 @@ export function createApp(
       return {
         orderId: order.id,
         paymentId: order.payment.id,
+        amount: order.payment.amount.toString(),
         existing: false,
         paymentUrl: null,
         paymentStatus: order.payment.status,
