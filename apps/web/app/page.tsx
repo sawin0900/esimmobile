@@ -14,10 +14,10 @@ const destinations = [
 ];
 
 const benefits = [
-  { title: "Данные каталога", text: "Направления отображаются по доступным товарам поставщика.", icon: "wifi" },
-  { title: "Параметры тарифов", text: "Сравните покрытие, объём данных и срок, если они указаны.", icon: "wallet" },
-  { title: "Покупки отключены", text: "Сейчас на сайте нельзя оформить заказ или оплатить тариф.", icon: "bolt" },
-  { title: "Документы — черновики", text: "Юридические страницы будут завершены после подтверждения данных продавца.", icon: "headset" },
+  { title: "Направления поездок", text: "Выбирайте страну или регион и переходите к доступным предложениям.", icon: "wifi" },
+  { title: "Сравнение тарифов", text: "Изучайте объём интернета, срок действия и особенности пакета.", icon: "wallet" },
+  { title: "Понятные условия", text: "Открывайте карточку тарифа, чтобы увидеть дополнительные сведения.", icon: "bolt" },
+  { title: "Личный кабинет", text: "Войдите или зарегистрируйтесь для доступа к профилю.", icon: "headset" },
 ];
 
 async function getAvailableDestinations(): Promise<Destination[]> {
@@ -65,7 +65,7 @@ export default async function Home() {
 
         <section className="benefitsSection">
           <div className="sectionHeading">
-            <div><span className="sectionKicker">Сайт в разработке</span><h2>Что доступно в черновике</h2></div>
+            <div><span className="sectionKicker">Возможности каталога</span><h2>Всё важное о тарифах — в одном месте</h2></div>
           </div>
           <div className="benefitsGrid">
             {benefits.map((benefit) => (
@@ -78,10 +78,25 @@ export default async function Home() {
           </div>
         </section>
 
+        <section className="guideSection" aria-labelledby="esim-guide-title">
+          <div className="guideIntro">
+            <span className="sectionKicker">Коротко об eSIM</span>
+            <h2 id="esim-guide-title">Интернет в поездке начинается с подготовки</h2>
+            <p>eSIM — это встроенный цифровой модуль SIM-карты. Совместимый смартфон может использовать мобильный тариф без физической SIM-карты.</p>
+          </div>
+          <div className="guideGrid">
+            <article><span className="guideNumber">01</span><h3>Проверьте устройство</h3><p>Уточните поддержку eSIM для точной модели и региона покупки телефона. У разных версий одной модели возможности могут отличаться.</p></article>
+            <article><span className="guideNumber">02</span><h3>Проверьте блокировку</h3><p>Для использования тарифа другого оператора устройство должно поддерживать нужные сети и не иметь ограничений оператора.</p></article>
+            <article><span className="guideNumber">03</span><h3>Изучите покрытие</h3><p>Проверьте страну или регион действия, срок тарифа, объём данных и ограничения скорости в описании конкретного предложения.</p></article>
+            <article><span className="guideNumber">04</span><h3>Подготовьтесь заранее</h3><p>Перед поездкой сохраните инструкции оператора и убедитесь, что у вас есть доступ к Wi-Fi для настройки eSIM.</p></article>
+          </div>
+          <p className="guideDisclaimer">Важно: совместимость, покрытие, активация и условия использования зависят от устройства и конкретного тарифа. Проверяйте сведения у производителя и поставщика.</p>
+        </section>
+
         <section className="howSection" id="how">
           <div className="howIntro">
-            <span className="sectionKicker">Как пользоваться каталогом</span>
-            <h2>Изучите доступные тарифы</h2>
+            <span className="sectionKicker">Навигация по сайту</span>
+            <h2>Выберите направление и изучите условия</h2>
             <p>Сайт находится в разработке: каталог доступен для ознакомления, оформление и оплата отключены.</p>
             <Link href="/catalog" className="primaryLink">Открыть каталог</Link>
           </div>
