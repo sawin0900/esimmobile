@@ -19,7 +19,7 @@ function setup(overrides: Partial<CheckoutDependencies> = {}) {
     getProduct: async () => { calls.product += 1; return product; },
     createPendingOrder: async () => {
       calls.order += 1;
-      return { orderId: "order-1", paymentId: "payment-1", existing: false, paymentUrl: null, paymentStatus: "CREATING" };
+      return { orderId: "order-1", paymentId: "payment-1", amount: "402.00", existing: false, paymentUrl: null, paymentStatus: "CREATING" };
     },
     createBill: async () => {
       calls.bill += 1;
@@ -82,6 +82,7 @@ test("reuses an existing bill URL and never creates a second Pally bill", async 
     createPendingOrder: async () => ({
       orderId: "order-existing",
       paymentId: "payment-existing",
+      amount: "402.00",
       existing: true,
       paymentUrl: "https://pay.example/already-created",
       paymentStatus: "PENDING",
