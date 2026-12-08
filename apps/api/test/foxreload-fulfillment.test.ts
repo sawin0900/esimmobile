@@ -80,15 +80,16 @@ test("parks an ambiguous supplier create outcome instead of creating again", asy
 });
 
 test("parks an ambiguous supplier payment outcome and never repeats it automatically", async () => {
-  const { deps, calls, order } = fixture({}, {
-    paySupplierOrder: async () => { throw new Error("timeout"); },
+  let payCalls = 0;
+  const { deps, order } = fixture({}, {
+    paySupplierOrder: async () => { payCalls += 1; throw new Error("timeout"); },
   });
   const result = await fulfillPaidOrder("local-order-1", deps);
   assert.deepEqual(result, { state: "PAYMENT_REVIEW" });
   assert.equal(order.fulfillmentStatus, "PAYMENT_UNKNOWN");
   const second = await fulfillPaidOrder("local-order-1", deps);
   assert.deepEqual(second, { state: "PAYMENT_REVIEW" });
-  assert.equal(calls.filter(call => call.startsWith("pay:")).length, 1);
+  assert.equal(payCalls, 1);
 });
 
 test("honors an atomic creation lock and does not create concurrently", async () => {
