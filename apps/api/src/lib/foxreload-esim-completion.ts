@@ -18,6 +18,7 @@ type CompletionEvent = {
 
 export type EsimCompletionDependencies = {
   getEvent(eventId: string): Promise<CompletionEvent | null>;
+  claimEvent(eventId: string): Promise<boolean>;
   getLocalOrder(localOrderId: string): Promise<LocalOrder | null>;
   getSupplierOrder(remoteOrderId: string): Promise<FoxReloadEsimOrder>;
   saveDeliveries(input: {
@@ -46,6 +47,7 @@ export async function processFoxReloadEsimCompletion(
   const event = await deps.getEvent(eventId);
   if (!event) throw new Error("Webhook event not found");
   if (event.status === "PROCESSED") return { state: "ALREADY_PROCESSED" };
+  if (!await deps.claimEvent(eventId)) return { state: "NOT_READY" };
   if (!event.remoteOrderId || !event.idempotencyKey) {
     await deps.markEventFailed(eventId, "Missing supplier order correlation");
     return { state: "REVIEW" };
@@ -64,6 +66,7 @@ export async function processFoxReloadEsimCompletion(
     remote = await deps.getSupplierOrder(event.remoteOrderId);
     if (remote.id !== event.remoteOrderId || remote.idempotencyKey !== order.id ||
         remote.status !== "completed") {
+      await deps.markEventFailed(eventId, "Supplier order is not completed or correlation does not match");
       return { state: "NOT_READY" };
     }
     const deliveries = extractEsimDeliveries(remote);
