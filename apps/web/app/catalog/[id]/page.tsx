@@ -30,6 +30,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const days = Number(attrs.package_period_days);
   const unlim = isUnlimited(attrs);
   const dailyLimit = isDailyLimitReduced(attrs);
+  const internetDescription = typeof attrs.internet_description === "string" ? descriptionToText(attrs.internet_description) : "";
   const description = typeof p.description === "string" ? descriptionToText(p.description) : "";
 
   return (
@@ -50,7 +51,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>Тип тарифа</span><strong>{dailyLimit ? "Ежедневный лимит" : unlim ? "Безлимитный" : "Пакет с фиксированным объёмом"}</strong></div>}
               {attrs.country_code && <div className="productSpec"><span>Код страны или региона</span><strong>{attrs.country_code}</strong></div>}
             </div>
-            {attrs.internet_description && <div className="productDescription">{attrs.internet_description}</div>}
+            {internetDescription && <div className="productDescription">{internetDescription}</div>}
             {description && <div className="productDescription">{description}</div>}
           </article>
           <aside className="productBuyCard">
