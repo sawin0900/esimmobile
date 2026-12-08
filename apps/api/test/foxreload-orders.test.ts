@@ -102,3 +102,22 @@ test("maps supplier rate limits to a retryable service error", async () => {
     (error: any) => error.statusCode === 503 && error.retryAfter === "2",
   );
 });
+
+
+test("finds an existing supplier order after an ambiguous create timeout", async () => {
+  const calls: string[] = [];
+  const client = createFoxReloadOrdersClient({
+    apiKey: "test-api-key-long-enough",
+    fetchImpl: async (url) => {
+      calls.push(String(url));
+      return mockResponse({ items: [{ id: "supplier-order-1", idempotencyKey: "local-order-123" }] });
+    },
+  });
+
+  await client.findOrderByIdempotencyKey("local-order-123");
+
+  assert.equal(
+    calls[0],
+    "https://public-api.foxreload.com/api/orders/?idempotencyKey=local-order-123&limit=1",
+  );
+});
