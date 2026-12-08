@@ -5,6 +5,15 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
+type AccountEsim = {
+  id: string;
+  orderId: string | null;
+  remoteItemId: string | null;
+  activationCodes: string[];
+  iccid: string;
+  createdAt: string;
+};
+
 type AccountOrder = {
   id: string;
   status: string;
@@ -41,6 +50,9 @@ export default function AccountPage() {
   const [orders, setOrders] = useState<AccountOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState("");
+  const [esims, setEsims] = useState<AccountEsim[]>([]);
+  const [esimsLoading, setEsimsLoading] = useState(false);
+  const [esimsError, setEsimsError] = useState("");
 
   useEffect(() => {
     fetch("/api/auth/me", { credentials: "include" }).then(async res => {
@@ -63,6 +75,20 @@ export default function AccountPage() {
       .catch(() => setOrdersError("Не удалось загрузить историю заказов. Попробуйте обновить страницу."))
       .finally(() => setOrdersLoading(false));
   }, [tab, orders.length, ordersLoading, r]);
+
+  useEffect(() => {
+    if (tab !== "esim" || esims.length || esimsLoading) return;
+    setEsimsLoading(true);
+    fetch("/api/account/esims", { credentials: "include", cache: "no-store" })
+      .then(async res => {
+        if (res.status === 401) { r.push("/login"); return null; }
+        if (!res.ok) throw new Error("Не удалось загрузить eSIM");
+        return res.json();
+      })
+      .then(data => { if (data) setEsims(Array.isArray(data.items) ? data.items : []); })
+      .catch(() => setEsimsError("Не удалось загрузить eSIM. Попробуйте обновить страницу."))
+      .finally(() => setEsimsLoading(false));
+  }, [tab, esims.length, esimsLoading, r]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
@@ -124,7 +150,30 @@ export default function AccountPage() {
               </div>
             )}
             {tab === "esim" && (
-              <div className="accountEmpty"><p>После выполнения заказа активированные eSIM появятся здесь.</p><Link href="/catalog">Посмотреть каталог</Link></div>
+              <div className="accountOrders">
+                <h2>Мои eSIM</h2>
+                {esimsLoading && <p>Загружаем профили…</p>}
+                {esimsError && <p className="checkoutError" role="alert">{esimsError}</p>}
+                {!esimsLoading && !esimsError && esims.length === 0 && (
+                  <div className="accountEmpty"><p>После выполнения заказа активированные eSIM появятся здесь.</p><Link href="/catalog">Посмотреть каталог</Link></div>
+                )}
+                {esims.map(esim => (
+                  <article className="accountOrderCard" key={esim.id}>
+                    <div className="accountOrderTop">
+                      <strong>Профиль eSIM</strong>
+                      <span>Готов к активации</span>
+                    </div>
+                    <p>ICCID: <strong>{esim.iccid}</strong></p>
+                    <p>Дата получения: {new Date(esim.createdAt).toLocaleString("ru-RU")}</p>
+                    <div className="accountOrderBottom">
+                      <span>Код активации</span>
+                    </div>
+                    {esim.activationCodes.map((code, index) => (
+                      <code key={index} className="esimActivationCode">{code}</code>
+                    ))}
+                  </article>
+                ))}
+              </div>
             )}
             {tab === "settings" && <p>Настройки профиля будут расширены позже.</p>}
             {tab === "security" && (
