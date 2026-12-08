@@ -37,3 +37,50 @@ test("rejects a changed request body", () => {
 test("rejects an incorrect signature", () => {
   assert.equal(verifyFoxReloadWebhookSignature(body, `t=${now / 1000},v1=${"0".repeat(64)}`, secret, now).reason, "invalid_signature");
 });
+
+
+test("sanitizes completed order events without persisting activation secrets or customer notes", async () => {
+  const { sanitizeFoxReloadCompletedEvent } = await import("../src/lib/foxreload-webhook");
+  const event = sanitizeFoxReloadCompletedEvent({
+    id: "0199a1c2-3d4e-7f50-8a6b-7c8d9e0f1a00",
+    type: "order.completed",
+    createdAt: "2026-12-08T19:00:00Z",
+    data: {
+      id: "0199a1c2-3d4e-7f50-8a6b-7c8d9e0f1a01",
+      idempotencyKey: "local-order-123",
+      status: "completed",
+      items: [{
+        externalData: ["LPA:1$secret.activation.code"],
+        externalId: "8901000000000000000",
+        note: { email: "private@example.test" },
+      }],
+    },
+  });
+
+  assert.ok(event);
+  assert.equal(event.remoteOrderId, "0199a1c2-3d4e-7f50-8a6b-7c8d9e0f1a01");
+  assert.equal(event.idempotencyKey, "local-order-123");
+  assert.deepEqual(event.payload, {
+    id: "0199a1c2-3d4e-7f50-8a6b-7c8d9e0f1a00",
+    type: "order.completed",
+    createdAt: "2026-12-08T19:00:00Z",
+    data: {
+      id: "0199a1c2-3d4e-7f50-8a6b-7c8d9e0f1a01",
+      status: "completed",
+      idempotencyKey: "local-order-123",
+    },
+  });
+  assert.equal(JSON.stringify(event.payload).includes("secret.activation.code"), false);
+  assert.equal(JSON.stringify(event.payload).includes("private@example.test"), false);
+});
+
+test("rejects malformed or non-completed FoxReload order events", async () => {
+  const { sanitizeFoxReloadCompletedEvent } = await import("../src/lib/foxreload-webhook");
+  assert.equal(sanitizeFoxReloadCompletedEvent({ id: "evt", type: "order.completed" }), null);
+  assert.equal(sanitizeFoxReloadCompletedEvent({
+    id: "evt",
+    type: "order.completed",
+    createdAt: "2026-12-08T19:00:00Z",
+    data: { id: "supplier-1", status: "processing" },
+  }), null);
+});
