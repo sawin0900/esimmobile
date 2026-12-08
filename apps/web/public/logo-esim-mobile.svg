@@ -1,18 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130" role="img" aria-labelledby="title desc">
+  <title id="title">eSIM Mobile</title>
+  <desc id="desc">eSIM Mobile — global mobile connectivity</desc>
   <defs>
-    <linearGradient id="a" x1="20" y1="20" x2="120" y2="110" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#7458ef"/>
-      <stop offset=".55" stop-color="#5940d8"/>
-      <stop offset="1" stop-color="#36a9ed"/>
+    <linearGradient id="brand" x1="12" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#765BFA"/>
+      <stop offset="1" stop-color="#4168E8"/>
     </linearGradient>
   </defs>
-  <rect x="10" y="18" width="96" height="96" rx="26" fill="url(#a)"/>
-  <path d="M35 43c0-7 5-12 12-12h22c7 0 12 5 12 12v48c0 7-5 12-12 12H47c-7 0-12-5-12-12z" fill="#fff"/>
-  <path d="M45 31v72M57 31v72M35 48h46M35 66h46M35 84h46" stroke="#6550df" stroke-width="4"/>
-  <path d="M75 52l31-24-12 34-7-8-27 25-7-7 27-25z" fill="#fff"/>
-  <path d="M77 38l29-10-14 28" fill="none" stroke="#7458ef" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="132" y="82" font-family="Arial,Helvetica,sans-serif" font-size="62" font-weight="800" letter-spacing="-3">
-    <tspan fill="#171733">eSIM</tspan>
-  </text>
-  <text x="132" y="112" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="800" letter-spacing="5" fill="#5e46df">MOBILE</text>
+
+  <rect x="10" y="12" width="106" height="106" rx="29" fill="url(#brand)"/>
+  <path d="M43 31h25l17 17v43a9 9 0 0 1-9 9H43a9 9 0 0 1-9-9V40a9 9 0 0 1 9-9Z" fill="#fff"/>
+  <path d="M66 32v15a4 4 0 0 0 4 4h14" fill="none" stroke="#D8DFFF" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="59" cy="68" r="20" fill="#5B55E9"/>
+  <path d="M39 68h40M59 48c6 6 9 13 9 20s-3 14-9 20M59 48c-6 6-9 13-9 20s3 14 9 20M44 56c9 5 21 5 30 0M44 80c9-5 21-5 30 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M44 91h30" stroke="#BFC8FF" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="137" y="78" font-family="Inter,Arial,Helvetica,sans-serif" font-size="59" font-weight="800" letter-spacing="-2.8" fill="#171733">eSIM</text>
+  <text x="140" y="108" font-family="Inter,Arial,Helvetica,sans-serif" font-size="25" font-weight="750" letter-spacing="6.2" fill="#5B55E9">MOBILE</text>
 </svg>
