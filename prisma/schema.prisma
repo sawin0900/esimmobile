@@ -58,3 +58,18 @@ model Esim {
   status    String   @default("pending")
   createdAt DateTime @default(now())
 }
+
+
+model PallyWebhookEvent {
+  id         String   @id @default(cuid())
+  eventKey   String   @unique
+  kind       String
+  orderId    String?
+  providerId String?
+  status     String
+  payload    Json
+  receivedAt DateTime @default(now())
+
+  @@index([kind, orderId])
+  @@index([providerId])
+}
