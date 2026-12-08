@@ -19,6 +19,14 @@ export function createPrismaEsimCompletionStore(
       };
     },
 
+    async claimEvent(eventId) {
+      const result = await db.foxReloadWebhookEvent.updateMany({
+        where: { id: eventId, status: { in: ["RECEIVED", "REVIEW"] } },
+        data: { status: "PROCESSING", lastError: null },
+      });
+      return result.count === 1;
+    },
+
     async getLocalOrder(localOrderId) {
       const row = await db.order.findUnique({
         where: { id: localOrderId },
