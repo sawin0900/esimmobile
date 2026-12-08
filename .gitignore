@@ -5,3 +5,5 @@ dist
 .env.local
 *.log
 .DS_Store
+apps/api/.tmp-prisma.lock
+apps/api/.tmp-prisma-[0-9]*-*

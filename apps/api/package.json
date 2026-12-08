@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
-    "test": "tsx --test test/catalog.test.ts test/catalog-routes.test.ts",
+    "prisma:generate": "node scripts/generate-prisma-client.js",
+    "build": "node scripts/generate-prisma-client.js && tsc",
+    "test": "node scripts/generate-prisma-client.js && tsx --test test/catalog.test.ts test/catalog-routes.test.ts test/generate-prisma-client.test.js",
     "start": "node dist/index.js"
   },
   "dependencies": {
