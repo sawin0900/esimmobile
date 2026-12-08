@@ -114,11 +114,23 @@ export async function fulfillPaidOrder(
   const claimedPayment = await deps.claimSupplierPayment(orderId);
   if (!claimedPayment) return { state: "IN_PROGRESS" };
 
+  let paymentResult: unknown;
   try {
-    await deps.paySupplierOrder(supplierOrderId);
+    paymentResult = await deps.paySupplierOrder(supplierOrderId);
   } catch {
     // A timeout may happen after FoxReload charged the balance. Never auto-repeat.
     await deps.markState(orderId, "PAYMENT_UNKNOWN", "Supplier payment outcome requires reconciliation");
+    return { state: "PAYMENT_REVIEW" };
+  }
+
+  // HTTP success alone is not proof that the supplier balance debit succeeded.
+  const paymentStatus = paymentResult && typeof paymentResult === "object" &&
+    !Array.isArray(paymentResult) && "status" in paymentResult &&
+    typeof paymentResult.status === "string"
+    ? paymentResult.status.trim().toLowerCase()
+    : "";
+  if (paymentStatus !== "paid") {
+    await deps.markState(orderId, "PAYMENT_UNKNOWN", "Supplier payment response did not confirm a paid state");
     return { state: "PAYMENT_REVIEW" };
   }
 
