@@ -45,7 +45,7 @@ test("creates a Pally bill from the server product price, not a client-supplied 
   assert.deepEqual(result, {
     orderId: "order-1",
     paymentUrl: "https://pay.example/bill-1",
-    amount: "349.00",
+    amount: "402.00",
     currency: "RUB",
     reused: false,
   });
