@@ -691,3 +691,14 @@ button, input, select { font: inherit; }
 @media (max-width: 600px) {
   .accountOrderTop, .accountOrderBottom { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Payment return pages */
+.paymentResultCard { max-width: 720px; margin: 30px auto; border: 1px solid var(--line); border-radius: 24px; padding: 38px; background: #fff; box-shadow: 0 16px 42px rgba(49,51,96,.06); }
+.paymentResultIcon { width: 54px; height: 54px; display: grid; place-items: center; margin-bottom: 22px; border-radius: 50%; color: #267c58; background: #e9f8f0; font-size: 28px; font-weight: 900; }
+.paymentResultIconMuted { color: #7a6b45; background: #f7f3e8; }
+.paymentResultCard h1 { margin: 0 0 14px; font-size: 34px; letter-spacing: -1px; }
+.paymentResultCard p { color: var(--muted); line-height: 1.7; }
+.paymentResultActions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 24px; }
+.paymentResultActions > a:not(.primaryLink) { color: var(--primary); text-decoration: none; font-weight: 800; font-size: 13px; }
+@media (max-width: 600px) { .paymentResultCard { padding: 24px; } .paymentResultCard h1 { font-size: 28px; } }
