@@ -133,3 +133,41 @@ test("FoxReload webhook rejects a mismatched event header", async () => {
     else process.env.FOXRELOAD_WEBHOOK_SECRET = previous;
   }
 });
+
+test("internal fulfillment worker rejects requests without its secret", async () => {
+  const previous = process.env.FULFILLMENT_WORKER_TOKEN;
+  delete process.env.FULFILLMENT_WORKER_TOKEN;
+  const app = createApp(services, { logger: false });
+  try {
+    const response = await app.inject({ method: "POST", url: "/api/internal/fulfillment/run" });
+    assert.equal(response.statusCode, 401);
+  } finally {
+    await app.close();
+    if (previous === undefined) delete process.env.FULFILLMENT_WORKER_TOKEN;
+    else process.env.FULFILLMENT_WORKER_TOKEN = previous;
+  }
+});
+
+test("internal fulfillment worker checks its secret before FoxReload configuration", async () => {
+  const previous = process.env.FULFILLMENT_WORKER_TOKEN;
+  process.env.FULFILLMENT_WORKER_TOKEN = "worker-test-secret";
+  const app = createApp(services, { logger: false });
+  try {
+    const unauthorized = await app.inject({
+      method: "POST",
+      url: "/api/internal/fulfillment/run",
+      headers: { authorization: "Bearer wrong-secret" },
+    });
+    assert.equal(unauthorized.statusCode, 401);
+    const authorized = await app.inject({
+      method: "POST",
+      url: "/api/internal/fulfillment/run",
+      headers: { authorization: "Bearer worker-test-secret" },
+    });
+    assert.equal(authorized.statusCode, 503);
+  } finally {
+    await app.close();
+    if (previous === undefined) delete process.env.FULFILLMENT_WORKER_TOKEN;
+    else process.env.FULFILLMENT_WORKER_TOKEN = previous;
+  }
+});
