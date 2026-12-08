@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createApp, type CatalogServices } from "../src/app";
-import { getAllEsimProducts as loadAllMockedProducts } from "../src/services/foxreload";
 
 const validProduct = {
   id: "product-1",
@@ -36,7 +35,7 @@ async function getResponse(
 
 test("GET /api/catalog/products returns validated supplier products", async () => {
   const response = await getResponse("/api/catalog/products", {
-    getAllEsimProducts: async () => loadAllMockedProducts(async () => ({ items: [validProduct] })),
+    getAllEsimProducts: async () => ({ items: [validProduct] }),
   });
 
   assert.equal(response.statusCode, 200);
@@ -45,7 +44,7 @@ test("GET /api/catalog/products returns validated supplier products", async () =
 
 test("GET /api/catalog/products preserves a valid empty catalog", async () => {
   const response = await getResponse("/api/catalog/products", {
-    getAllEsimProducts: async () => loadAllMockedProducts(async () => ({ items: [] })),
+    getAllEsimProducts: async () => ({ items: [] }),
   });
 
   assert.equal(response.statusCode, 200);
@@ -55,7 +54,7 @@ test("GET /api/catalog/products preserves a valid empty catalog", async () => {
 
 test("GET /api/catalog/products reports an invalid supplier response generically", async () => {
   const response = await getResponse("/api/catalog/products", {
-    getAllEsimProducts: async () => loadAllMockedProducts(async () => ({ items: "invalid" })),
+    getAllEsimProducts: async () => ({ items: "invalid" }),
   });
 
   assert.equal(response.statusCode, 503);
@@ -84,7 +83,7 @@ test("GET /api/catalog/products accepts a daily reduced-speed limit only with it
     },
   };
   const response = await getResponse("/api/catalog/products", {
-    getAllEsimProducts: async () => loadAllMockedProducts(async () => ({ items: [dailyLimit] })),
+    getAllEsimProducts: async () => ({ items: [dailyLimit] }),
   });
 
   assert.equal(response.statusCode, 200);
