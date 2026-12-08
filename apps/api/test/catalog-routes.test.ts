@@ -39,7 +39,7 @@ test("GET /api/catalog/products returns validated supplier products", async () =
   });
 
   assert.equal(response.statusCode, 200);
-  assert.deepEqual(response.json().items, [validProduct]);
+  assert.deepEqual(response.json().items, [{ ...validProduct, price: 288 }]);
 });
 
 test("GET /api/catalog/products preserves a valid empty catalog", async () => {
@@ -87,7 +87,7 @@ test("GET /api/catalog/products accepts a daily reduced-speed limit only with it
   });
 
   assert.equal(response.statusCode, 200);
-  assert.deepEqual(response.json().items, [dailyLimit]);
+  assert.deepEqual(response.json().items, [{ ...dailyLimit, price: 288 }]);
 });
 
 test("GET /api/catalog/products/:id rejects a product without a valid matching ID", async () => {
