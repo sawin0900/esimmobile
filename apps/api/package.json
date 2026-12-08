@@ -5,7 +5,7 @@
     "dev": "tsx watch src/index.ts",
     "prisma:generate": "node scripts/generate-prisma-client.js",
     "build": "node scripts/generate-prisma-client.js && tsc",
-    "test": "node scripts/generate-prisma-client.js && tsx --test test/catalog.test.ts test/catalog-routes.test.ts test/foxreload.test.ts test/foxreload-webhook.test.ts test/foxreload-webhook-route.test.ts test/foxreload-orders.test.ts test/pally.test.ts test/pally-webhook.test.ts test/generate-prisma-client.test.js",
+    "test": "node scripts/generate-prisma-client.js && tsx --test test/catalog.test.ts test/catalog-routes.test.ts test/foxreload.test.ts test/foxreload-webhook.test.ts test/foxreload-webhook-route.test.ts test/foxreload-orders.test.ts test/pally.test.ts test/pally-checkout.test.ts test/pally-webhook.test.ts test/generate-prisma-client.test.js",
     "start": "node dist/index.js"
   },
   "dependencies": {
