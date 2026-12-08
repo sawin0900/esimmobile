@@ -24,12 +24,13 @@ The bill request carries the local order ID, amount, shop ID, currency, payment 
 
 - Browser redirects to Success URL or Fail URL are not proof of payment.
 - The Result URL callback is form-urlencoded and must be signature-verified using the Pally formula `UPPERCASE(MD5(OutSum + ":" + InvId + ":" + API_TOKEN))`.
-- After signature verification, the server must fetch the bill/payment status from Pally and verify the returned order ID, amount and currency against the local order.
-- Only a confirmed `SUCCESS` for the exact local order and amount may trigger the FoxReload order workflow.
-- `NEW`, `PROCESS`, `UNDERPAID`, `OVERPAID` and `FAIL` must not trigger supplier purchase or eSIM delivery.
-- Postback retries must be idempotent. Persist a unique payment/transaction identifier before acknowledging the callback.
+- The receiver is `POST /api/webhooks/pally` and accepts `application/x-www-form-urlencoded` fields.
+- After signature verification, the server fetches `GET /bill/status?id=<stored bill_id>` from Pally and verifies `SUCCESS`, the exact local order ID, amount and currency.
+- Only after all checks pass does the receiver atomically mark the local Payment `PAID` and its Order `paid`.
+- `NEW`, `PROCESS`, `UNDERPAID`, `OVERPAID` and `FAIL` do not mark an order paid and never trigger supplier purchase or eSIM delivery.
+- Retries are idempotent: the Pally transaction ID is stored in a unique column; the same transaction is acknowledged without a second state change, while a different transaction is rejected.
 - Do not trust an amount, order ID, or status supplied only by the browser.
 
 ## Current state
 
-This PR adds a server-side Pally API client and unit tests for bill creation, payment-status lookup, and the postback signature. It does not expose a checkout endpoint, accept live callbacks, create bills, or initiate FoxReload purchases. The Pally shop is not yet moderated, and no credentials are assumed to be configured.
+This PR adds the server-side Pally API client, signed postback receiver, remote status confirmation and unit tests. Checkout creation remains disabled: no public endpoint creates bills, no live callback URL should be registered until deployment and configuration, and no FoxReload purchase or eSIM delivery is initiated by the Pally receiver. The Pally shop must be moderated and production credentials configured before live use.
