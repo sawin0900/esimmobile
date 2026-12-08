@@ -7,6 +7,7 @@ import CountryFlag from "@/components/CountryFlag";
 import { descriptionToText } from "@/lib/catalog-description.mjs";
 import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
 import { isDailyLimitReduced } from "@/lib/product-usage.mjs";
+import PurchasePanel from "@/components/PurchasePanel";
 
 async function getProduct(id: string) {
   try {
@@ -53,15 +54,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             {attrs.internet_description && <div className="productDescription">{attrs.internet_description}</div>}
             {description && <div className="productDescription">{description}</div>}
           </article>
-          <aside className="productBuyCard">
-            <div className="productBuyPrice">{price} ₽</div>
-            <button type="button" className="disabledBuy" disabled aria-describedby="purchase-status">
-              Оформление недоступно
-            </button>
-            <p className="productBuyNote" id="purchase-status">
-              Цена показана по данным каталога. Заказ и оплата на сайте отключены.
-            </p>
-          </aside>
+          <PurchasePanel productId={p.id} price={price} />
         </div>
       </main>
       <Footer />
