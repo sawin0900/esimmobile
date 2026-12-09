@@ -17,7 +17,7 @@ export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
   return (
     <span
       className="countryFlag"
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center" }}
       aria-label={upper || "Международный тариф"}
     >
       {file !== "GLOBE" ? (
