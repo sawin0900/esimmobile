@@ -59,3 +59,34 @@ Scope: the GitHub `main` branch, API routes, FoxReload and Pally integrations, w
 ## Safety boundary
 
 This audit does not enable checkout, register provider webhooks, call supplier order/payment endpoints, run fulfillment, change production secrets, apply production migrations, or deploy to the VPS.
+
+
+## Follow-up source review — 2026-12-10
+
+This follow-up was checked against the current `main` source after PR #85. It remains a repository review only; no VPS, provider dashboard, production database, DNS, mailbox, or GitHub Actions secret values were accessed.
+
+### Additional controls confirmed in source
+
+- API logger redacts authorization, proxy authorization, cookies, provider API keys/tokens, webhook signature headers, and response Set-Cookie values.
+- Browser session cookies are HttpOnly, Secure, SameSite=Lax, and scoped to the root path. Session expiry is checked server-side by authenticated routes.
+- Admin route families reviewed (overview, user management, payment-provider settings, ENOT settings, and reconciliation) independently validate the session, expiry, and ADMIN_EMAILS allowlist; responses set Cache-Control: no-store, private.
+- Admin user block/unblock actions write an audit-log record; blocking also revokes the target user's sessions. Self-block and blocking an allowlisted administrator are rejected.
+- eSIM activation payloads use AES-256-GCM with a fresh 12-byte IV and an authentication tag. The key must be a 32-byte hexadecimal server secret.
+- The Next.js configuration sets nosniff, DENY framing, Referrer-Policy, Permissions-Policy, and HSTS headers, and proxies API requests to loopback. The robots route disallows crawling while the site remains draft.
+- CI applies migrations to a fresh PostgreSQL 16 service, checks schema parity, runs API and web tests, builds workspaces, and runs pnpm audit. CodeQL runs the security-extended JavaScript/TypeScript suite on pull requests and main pushes.
+
+### Findings requiring follow-up
+
+1. **Distributed rate limiting remains unresolved.** Registration, verification, resend-verification and other helper-based limits use an in-memory Map; login uses the default process-local Fastify rate-limit store. A shared atomic backend must not be selected until the actual production process/replica topology and available services are known.
+2. **Email sender validation is not proven.** Source configures SMTP transport timeouts and sends verification/reset links, but does not establish that production SMTP credentials, SPF, DKIM, DMARC, mailbox ownership, or end-to-end delivery are correct. Verify with a controlled mailbox after server-side configuration.
+3. **CSP is not configured in the inspected Next.js headers.** Do not add a restrictive policy without testing the production Next.js build and all required script/style sources; first inventory inline scripts, image/font hosts, and any payment/provider redirects.
+4. **Admin authorization is duplicated across route modules.** The reviewed implementations currently enforce the same session/expiry/email allowlist checks. Consolidating them into one shared guard may reduce drift, but should be a separate tested refactor rather than an unverified bulk edit.
+5. **Session revocation and account security need full route-level tests.** Source review confirms cookie flags and server-side expiry checks; production TLS termination, cookie behavior behind the reverse proxy, session revocation after password reset, and actual browser flows remain unverified outside CI.
+6. **Production-only security remains unknown.** Firewall exposure, reverse-proxy access controls, TLS certificate chain/renewal, secrets permissions, database and backup locations, log retention, deletion jobs, and cross-border processing cannot be established from repository source.
+7. **No security-alert zero-count claim.** Successful CodeQL workflow execution proves the analysis job completed, not that the repository has no open code-scanning alerts. Review the Security / Code scanning alerts page separately.
+
+### Current safe state
+
+- Keep `PALLY_CHECKOUT_ENABLED=false`, `NEXT_PUBLIC_CHECKOUT_ENABLED=false`, and any ENOT checkout flag disabled.
+- Do not register provider callbacks, start the fulfillment worker, call the internal fulfillment endpoint, create supplier orders, debit supplier balance, perform live refunds, run production migrations, or deploy as part of this review.
+- Resolve the legal sales model and production operational checks before enabling public sales.
