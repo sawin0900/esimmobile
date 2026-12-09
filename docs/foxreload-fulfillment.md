@@ -75,3 +75,12 @@ Each worker run:
 Webhook events have an atomic processing lease. Stale leases can be reclaimed after five minutes. Duplicate event deliveries cannot overwrite an existing eSIM profile or reassign it to another customer.
 
 The worker is implemented but has not been configured or invoked against production. Before enabling it, configure the encryption key and worker token, apply the new Prisma migrations, and test with supplier sandbox/test products if available. A real paid customer order will debit the FoxReload balance, so production execution still requires explicit approval.
+
+
+## Refund and delivery serialization
+
+Pally and ENOT refund handlers acquire the same PostgreSQL `Payment` row lock used by final eSIM delivery. This serializes refund state changes with activation-data persistence. A refund that wins the lock prevents delivery; if delivery has already committed, the refund path records a manual-review state rather than treating supplier-side revocation as automatic.
+
+ENOT full refunds are classified as `REFUNDED` only when the refund amount exactly equals the original gross payment. Partial, missing, malformed, or over-refund amounts fail closed to `REFUND_REVIEW`. Any ENOT refund after `DELIVERED` also becomes `REFUND_REVIEW` and moves the order to `payment_review`. eSIM account retrieval requires payment status `PAID`, so refund-review and refunded payments do not expose activation data.
+
+These are application-level controls covered by automated tests; they do not prove provider webhook configuration or live supplier revocation behavior.
