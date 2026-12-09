@@ -1,5 +1,12 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Контакты eSIM Mobile",
+  description: "Контактная информация и адрес службы поддержки eSIM Mobile.",
+  alternates: { canonical: "/contacts" },
+};
 
 export default function ContactsPage() {
   return (
