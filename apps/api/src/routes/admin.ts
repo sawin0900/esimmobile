@@ -477,7 +477,7 @@ export async function adminRoutes(app: FastifyInstance) {
       for (const item of items) {
         const code = countryOf(item);
         if (!code) continue;
-        const label = String(item.attributes?.country_name ?? item.attributes?.countryName ?? code).trim();
+        const label = code;
         if (!countryOptionsMap.has(code)) countryOptionsMap.set(code, label || code);
       }
       const matching = items.filter((item: any) => {
