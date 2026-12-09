@@ -26,7 +26,7 @@ function fixture(overrides: Partial<EsimCompletionDependencies> = {}) {
     getEvent: async () => ({ id: "event-1", remoteOrderId: "remote-order-1", idempotencyKey: "local-order-1", status: eventStatus }),
     claimEvent: async () => true,
     getLocalOrder: async () => ({
-      id: "local-order-1", userId: "user-1", status: "paid", paymentStatus: "PAID",
+      id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1, status: "paid", paymentStatus: "PAID",
       foxReloadOrderId: "remote-order-1", fulfillmentStatus: "SUPPLIER_PAID",
     }),
     getSupplierOrder: async () => remote,
@@ -54,7 +54,7 @@ test("stores eSIM activation data encrypted after matching a paid local order", 
 test("rejects completion events not linked to a confirmed paid local order", async () => {
   const f = fixture({
     getLocalOrder: async () => ({
-      id: "local-order-1", userId: "user-1", status: "awaiting_payment", paymentStatus: "PENDING",
+      id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1, status: "awaiting_payment", paymentStatus: "PENDING",
       foxReloadOrderId: "remote-order-1", fulfillmentStatus: "SUPPLIER_PAID",
     }),
   });
@@ -94,8 +94,34 @@ test("does not start completion processing if another worker owns the event leas
 test("rejects completion data until supplier payment is recorded locally", async () => {
   const f = fixture({
     getLocalOrder: async () => ({
-      id: "local-order-1", userId: "user-1", status: "paid", paymentStatus: "PAID",
+      id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1, status: "paid", paymentStatus: "PAID",
       foxReloadOrderId: "remote-order-1", fulfillmentStatus: "PAYING",
+    }),
+  });
+  const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
+  assert.deepEqual(result, { state: "REVIEW" });
+  assert.equal(f.calls.some(call => call === "save"), false);
+});
+
+
+test("rejects a completed supplier order for a different product", async () => {
+  const f = fixture({
+    getSupplierOrder: async () => ({
+      ...remote,
+      items: [{ ...remote.items[0], product: { id: "different-product", deliveryType: "esim" } }],
+    }),
+  });
+  const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
+  assert.deepEqual(result, { state: "REVIEW" });
+  assert.equal(f.calls.some(call => call === "save"), false);
+});
+
+test("rejects a completed supplier order with a different quantity", async () => {
+  const f = fixture({
+    getLocalOrder: async () => ({
+      id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 2,
+      status: "paid", paymentStatus: "PAID", foxReloadOrderId: "remote-order-1",
+      fulfillmentStatus: "SUPPLIER_PAID",
     }),
   });
   const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
