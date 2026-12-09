@@ -61,7 +61,8 @@ export async function processFoxReloadEsimCompletion(
   const order = await deps.getLocalOrder(event.idempotencyKey);
   if (!order || order.id !== event.idempotencyKey ||
       order.foxReloadOrderId !== event.remoteOrderId ||
-      order.paymentStatus !== "PAID" || order.status !== "paid" ||
+      order.paymentStatus !== "PAID" ||
+      !(order.status === "paid" || (order.status === "completed" && order.fulfillmentStatus === "DELIVERED")) ||
       !isFullPayment(order.orderTotal, order.paymentAmount) ||
       !["SUPPLIER_PAID", "DELIVERED"].includes(order.fulfillmentStatus)) {
     await deps.markEventFailed(eventId, "Local paid order correlation check failed");
