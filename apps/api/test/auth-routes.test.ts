@@ -47,6 +47,17 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.ok(user);
     userId = user.id;
 
+    const duplicateRegistration = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      remoteAddress: "198.51.100.36",
+      payload: { email, name: "Another Name", password, password2: password, agree: true },
+    });
+    assert.equal(duplicateRegistration.statusCode, 409);
+    assert.deepEqual(duplicateRegistration.json(), {
+      error: "Пользователь с таким email уже существует",
+    });
+
     const login = await app.inject({
       method: "POST",
       url: "/api/auth/login",
@@ -104,5 +115,33 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       await prisma.session.deleteMany({ where: { userId } });
       await prisma.user.deleteMany({ where: { id: userId } });
     }
+  }
+});
+
+test("registration rate limit returns 429 after five requests from one IP", async () => {
+  const app = createApp(services, { logger: false });
+  app.register(authRoutes);
+  const remoteAddress = "198.51.100.90";
+  try {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/register",
+        remoteAddress,
+        payload: { email: "invalid" },
+      });
+      assert.equal(response.statusCode, 400);
+    }
+
+    const limited = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      remoteAddress,
+      payload: { email: "invalid" },
+    });
+    assert.equal(limited.statusCode, 429);
+    assert.deepEqual(limited.json(), { error: "Слишком много попыток" });
+  } finally {
+    await app.close();
   }
 });
