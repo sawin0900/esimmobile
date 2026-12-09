@@ -64,6 +64,7 @@ export async function confirmEnotWebhook(
 
   if (status === "success" && type === 1 && code === 1) {
     if (payment.status === "PAID") return { accepted: true, reason: "already_processed" };
+    if (!["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"].includes(payment.status)) return { accepted: false, reason: "payment_state_not_payable" };
     await deps.markPaid(payment.id, {
       credited: amount(payload.credited),
       payTime: parsePayTime(payload.pay_time),
@@ -72,18 +73,20 @@ export async function confirmEnotWebhook(
   }
 
   if (status === "refund" && type === 2 && code === 20) {
+    if (payment.status === "REFUNDED") return { accepted: true, reason: "already_refunded" };
+    if (payment.status !== "PAID") return { accepted: false, reason: "refund_without_paid_payment" };
     const refundAmount = amount(payload.refund_amount);
     await deps.markRefund(payment.id, refundAmount);
     return { accepted: true, reason: "refund_received" };
   }
 
   if (status === "expired" && type === 1 && code === 31) {
-    if (payment.status !== "PAID") await deps.markFailed(payment.id, "EXPIRED");
+    if (["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"].includes(payment.status)) await deps.markFailed(payment.id, "EXPIRED");
     return { accepted: true, reason: "expired" };
   }
 
   if (status === "fail" && type === 1 && code === 32) {
-    if (payment.status !== "PAID") await deps.markFailed(payment.id, "FAILED");
+    if (["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"].includes(payment.status)) await deps.markFailed(payment.id, "FAILED");
     return { accepted: true, reason: "failed" };
   }
 
