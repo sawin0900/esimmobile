@@ -1,5 +1,5 @@
 import { extractCatalogItems } from "../lib/catalog";
-import { createAsyncTtlCache } from "../lib/async-cache";
+import { createAsyncStaleTtlCache } from "../lib/async-cache";
 
 const BASE = process.env.FOXRELOAD_BASE_URL || "https://public-api.foxreload.com";
 const KEY = process.env.FOXRELOAD_API_KEY || "";
@@ -26,7 +26,9 @@ async function request(path: string, params?: Record<string, string>) {
     clearTimeout(timeout);
     if (!res.ok) {
       const err: any = new Error(`FoxReload ${res.status}`);
-      err.statusCode = res.status >= 500 ? 502 : res.status;
+      err.statusCode = res.status === 429 ? 503 : res.status >= 500 ? 502 : res.status;
+      const retryAfter = res.headers.get("retry-after");
+      if (retryAfter) err.retryAfter = retryAfter;
       throw err;
     }
     return await res.json();
@@ -103,11 +105,13 @@ export async function loadAllEsimProducts(
   return { items: allEsimItems, fetched: allEsimItems.length, pages };
 }
 
-// Share one successful supplier-catalog snapshot across public and admin routes.
-// The five-minute TTL avoids repeated full pagination requests and reduces 429 responses.
-const getCachedAllEsimProducts = createAsyncTtlCache(
+// Share the last successful supplier snapshot across public and admin routes.
+// Serve it for up to 24 hours during upstream failures and suppress retries
+// during cooldown, respecting FoxReload Retry-After when supplied.
+const getCachedAllEsimProducts = createAsyncStaleTtlCache(
   () => loadAllEsimProducts((params) => request("/api/products/", params)),
   5 * 60_000,
+  { errorTtlMs: 60_000, maxStaleMs: 24 * 60 * 60_000 },
 );
 
 export async function getAllEsimProducts() {

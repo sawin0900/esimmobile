@@ -18,6 +18,52 @@ export function createAsyncTtlCache<T>(load: () => Promise<T>, ttlMs: number) {
   };
 }
 
+
+export function createAsyncStaleTtlCache<T>(
+  load: () => Promise<T>,
+  ttlMs: number,
+  options: { errorTtlMs?: number; maxStaleMs?: number } = {},
+) {
+  const errorTtlMs = Math.max(1000, options.errorTtlMs ?? 60_000);
+  const maxStaleMs = Math.max(0, options.maxStaleMs ?? 24 * 60 * 60_000);
+  const maxRetryAfterMs = 15 * 60_000;
+  let cached: { value: T; expiresAt: number; staleUntil: number } | null = null;
+  let pending: Promise<T> | null = null;
+  let failure: { error: unknown; retryAt: number } | null = null;
+  const retryDelay = (error: unknown) => {
+    if (error && typeof error === "object" && "retryAfter" in error) {
+      const value = (error as { retryAfter?: unknown }).retryAfter;
+      if (typeof value === "string" && value.trim()) {
+        const seconds = Number(value);
+        const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - Date.now();
+        if (Number.isFinite(delay) && delay > 0) return Math.min(Math.max(1000, delay), maxRetryAfterMs);
+      }
+    }
+    return errorTtlMs;
+  };
+  return async function getCached(): Promise<T> {
+    const now = Date.now();
+    if (cached && cached.expiresAt > now) return cached.value;
+    if (pending) return pending;
+    if (failure && failure.retryAt > now) {
+      if (cached && cached.staleUntil > now) return cached.value;
+      throw failure.error;
+    }
+    const task = load().then(value => {
+      const loadedAt = Date.now();
+      cached = { value, expiresAt: loadedAt + ttlMs, staleUntil: loadedAt + ttlMs + maxStaleMs };
+      failure = null;
+      return value;
+    }).catch(error => {
+      failure = { error, retryAt: Date.now() + retryDelay(error) };
+      if (cached && cached.staleUntil > Date.now()) return cached.value;
+      throw error;
+    }).finally(() => { pending = null; });
+    pending = task;
+    return task;
+  };
+}
+
 export function createAsyncKeyedTtlCache<T>(
   load: (key: string) => Promise<T>,
   ttlMs: number,
