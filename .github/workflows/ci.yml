@@ -51,7 +51,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Audit dependencies for high and critical vulnerabilities
-        run: pnpm audit --audit-level=high
+        run: pnpm audit --audit-level=moderate
 
       - name: Apply Prisma migrations to a fresh PostgreSQL database
         run: pnpm --dir apps/api exec prisma migrate deploy --schema ../../prisma/schema.prisma
