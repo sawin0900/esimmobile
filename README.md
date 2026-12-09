@@ -43,6 +43,12 @@ fulfillment endpoint до отдельной проверки merchant approval,
 продавца и юридические документы не подтверждены и не опубликованы. Указанный
 в проекте email также необходимо проверить до публичного запуска.
 
+## Перед запуском в production
+
+Проверяйте обязательные условия и безопасные ограничения по чек-листу
+[`docs/production-readiness.md`](docs/production-readiness.md). Он не является
+разрешением на развёртывание или включение платежей.
+
 ## Prisma Client
 
 API build and tests generate Prisma Client from the root `prisma/schema.prisma`.
