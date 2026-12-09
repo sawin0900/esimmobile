@@ -24,14 +24,15 @@ model User {
 }
 
 model PendingRegistration {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String?
-  agreedAt     DateTime
-  tokenHash    String   @unique
-  expiresAt    DateTime
-  usedAt       DateTime?
-  createdAt    DateTime @default(now())
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String?
+  agreedAt        DateTime
+  tokenHash       String   @unique
+  expiresAt       DateTime
+  usedAt          DateTime?
+  lastEmailSentAt DateTime?
+  createdAt       DateTime @default(now())
 
   @@index([expiresAt])
 }
