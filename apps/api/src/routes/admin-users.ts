@@ -15,10 +15,10 @@ export async function adminUserRoutes(app: FastifyInstance) {
   const user=await prisma.user.findUnique({where:{id},select:{
    id:true,email:true,name:true,createdAt:true,updatedAt:true,agreedAt:true,blockedAt:true,blockedReason:true,
    orders:{orderBy:{createdAt:"desc"},take:100,select:{id:true,status:true,total:true,productId:true,productName:true,quantity:true,fulfillmentStatus:true,createdAt:true,payment:{select:{status:true,amount:true,currency:true,paidAt:true}},esims:{select:{id:true,status:true,remoteItemId:true,createdAt:true}}}},
-   esims:{orderBy:{createdAt:"desc"},take:100,select:{id:true,orderId:true,status:true,remoteItemId:true,createdAt:true}}
   }});
   if(!user)return reply.code(404).send({error:"Пользователь не найден"});
-  return {...user,orders:user.orders.map(order=>({...order,total:order.total?.toString()??null,payment:order.payment?{...order.payment,amount:order.payment.amount.toString()}:null}))};
+  const esims=await prisma.esim.findMany({where:{userId:id},orderBy:{createdAt:"desc"},take:100,select:{id:true,orderId:true,status:true,remoteItemId:true,createdAt:true}});
+  return {...user,esims,orders:user.orders.map(order=>({...order,total:order.total?.toString()??null,payment:order.payment?{...order.payment,amount:order.payment.amount.toString()}:null}))};
  });
  app.patch("/api/admin/users/:id/status",async(request,reply)=>{
   const actor=await requireAdmin(request,reply); if(!actor)return;
