@@ -46,7 +46,12 @@ function Metric({ label, value, detail }: { label: string; value: string | numbe
   return <article className="adminMetric"><span>{label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</article>;
 }
 
-function Pager({ page, total, limit, onChange }: { page: number; total: number; limit: number; onChange: (page: number) => void }) {\n  const pages = Math.max(1, Math.ceil(total / limit));\n  return <div className="adminPager"><span>Всего: {total} · Страница {page} из {pages}</span><div><button disabled={page <= 1} onClick={() => onChange(page - 1)}>Назад</button><button disabled={page >= pages} onClick={() => onChange(page + 1)}>Далее</button></div></div>;\n}\n\nfunction StateLine({ label, configured, detail }: { label: string; configured: boolean; detail: string }) {
+function Pager({ page, total, limit, onChange }: { page: number; total: number; limit: number; onChange: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / limit));
+  return <div className="adminPager"><span>Всего: {total} · Страница {page} из {pages}</span><div><button disabled={page <= 1} onClick={() => onChange(page - 1)}>Назад</button><button disabled={page >= pages} onClick={() => onChange(page + 1)}>Далее</button></div></div>;
+}
+
+function StateLine({ label, configured, detail }: { label: string; configured: boolean; detail: string }) {
   return <div className="adminStateLine"><span className={configured ? "adminDot isReady" : "adminDot"} /><div><strong>{label}</strong><small>{detail}</small></div><b>{configured ? "Настроено" : "Не настроено"}</b></div>;
 }
 
@@ -71,7 +76,8 @@ export default function AdminPage() {
   const [data, setData] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");\n  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const request = useCallback(async (url: string) => {
@@ -118,7 +124,8 @@ export default function AdminPage() {
     return () => { active = false; };
   }, [admin, tab, request, refreshKey, search, page]);
 
-  const refresh = () => setRefreshKey(value => value + 1);\n  useEffect(() => { setPage(1); }, [tab]);
+  const refresh = () => setRefreshKey(value => value + 1);
+  useEffect(() => { setPage(1); }, [tab]);
 
   return (
     <main className="adminPage">
