@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { prisma } from "./auth";
-import { isAtLeastAmount } from "./full-payment";
+import { isFullPayment } from "./full-payment";
 
 type EnotPaidInput = { credited: string | null; payTime: string | null };
 
@@ -101,7 +101,7 @@ export function createEnotMarkRefundHandler(db: PrismaClient = prisma) {
       if (payment.status === "REFUND_REVIEW") return "REFUND_REVIEW";
       if (payment.status !== "PAID") throw new Error("ENOT payment is not refundable in its current state");
 
-      const fullRefund = isAtLeastAmount(refundAmount, payment.amount.toString());
+      const fullRefund = isFullPayment(payment.amount.toString(), refundAmount);
       const delivered = payment.order.fulfillmentStatus === "DELIVERED";
       const nextStatus = fullRefund && !delivered ? "REFUNDED" : "REFUND_REVIEW";
       const updated = await tx.payment.updateMany({
