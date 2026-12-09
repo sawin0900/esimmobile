@@ -39,7 +39,7 @@ jobs:
         run: pnpm install --lockfile-only
 
       - name: Verify no high or critical dependency advisories remain
-        run: pnpm audit --audit-level=high
+        run: pnpm audit --audit-level=moderate
 
       - name: Commit lockfile changes
         run: |
