@@ -13,11 +13,13 @@ const product = {
 
 function setup(overrides: Partial<CheckoutDependencies> = {}) {
   const calls = { product: 0, order: 0, bill: 0, save: 0, failed: 0 };
+  let pendingInput: Record<string, unknown> | null = null;
   const deps: CheckoutDependencies = {
     isEnabled: () => true,
     isPallyConfigured: () => true,
     getProduct: async () => { calls.product += 1; return product; },
-    createPendingOrder: async () => {
+    createPendingOrder: async (input) => {
+      pendingInput = input;
       calls.order += 1;
       return { orderId: "order-1", paymentId: "payment-1", amount: "402.00", existing: false, paymentUrl: null, paymentStatus: "CREATING" };
     },
@@ -29,7 +31,7 @@ function setup(overrides: Partial<CheckoutDependencies> = {}) {
     markBillCreationFailed: async () => { calls.failed += 1; },
     ...overrides,
   };
-  return { deps, calls };
+  return { deps, calls, getPendingInput: () => pendingInput };
 }
 
 const input = {
@@ -40,7 +42,8 @@ const input = {
 };
 
 test("creates a Pally bill from the server product price, not a client-supplied amount", async () => {
-  const { deps, calls } = setup();
+  const setupResult = setup();
+  const { deps, calls } = setupResult;
   const result = await createCheckout(input, deps);
   assert.deepEqual(result, {
     orderId: "order-1",
@@ -51,6 +54,9 @@ test("creates a Pally bill from the server product price, not a client-supplied 
   });
   assert.equal(calls.bill, 1);
   assert.equal(calls.save, 1);
+  assert.equal(calls.order, 1);
+  assert.equal(setupResult.getPendingInput()?.supplierCost, "250.00");
+  assert.equal(setupResult.getPendingInput()?.markupPercent, "15.00");
   assert.equal(calls.failed, 0);
 });
 
