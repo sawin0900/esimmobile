@@ -165,6 +165,8 @@ export function createApp(
           quantity: 1,
           status: "awaiting_payment",
           total: input.amount,
+          supplierCost: input.supplierCost,
+          retailMarkupPercent: input.markupPercent,
           payment: {
             create: {
               amount: input.amount,
