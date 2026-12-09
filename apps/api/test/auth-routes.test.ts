@@ -17,8 +17,9 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   const email = "auth-route-" + suffix + "@example.com";
   const password = "StrongPass123";
   let userId: string | undefined;
+  let verificationToken = "";
   const app = createApp(services, { logger: false });
-  app.register(authRoutes);
+  app.register(authRoutes, { sendVerificationEmail: async (_to, token) => { verificationToken = token; } });
 
   try {
     const invalidRegistration = await app.inject({
@@ -35,17 +36,16 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       remoteAddress: "198.51.100.32",
       payload: { email, name: "Route Test", password, password2: password, agree: true },
     });
-    assert.equal(registration.statusCode, 200);
-    assert.equal(registration.json().user.email, email);
-    const registrationCookie = registration.headers["set-cookie"];
-    assert.ok(registrationCookie);
-    assert.match(String(registrationCookie), /HttpOnly/i);
-    assert.match(String(registrationCookie), /Secure/i);
-    assert.match(String(registrationCookie), /SameSite=Lax/i);
+    assert.equal(registration.statusCode, 202);
+    assert.equal(registration.json().ok, true);
+    assert.equal(registration.headers["set-cookie"], undefined);
+    assert.match(verificationToken, /^[a-f0-9]{64}$/);
 
-    const user = await prisma.user.findUnique({ where: { email } });
-    assert.ok(user);
-    userId = user.id;
+    const notCreatedBeforeVerification = await prisma.user.findUnique({ where: { email } });
+    assert.equal(notCreatedBeforeVerification, null);
+    const pending = await prisma.pendingRegistration.findUnique({ where: { email } });
+    assert.ok(pending);
+    assert.equal(pending.expiresAt.getTime() - pending.createdAt.getTime() <= 24 * 60 * 60 * 1000, true);
 
     const duplicateRegistration = await app.inject({
       method: "POST",
@@ -53,10 +53,30 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       remoteAddress: "198.51.100.36",
       payload: { email, name: "Another Name", password, password2: password, agree: true },
     });
-    assert.equal(duplicateRegistration.statusCode, 409);
-    assert.deepEqual(duplicateRegistration.json(), {
-      error: "Пользователь с таким email уже существует",
+    assert.equal(duplicateRegistration.statusCode, registration.statusCode);
+    assert.deepEqual(duplicateRegistration.json(), registration.json());
+
+    const verificationResponses = await Promise.all([1, 2].map(() => app.inject({
+      method: "POST",
+      url: "/api/auth/verify-email",
+      remoteAddress: "198.51.100.37",
+      payload: { token: verificationToken },
+    })));
+    assert.deepEqual(verificationResponses.map(response => response.statusCode).sort(), [200, 400]);
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    assert.ok(user);
+    assert.ok(user.emailVerifiedAt);
+    userId = user.id;
+
+    const duplicateExistingRegistration = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      remoteAddress: "198.51.100.38",
+      payload: { email, name: "Another Name", password, password2: password, agree: true },
     });
+    assert.equal(duplicateExistingRegistration.statusCode, registration.statusCode);
+    assert.deepEqual(duplicateExistingRegistration.json(), registration.json());
 
     const login = await app.inject({
       method: "POST",
@@ -110,6 +130,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(invalidReset.statusCode, 400);
   } finally {
     await app.close();
+    await prisma.pendingRegistration.deleteMany({ where: { email } });
     if (userId) {
       await prisma.passwordResetToken.deleteMany({ where: { userId } });
       await prisma.session.deleteMany({ where: { userId } });
