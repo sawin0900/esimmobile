@@ -6,6 +6,7 @@ import { adminCommerceRoutes } from "../src/routes/admin-commerce";
 import { adminUserRoutes } from "../src/routes/admin-users";
 import { adminReconciliationRoutes, adminReconciliationReviewRoutes } from "../src/routes/admin-reconciliation";
 import { adminPaymentProviderRoutes } from "../src/routes/admin-payment-providers";
+import { hashToken, prisma, randomToken } from "../src/lib/auth";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -15,14 +16,18 @@ const services: CatalogServices = {
   getAllEsimProducts: async () => ({ items: [] }),
 };
 
-test("admin API rejects unauthenticated requests before querying admin data", async () => {
-  const app = createApp(services, { logger: false });
+function registerAdminRoutes(app: ReturnType<typeof createApp>) {
   app.register(adminRoutes);
   app.register(adminCommerceRoutes);
   app.register(adminUserRoutes);
   app.register(adminReconciliationRoutes);
   app.register(adminReconciliationReviewRoutes);
   app.register(adminPaymentProviderRoutes);
+}
+
+test("admin API rejects unauthenticated requests before querying admin data", async () => {
+  const app = createApp(services, { logger: false });
+  registerAdminRoutes(app);
   try {
     const protectedUrls = ["/api/admin/me", "/api/admin/overview", "/api/admin/orders", "/api/admin/payments", "/api/admin/users", "/api/admin/users/test", "/api/admin/esims", "/api/admin/webhooks/foxreload", "/api/admin/webhooks/pally", "/api/admin/catalog", "/api/admin/finance", "/api/admin/audit-log", "/api/admin/catalog/pricing-drafts", "/api/admin/support/tickets", "/api/admin/promos", "/api/admin/integrations/database-check", "/api/admin/integrations/foxreload-check", "/api/admin/payments/test/pally-status", "/api/admin/orders/test/foxreload-status", "/api/admin/reconciliation", "/api/admin/reconciliation/reviews?sourceKind=FULFILLMENT&sourceId=test", "/api/admin/payment-providers"];
     for (const url of protectedUrls) {
@@ -45,5 +50,72 @@ test("admin API rejects unauthenticated requests before querying admin data", as
     assert.equal(reconciliationReviewWrite.statusCode, 401);
   } finally {
     await app.close();
+  }
+});
+
+test("admin API returns 403 for a signed-in customer and allows an allowlisted admin", async () => {
+  const previousAdminEmails = process.env.ADMIN_EMAILS;
+  const suffix = randomToken().slice(0, 12);
+  const customerEmail = `customer-${suffix}@example.com`;
+  const adminEmail = `admin-${suffix}@example.com`;
+  process.env.ADMIN_EMAILS = adminEmail;
+  const customerToken = randomToken();
+  const adminToken = randomToken();
+  const expiresAt = new Date(Date.now() + 60_000);
+  let customerId: string | undefined;
+  let adminId: string | undefined;
+
+  const app = createApp(services, { logger: false });
+  app.register(adminRoutes);
+  try {
+    const customer = await prisma.user.create({
+      data: { email: customerEmail, name: "Customer", passwordHash: "test-password-hash" },
+    });
+    customerId = customer.id;
+    const admin = await prisma.user.create({
+      data: { email: adminEmail, name: "Admin", passwordHash: "test-password-hash" },
+    });
+    adminId = admin.id;
+
+    await prisma.session.createMany({
+      data: [
+        { token: hashToken(customerToken), userId: customer.id, expiresAt },
+        { token: hashToken(adminToken), userId: admin.id, expiresAt },
+      ],
+    });
+
+    const customerResponse = await app.inject({
+      method: "GET",
+      url: "/api/admin/me",
+      headers: { cookie: `esim_session=${customerToken}` },
+    });
+    assert.equal(customerResponse.statusCode, 403);
+    assert.deepEqual(customerResponse.json(), { error: "Недостаточно прав" });
+
+    const adminResponse = await app.inject({
+      method: "GET",
+      url: "/api/admin/me",
+      headers: { cookie: `esim_session=${adminToken}` },
+    });
+    assert.equal(adminResponse.statusCode, 200);
+    assert.deepEqual(adminResponse.json(), {
+      id: admin.id,
+      email: admin.email,
+      name: "Admin",
+      role: "ADMIN",
+    });
+    assert.equal(adminResponse.headers["cache-control"], "no-store, private");
+  } finally {
+    await app.close();
+    if (customerId || adminId) {
+      await prisma.session.deleteMany({
+        where: { userId: { in: [customerId, adminId].filter((id): id is string => Boolean(id)) } },
+      });
+      await prisma.user.deleteMany({
+        where: { id: { in: [customerId, adminId].filter((id): id is string => Boolean(id)) } },
+      });
+    }
+    if (previousAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
+    else process.env.ADMIN_EMAILS = previousAdminEmails;
   }
 });
