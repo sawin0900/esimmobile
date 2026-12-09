@@ -39,6 +39,7 @@ test("routes a confirmed partial refund to manual review", async () => {
   const { deps, calls } = setup({
     getPaymentByOrderId: async () => ({ id: "payment-1", orderId: "order-1", amount: "200.00", currency: "RUB", pallyBillId: "bill-1", status: "PAID" }),
     getRefundStatus: async () => ({ id: "refund-1", status: "SUCCESS", amount: "123.45", currency: "RUB", entity_type: "payment", entity_id: "provider-payment-1", success: true }),
+    markRefund: async () => { calls.update++; return "REFUND_REVIEW"; },
   });
   assert.deepEqual(await confirmPallyRefundPostback(signed(), deps), { accepted: true, reason: "refund_review" });
   assert.equal(calls.update, 1);
