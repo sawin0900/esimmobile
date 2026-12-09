@@ -23,7 +23,7 @@ function field(value: unknown): string {
 function normalizedAmount(value: unknown): string | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const raw = String(value).trim();
-  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) return null;
   const [whole, fraction = ""] = raw.split(".");
   return `${whole}.${fraction.padEnd(2, "0")}`;
 }
