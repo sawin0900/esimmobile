@@ -62,23 +62,28 @@ export function createPrismaEsimCompletionStore(
           where: { id: input.orderId },
           include: { payment: true },
         });
-        if (!current || current.userId !== input.userId || current.status !== "paid" ||
+        if (!current || current.userId !== input.userId ||
+            !(current.status === "paid" || (current.status === "completed" && current.fulfillmentStatus === "DELIVERED")) ||
             current.payment?.status !== "PAID" ||
             !["SUPPLIER_PAID", "DELIVERED"].includes(current.fulfillmentStatus) ||
             !isFullPayment(current.total?.toString() ?? null, current.payment?.amount?.toString() ?? null)) {
           throw new Error("Full customer payment is no longer confirmed for this order");
         }
-        const claim = await tx.order.updateMany({
-          where: {
-            id: input.orderId,
-            userId: input.userId,
-            status: "paid",
-            fulfillmentStatus: { in: ["SUPPLIER_PAID", "DELIVERED"] },
-            payment: { is: { status: "PAID" } },
-          },
-          data: { status: "completed", fulfillmentStatus: "DELIVERED", fulfillmentError: null, fulfillmentUpdatedAt: new Date() },
-        });
-        if (claim.count !== 1) throw new Error("Order payment changed before eSIM delivery");
+        // A retry after the delivery transaction committed but before the webhook
+        // event was marked PROCESSED is idempotent: validate and reuse existing eSIMs.
+        if (current.status === "paid") {
+          const claim = await tx.order.updateMany({
+            where: {
+              id: input.orderId,
+              userId: input.userId,
+              status: "paid",
+              fulfillmentStatus: { in: ["SUPPLIER_PAID", "DELIVERED"] },
+              payment: { is: { status: "PAID" } },
+            },
+            data: { status: "completed", fulfillmentStatus: "DELIVERED", fulfillmentError: null, fulfillmentUpdatedAt: new Date() },
+          });
+          if (claim.count !== 1) throw new Error("Order payment changed before eSIM delivery");
+        }
         for (const delivery of input.deliveries) {
           const existing = await tx.esim.findUnique({ where: { remoteItemId: delivery.remoteItemId } });
           if (existing) {
