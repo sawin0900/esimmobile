@@ -55,6 +55,28 @@ function StateLine({ label, configured, detail }: { label: string; configured: b
   return <div className="adminStateLine"><span className={configured ? "adminDot isReady" : "adminDot"} /><div><strong>{label}</strong><small>{detail}</small></div><b>{configured ? "Настроено" : "Не настроено"}</b></div>;
 }
 
+function RemoteStatusButton({ url, label }: { url: string; label: string }) {
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<Row | null>(null);
+  const [error, setError] = useState("");
+  async function check() {
+    setLoading(true);
+    setError("");
+    setResult(null);
+    try {
+      const response = await fetch(url, { credentials: "include", cache: "no-store" });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || "Проверка не удалась");
+      setResult(body);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Ошибка проверки");
+    } finally {
+      setLoading(false);
+    }
+  }
+  return <div className="adminRemoteCheck"><button type="button" onClick={check} disabled={loading}>{loading ? "Проверяем…" : label}</button>{result && <small>{result.remoteStatus || "Ответ получен"} · {date(result.checkedAt)}</small>}{error && <small className="adminErrorText">{error}</small>}</div>;
+}
+
 function PallyWebhookList() {
   const [items, setItems] = useState<Row[]>([]);
   const [error, setError] = useState("");
@@ -179,9 +201,9 @@ export default function AdminPage() {
           </>
         )}
 
-        {!loading && !error && tab === "orders" && <section className="adminPanel"><h2>Заказы покупателей</h2><div className="adminTableWrap"><table><thead><tr><th>ID / дата</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Себестоимость</th><th>Маржа</th><th>Оплата</th><th>Выдача</th><th>FoxReload ID</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.id}<small>{date(row.createdAt)}</small></td><td>{row.user?.email}</td><td>{row.productName || row.productId} × {row.quantity}</td><td>{money(row.total)}</td><td>{row.supplierCost ? money(row.supplierCost) : "Нет снимка"}</td><td>{row.supplierCost && row.total ? money(Number(row.total) - Number(row.supplierCost)) : "—"}</td><td>{statusLabel(row.payment?.status || "—")}</td><td>{statusLabel(row.fulfillmentStatus)}{row.fulfillmentError && <small className="adminErrorText">{row.fulfillmentError}</small>}</td><td>{row.foxReloadOrderId || "—"}</td></tr>)}</tbody></table></div></section>}
+        {!loading && !error && tab === "orders" && <section className="adminPanel"><h2>Заказы покупателей</h2><div className="adminTableWrap"><table><thead><tr><th>ID / дата</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Себестоимость</th><th>Маржа</th><th>Оплата</th><th>Выдача</th><th>FoxReload ID</th><th>Проверка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.id}<small>{date(row.createdAt)}</small></td><td>{row.user?.email}</td><td>{row.productName || row.productId} × {row.quantity}</td><td>{money(row.total)}</td><td>{row.supplierCost ? money(row.supplierCost) : "Нет снимка"}</td><td>{row.supplierCost && row.total ? money(Number(row.total) - Number(row.supplierCost)) : "—"}</td><td>{statusLabel(row.payment?.status || "—")}</td><td>{statusLabel(row.fulfillmentStatus)}{row.fulfillmentError && <small className="adminErrorText">{row.fulfillmentError}</small>}</td><td>{row.foxReloadOrderId || "—"}</td><td>{row.foxReloadOrderId ? <RemoteStatusButton url={"/api/admin/orders/" + encodeURIComponent(row.id) + "/foxreload-status"} label="Проверить" /> : "—"}</td></tr>)}</tbody></table></div></section>}
 
-        {!loading && !error && tab === "payments" && <section className="adminPanel"><h2>Платежи Pally</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Заказ</th><th>Сумма</th><th>Статус</th><th>Bill ID</th><th>Transaction ID</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.order?.user?.email}</td><td>{row.orderId}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td><td>{row.pallyBillId || "—"}</td><td>{row.pallyTransactionId || "—"}</td></tr>)}</tbody></table></div></section>}
+        {!loading && !error && tab === "payments" && <section className="adminPanel"><h2>Платежи Pally</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Заказ</th><th>Сумма</th><th>Статус</th><th>Bill ID</th><th>Transaction ID</th><th>Проверка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.order?.user?.email}</td><td>{row.orderId}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td><td>{row.pallyBillId || "—"}</td><td>{row.pallyTransactionId || "—"}</td><td>{row.pallyBillId ? <RemoteStatusButton url={"/api/admin/payments/" + encodeURIComponent(row.id) + "/pally-status"} label="Проверить" /> : "—"}</td></tr>)}</tbody></table></div></section>}
 
         {!loading && !error && tab === "users" && <section className="adminPanel"><div className="adminPanelHeading"><h2>Пользователи</h2><input value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Поиск по email или имени" /></div><div className="adminTableWrap"><table><thead><tr><th>Email</th><th>Имя</th><th>Регистрация</th><th>Согласие</th><th>Заказов</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.email}</td><td>{row.name || "—"}</td><td>{date(row.createdAt)}</td><td>{date(row.agreedAt)}</td><td>{row._count?.orders ?? 0}</td></tr>)}</tbody></table></div></section>}
 
