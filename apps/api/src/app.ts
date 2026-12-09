@@ -10,7 +10,8 @@ import { normalizeFoxReloadCreatedOrder, normalizeFoxReloadOrderResponse, normal
 import { processFoxReloadEsimCompletion } from "./lib/foxreload-esim-completion";
 import { createPrismaEsimCompletionStore } from "./lib/foxreload-esim-completion-store";
 import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./services/pally";
-import { isEnotWebhookConfigured, verifyEnotWebhook } from "./services/enot";
+import { createEnotInvoice, getEnotPaymentTariffs, isEnotConfigured, isEnotWebhookConfigured, verifyEnotWebhook } from "./services/enot";
+import { createEnotCheckout, type EnotCheckoutDependencies } from "./lib/enot-checkout";
 import { confirmEnotWebhook, type EnotWebhookDependencies } from "./lib/enot-webhook";
 import { serializeEnotSignaturePayload } from "./services/enot";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
@@ -79,6 +80,7 @@ export function createApp(
     pallyWebhook?: PallyWebhookDependencies;
     pallyCheckout?: CheckoutDependencies;
     enotWebhook?: EnotWebhookDependencies;
+    enotCheckout?: EnotCheckoutDependencies;
     persistEnotWebhookEvent?: (data: EnotWebhookRecord) => Promise<unknown>;
   } = {},
 ) {
@@ -254,6 +256,111 @@ export function createApp(
         typeof error.statusCode === "number" ? error.statusCode : 503;
       if (code >= 500) req.log.error({ err: error }, "Checkout bill creation failed");
       return reply.code(code).send({ error: code === 404 ? "Товар недоступен" : code === 409 ? "Не удалось безопасно повторить оформление" : code === 400 ? "Некорректные данные заказа" : "Оплата временно недоступна" });
+    }
+  });
+
+  const enotCheckoutDependencies: EnotCheckoutDependencies = options.enotCheckout || {
+    isEnabled: () => process.env.ENOT_CHECKOUT_ENABLED === "true",
+    isConfigured: isEnotConfigured,
+    getProduct: getCachedProduct,
+    getEnabledServices: async () => {
+      const saved = await prisma.enotPaymentSettings.findUnique({ where: { id: "default" } });
+      return Array.isArray(saved?.enabledServices) ? saved.enabledServices.filter((item): item is string => typeof item === "string") : [];
+    },
+    getPaymentTariffs: getEnotPaymentTariffs,
+    createInvoice: createEnotInvoice,
+    createPendingOrder: async input => {
+      const existing = await prisma.order.findUnique({
+        where: { checkoutRequestId: input.requestKey },
+        include: { payment: true },
+      });
+      if (existing) {
+        if (existing.userId !== input.userId || existing.productId !== input.productId ||
+            !existing.payment || existing.payment.provider !== "ENOT") {
+          throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
+        }
+        return {
+          orderId: existing.id,
+          paymentId: existing.payment.id,
+          amount: existing.payment.amount.toString(),
+          existing: true,
+          paymentUrl: existing.payment.enotPaymentUrl,
+          paymentStatus: existing.payment.status,
+        };
+      }
+      const order = await prisma.order.create({
+        data: {
+          userId: input.userId,
+          checkoutRequestId: input.requestKey,
+          productId: input.productId,
+          productName: input.productName,
+          quantity: 1,
+          status: "awaiting_payment",
+          total: input.amount,
+          supplierCost: input.supplierCost,
+          retailMarkupPercent: input.markupPercent,
+          payment: {
+            create: {
+              provider: "ENOT",
+              amount: input.amount,
+              currency: "RUB",
+              status: "CREATING",
+            },
+          },
+        },
+        include: { payment: true },
+      });
+      if (!order.payment) throw new Error("ENOT payment record was not created");
+      return {
+        orderId: order.id,
+        paymentId: order.payment.id,
+        amount: order.payment.amount.toString(),
+        existing: false,
+        paymentUrl: null,
+        paymentStatus: order.payment.status,
+      };
+    },
+    saveInvoice: async (paymentId, invoiceId, paymentUrl, service) => {
+      await prisma.payment.update({
+        where: { id: paymentId },
+        data: { enotInvoiceId: invoiceId, enotPaymentUrl: paymentUrl, enotService: service, status: "PENDING" },
+      });
+    },
+    markInvoiceCreationUnknown: async paymentId => {
+      await prisma.$transaction(async tx => {
+        const payment = await tx.payment.update({ where: { id: paymentId }, data: { status: "BILL_CREATE_UNKNOWN" } });
+        await tx.order.update({ where: { id: payment.orderId }, data: { status: "payment_review" } });
+      });
+    },
+  };
+
+  app.post("/api/checkout/enot", async (req, reply) => {
+    if (!enotCheckoutDependencies.isEnabled()) return reply.code(404).send({ error: "Not found" });
+    const ip = req.ip || "unknown";
+    if (!rateLimit(`checkout-enot:${ip}`, 10, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
+    const token = (req as any).cookies?.["esim_session"];
+    if (!token) return reply.code(401).send({ error: "Не авторизован" });
+    const session = await findSession(token);
+    if (!session || session.expiresAt < new Date()) return reply.code(401).send({ error: "Не авторизован" });
+    const body = req.body as Record<string, unknown>;
+    const productId = typeof body?.productId === "string" ? body.productId : "";
+    const service = typeof body?.service === "string" ? body.service : "";
+    const requestKey = req.headers["idempotency-key"];
+    if (typeof requestKey !== "string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(requestKey)) {
+      return reply.code(400).send({ error: "Некорректный Idempotency-Key" });
+    }
+    try {
+      const result = await createEnotCheckout({ userId: session.userId, productId, service, requestKey }, enotCheckoutDependencies);
+      return reply.code(200).send(result);
+    } catch (error) {
+      const code = error && typeof error === "object" && "statusCode" in error && typeof error.statusCode === "number" ? error.statusCode : 503;
+      if (code >= 500) req.log.error({ err: error }, "ENOT invoice creation failed");
+      return reply.code(code).send({
+        error: code === 404 ? "Товар недоступен" :
+          code === 409 ? "Не удалось безопасно создать или повторить счёт" :
+          code === 400 ? "Некорректные данные заказа или способ оплаты" :
+          "Оплата временно недоступна",
+      });
     }
   });
 
