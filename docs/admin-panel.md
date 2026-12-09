@@ -18,6 +18,7 @@ If `ADMIN_EMAILS` is empty, no account has admin access. There is no default adm
 - Orders: customer, product snapshot, order/payment/fulfillment states, supplier order reference and safe error text.
 - Payments: Pally bill and transaction references, amount, currency, status and timestamps.
 - Users: email/name, registration and consent timestamps, order count. Password hashes and sessions are never returned.
+- eSIM inventory: profile IDs, related order/customer, supplier item ID and status. Encrypted activation payloads and activation codes are never returned by the admin list API.
 - Catalog: live read-only FoxReload catalog fetch, validation/exclusion counts, duplicate count and current retail-price preview.
 - Webhooks: FoxReload event history and sanitized Pally postback verification history.
 - Integrations: configured/not-configured indicators only. Secrets, API tokens and encryption keys are never returned.
@@ -42,6 +43,10 @@ The catalog panel performs read-only FoxReload GET requests. It does not create 
 The Pally Result URL handler stores a sanitized event record after signature/status evaluation. The stored JSON is limited to order ID, amount, callback status, transaction ID, currency and payment method; the signature itself is not stored. Duplicate deliveries with the same signed callback fingerprint are de-duplicated by the event primary key.
 
 The migration `20261209170000_pally_webhook_events` must be applied through the normal reviewed deployment migration process before this history is available in production.
+
+## Cost and margin visibility
+
+New orders capture the FoxReload RUB catalogue price and the configured retail markup at checkout time. The overview reports paid revenue and an estimated gross margin from these snapshots. It is not net profit and does not include Pally fees, refunds, supplier price changes between checkout and supplier order creation, FX costs, or other expenses. Older orders without a cost snapshot are counted separately. The actual supplier charge still needs reconciliation against the supplier order/payment response before a final profit report can be trusted.
 
 ## Next admin milestones
 
