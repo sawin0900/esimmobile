@@ -80,7 +80,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
 
     await prisma.pendingRegistration.update({
       where: { email },
-      data: { createdAt: new Date(Date.now() - 61000) },
+      data: { lastEmailSentAt: new Date(Date.now() - 61000) },
     });
     const resend = await app.inject({
       method: "POST",
