@@ -326,8 +326,9 @@ export async function adminRoutes(app: FastifyInstance) {
         take: 10000,
       }),
     ]);
-    const days = new Map<string, { revenue: number; supplierCost: number; paidCount: number; missingCostCount: number }>();
+    const days = new Map<string, { revenue: number; revenueWithCostSnapshot: number; supplierCost: number; paidCount: number; missingCostCount: number }>();
     let revenue = 0;
+    let revenueWithCostSnapshot = 0;
     let supplierCost = 0;
     let missingCostCount = 0;
     for (const payment of payments) {
@@ -335,13 +336,13 @@ export async function adminRoutes(app: FastifyInstance) {
       const cost = payment.order?.supplierCost == null ? null : Number(payment.order.supplierCost);
       revenue += amount;
       if (cost == null) missingCostCount += 1;
-      else supplierCost += cost;
+      else { supplierCost += cost; revenueWithCostSnapshot += amount; }
       const key = (payment.paidAt || to).toISOString().slice(0, 10);
-      const day = days.get(key) || { revenue: 0, supplierCost: 0, paidCount: 0, missingCostCount: 0 };
+      const day = days.get(key) || { revenue: 0, revenueWithCostSnapshot: 0, supplierCost: 0, paidCount: 0, missingCostCount: 0 };
       day.revenue += amount;
       day.paidCount += 1;
       if (cost == null) day.missingCostCount += 1;
-      else day.supplierCost += cost;
+      else { day.supplierCost += cost; day.revenueWithCostSnapshot += amount; }
       days.set(key, day);
     }
     return {
@@ -352,14 +353,16 @@ export async function adminRoutes(app: FastifyInstance) {
       truncated: totalPaidCount > payments.length,
       revenue: revenue.toFixed(2),
       supplierCost: supplierCost.toFixed(2),
-      grossProfitEstimate: (revenue - supplierCost).toFixed(2),
+      revenueWithCostSnapshot: revenueWithCostSnapshot.toFixed(2),
+      grossProfitEstimate: (revenueWithCostSnapshot - supplierCost).toFixed(2),
       missingCostCount,
       pallyFees: null,
       netProfit: null,
       days: [...days.entries()].map(([date, value]) => ({
         date,
         ...value,
-        grossProfitEstimate: (value.revenue - value.supplierCost).toFixed(2),
+        grossProfitEstimate: (value.revenueWithCostSnapshot - value.supplierCost).toFixed(2),
+        revenueWithCostSnapshot: value.revenueWithCostSnapshot.toFixed(2),
         revenue: value.revenue.toFixed(2),
         supplierCost: value.supplierCost.toFixed(2),
       })),
