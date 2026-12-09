@@ -443,6 +443,11 @@ export async function adminRoutes(app: FastifyInstance) {
     const user = await requireAdmin(request, reply);
     if (!user) return;
     try {
+      const query = (request.query || {}) as Record<string, unknown>;
+      const pageValue = Number(query.page ?? 1);
+      const limitValue = Number(query.limit ?? 50);
+      const page = Number.isSafeInteger(pageValue) ? Math.min(100000, Math.max(1, pageValue)) : 1;
+      const limit = Number.isSafeInteger(limitValue) ? Math.min(100, Math.max(1, limitValue)) : 50;
       const raw = await foxreload.getAllEsimProducts();
       const all = extractCatalogItems(raw);
       const filtered = filterCatalogProducts(all);
@@ -455,12 +460,53 @@ export async function adminRoutes(app: FastifyInstance) {
         const draft = draftByProduct.get(product.id);
         return { ...product, pricingDraft: draft ? { markupPercent: draft.markupPercent.toString(), retailPrice: draft.retailPrice.toString(), status: draft.status, updatedAt: draft.updatedAt } : null };
       });
+
+      const text = typeof query.q === "string" ? query.q.trim().toLocaleLowerCase("ru-RU").slice(0, 120) : "";
+      const country = typeof query.country === "string" ? query.country.trim().toUpperCase().slice(0, 12) : "";
+      const minGb = Number(query.minGb);
+      const minPrice = Number(query.minPrice);
+      const maxPrice = Number(query.maxPrice);
+      const validity = Number(query.validity);
+      const onlyDrafts = query.onlyDrafts === "true";
+      const countryOf = (item: any) => String(item.attributes?.country ?? item.attributes?.country_code ?? item.attributes?.countryCode ?? "").trim().toUpperCase();
+      const numberOf = (value: unknown) => {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : null;
+      };
+      const countryOptionsMap = new Map<string, string>();
+      for (const item of items) {
+        const code = countryOf(item);
+        if (!code) continue;
+        const label = String(item.attributes?.country_name ?? item.attributes?.countryName ?? code).trim();
+        if (!countryOptionsMap.has(code)) countryOptionsMap.set(code, label || code);
+      }
+      const matching = items.filter((item: any) => {
+        const attrs = item.attributes || {};
+        const itemCountry = countryOf(item);
+        const haystack = [item.name, item.title, item.id, itemCountry, attrs.country_name, attrs.countryName]
+          .filter(Boolean).join(" ").toLocaleLowerCase("ru-RU");
+        const gb = numberOf(attrs.internet_gb ?? attrs.internetGb);
+        const price = numberOf(item.price);
+        const days = numberOf(attrs.package_period_days ?? attrs.validity_days ?? attrs.validityDays);
+        if (text && !haystack.includes(text)) return false;
+        if (country && itemCountry !== country) return false;
+        if (Number.isFinite(minGb) && minGb > 0 && (gb === null || gb < minGb)) return false;
+        if (Number.isFinite(minPrice) && minPrice >= 0 && minPrice > 0 && (price === null || price < minPrice)) return false;
+        if (Number.isFinite(maxPrice) && maxPrice > 0 && (price === null || price > maxPrice)) return false;
+        if (Number.isFinite(validity) && validity > 0 && days !== validity) return false;
+        if (onlyDrafts && !item.pricingDraft) return false;
+        return true;
+      });
+      const start = (page - 1) * limit;
       return {
-        items,
-        total: items.length,
+        items: matching.slice(start, start + limit),
+        page, limit, total: matching.length,
+        catalogTotal: items.length,
         fetched: all.length,
         excluded: filtered.excluded,
         duplicatesRemoved: filtered.duplicatesRemoved,
+        draftsCount: drafts.length,
+        countryOptions: [...countryOptionsMap.entries()].sort((a, b) => a[1].localeCompare(b[1], "ru")).map(([value, label]) => ({ value, label })),
         providerConfigured: foxreload.isConfigured(),
         note: "Только чтение каталога поставщика. Заказы и списания не выполняются.",
       };
