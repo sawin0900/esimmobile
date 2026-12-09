@@ -1,9 +1,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { prisma, findSession } from "../lib/auth";
-import { defaultRateLimitStore, enforceRateLimit } from "../lib/rate-limit";
+import { defaultRateLimitStore, enforceRateLimit, type RateLimitStore } from "../lib/rate-limit";
 import { isAdminEmail } from "../lib/admin-auth";
 
 const COOKIE = "esim_session";
+type AdminCommerceRouteOptions = {
+  rateLimitStore?: RateLimitStore;
+};
 
 async function requireAdmin(request: FastifyRequest, reply: FastifyReply) {
   const token = (request as any).cookies?.[COOKIE];
@@ -22,10 +25,11 @@ function pageArgs(query: Record<string, unknown>) {
   return { page, limit, skip: (page - 1) * limit };
 }
 
-export async function adminCommerceRoutes(app: FastifyInstance) {
+export async function adminCommerceRoutes(app: FastifyInstance, options: AdminCommerceRouteOptions = {}) {
+  const rateLimitStore = options.rateLimitStore ?? defaultRateLimitStore;
   app.post("/api/support/tickets", async (request, reply) => {
     const ip = request.ip || "unknown";
-    if (!await enforceRateLimit(request, reply, defaultRateLimitStore, "support-ticket:" + ip, 5, 60 * 60 * 1000, { error: "Слишком много обращений. Попробуйте позже." })) return;
+    if (!await enforceRateLimit(request, reply, rateLimitStore, "support-ticket:" + ip, 5, 60 * 60 * 1000, { error: "Слишком много обращений. Попробуйте позже." })) return;
     const body = request.body && typeof request.body === "object" && !Array.isArray(request.body) ? request.body as Record<string, unknown> : {};
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const subject = typeof body.subject === "string" ? body.subject.trim() : "";

@@ -48,3 +48,11 @@ test("in-memory store fails closed rather than evicting active counters at capac
   assert.equal(await store.consume("first", 1, 60_000), true);
   await assert.rejects(store.consume("second", 1, 60_000), /capacity reached/);
 });
+
+test("in-memory store reclaims expired counters when capacity is reached", async () => {
+  let now = 100;
+  const store = createInMemoryRateLimitStore({ now: () => now, maxEntries: 1 });
+  assert.equal(await store.consume("first", 1, 50), true);
+  now = 150;
+  assert.equal(await store.consume("second", 1, 50), true);
+});
