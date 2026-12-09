@@ -79,6 +79,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.get("/api/auth/me", async (req, reply) => {
     const user = await getUser(req);
     if (!user) return reply.code(401).send({ error: "Не авторизован" });
+    reply.header("Cache-Control", "no-store, private");
     return { id: user.id, email: user.email, name: user.name };
   });
 
@@ -95,6 +96,12 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     const genericMessage = "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.";
+    // Hash the normalized email so raw addresses are never used as rate-limit keys.
+    // Keep the response indistinguishable to avoid exposing account existence.
+    if (!rateLimit(`forgot-email:${hashToken(email)}`, 3, 900000)) {
+      return { ok: true, message: genericMessage };
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (user) {
@@ -191,6 +198,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.get("/api/account/orders", async (req, reply) => {
     const user = await getUser(req);
     if (!user) return reply.code(401).send({ error: "Не авторизован" });
+    reply.header("Cache-Control", "no-store, private");
     const orders = await prisma.order.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -271,6 +279,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.get("/api/account/profile", async (req, reply) => {
     const user = await getUser(req);
     if (!user) return reply.code(401).send({ error: "Не авторизован" });
+    reply.header("Cache-Control", "no-store, private");
     return { id: user.id, email: user.email, name: user.name, createdAt: user.createdAt };
   });
 
