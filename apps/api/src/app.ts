@@ -10,6 +10,9 @@ import { normalizeFoxReloadCreatedOrder, normalizeFoxReloadOrderResponse, normal
 import { processFoxReloadEsimCompletion } from "./lib/foxreload-esim-completion";
 import { createPrismaEsimCompletionStore } from "./lib/foxreload-esim-completion-store";
 import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./services/pally";
+import { isEnotWebhookConfigured, verifyEnotWebhook } from "./services/enot";
+import { confirmEnotWebhook, type EnotWebhookDependencies } from "./lib/enot-webhook";
+import { serializeEnotSignaturePayload } from "./services/enot";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
 import { applyRetailPricing } from "./lib/retail-pricing";
 import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
@@ -39,6 +42,18 @@ type PallyWebhookRecord = {
   reason: string;
   processedAt: Date;
   payload: Record<string, string>;
+};
+
+type EnotWebhookRecord = {
+  id: string;
+  invoiceId: string | null;
+  orderId: string | null;
+  callbackStatus: string | null;
+  signatureValid: boolean;
+  processingStatus: string;
+  reason: string;
+  processedAt: Date;
+  payload: Record<string, unknown>;
 };
 
 type FoxReloadWebhookRecord = {
@@ -237,6 +252,121 @@ export function createApp(
         typeof error.statusCode === "number" ? error.statusCode : 503;
       if (code >= 500) req.log.error({ err: error }, "Checkout bill creation failed");
       return reply.code(code).send({ error: code === 404 ? "Товар недоступен" : code === 409 ? "Не удалось безопасно повторить оформление" : code === 400 ? "Некорректные данные заказа" : "Оплата временно недоступна" });
+    }
+  });
+
+  app.post("/api/webhooks/enot", async (req, reply) => {
+    const deps = options.enotWebhook;
+    if (!deps && !isEnotWebhookConfigured()) {
+      return reply.code(503).send({ error: "ENOT webhook receiver is not configured" });
+    }
+    const fields = req.body as Record<string, unknown>;
+    if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+      return reply.code(400).send({ error: "Invalid ENOT webhook" });
+    }
+    const signatureHeader = req.headers["x-api-sha256-signature"];
+    const signature = typeof signatureHeader === "string" ? signatureHeader : "";
+    const dependencies: EnotWebhookDependencies = deps || {
+      verifySignature: (payload, supplied) => verifyEnotWebhook(payload, supplied),
+      getPaymentByOrderId: async (orderId) => {
+        const payment = await prisma.payment.findUnique({ where: { orderId } });
+        if (!payment) return null;
+        return {
+          id: payment.id,
+          orderId: payment.orderId,
+          provider: payment.provider,
+          amount: payment.amount.toString(),
+          currency: payment.currency,
+          invoiceId: payment.enotInvoiceId,
+          status: payment.status,
+        };
+      },
+      markPaid: async (paymentId, input) => {
+        await prisma.$transaction(async tx => {
+          const payment = await tx.payment.findUnique({ where: { id: paymentId } });
+          if (!payment || payment.provider !== "ENOT") throw new Error("ENOT payment not found");
+          const commission = input.credited === null ? null : Math.max(0, Number(payment.amount.toString()) - Number(input.credited)).toFixed(2);
+          const updated = await tx.payment.updateMany({
+            where: { id: paymentId, provider: "ENOT", status: { not: "PAID" } },
+            data: {
+              status: "PAID",
+              enotCredited: input.credited,
+              enotCommissionAmount: commission,
+              enotPayTime: input.payTime,
+              paidAt: input.payTime,
+            },
+          });
+          if (updated.count === 0) {
+            const current = await tx.payment.findUnique({ where: { id: paymentId } });
+            if (current?.status === "PAID") return;
+            throw new Error("ENOT payment state changed during webhook processing");
+          }
+          await tx.order.update({ where: { id: payment.orderId }, data: { status: "paid" } });
+        });
+      },
+      markFailed: async (paymentId, status) => {
+        await prisma.$transaction(async tx => {
+          const payment = await tx.payment.findUnique({ where: { id: paymentId } });
+          if (!payment) return;
+          const updated = await tx.payment.updateMany({
+            where: { id: paymentId, provider: "ENOT", status: { not: "PAID" } },
+            data: { status },
+          });
+          if (updated.count > 0) await tx.order.update({ where: { id: payment.orderId }, data: { status: "cancelled" } });
+        });
+      },
+      markRefund: async (paymentId, refundAmount) => {
+        await prisma.$transaction(async tx => {
+          const payment = await tx.payment.findUnique({ where: { id: paymentId } });
+          if (!payment || payment.provider !== "ENOT") throw new Error("ENOT payment not found");
+          const fullRefund = refundAmount !== null && Number(refundAmount) >= Number(payment.amount.toString());
+          const nextStatus = fullRefund ? "REFUNDED" : "REFUND_REVIEW";
+          const updated = await tx.payment.updateMany({
+            where: { id: paymentId, provider: "ENOT", status: "PAID" },
+            data: { status: nextStatus },
+          });
+          if (updated.count > 0) {
+            await tx.order.update({ where: { id: payment.orderId }, data: { status: fullRefund ? "refunded" : "payment_review" } });
+          }
+        });
+      },
+    };
+    const safePayload: Record<string, unknown> = {};
+    for (const key of ["invoice_id", "order_id", "status", "amount", "currency", "pay_service", "credited", "pay_time", "type", "code", "refund_amount", "refund_reason", "refund_time", "reject_time"]) {
+      const value = fields[key];
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") safePayload[key] = value;
+    }
+    const eventId = crypto.createHash("sha256")
+      .update(serializeEnotSignaturePayload(fields))
+      .update(":")
+      .update(signature)
+      .digest("hex");
+    try {
+      const result = await confirmEnotWebhook(fields, signature, dependencies);
+      const signatureValid = result.reason !== "invalid_signature";
+      const record: EnotWebhookRecord = {
+        id: eventId,
+        invoiceId: typeof fields.invoice_id === "string" ? fields.invoice_id : null,
+        orderId: typeof fields.order_id === "string" ? fields.order_id : null,
+        callbackStatus: typeof fields.status === "string" ? fields.status : null,
+        signatureValid,
+        processingStatus: result.accepted ? (result.reason === "paid" ? "VERIFIED_PAID" : "ACKNOWLEDGED") : "REJECTED",
+        reason: result.reason,
+        processedAt: new Date(),
+        payload: safePayload,
+      };
+      if (options.persistEnotWebhookEvent) await options.persistEnotWebhookEvent(record);
+      else {
+        try { await prisma.enotWebhookEvent.create({ data: record as any }); }
+        catch (error) {
+          if (!(error && typeof error === "object" && "code" in error && error.code === "P2002")) throw error;
+        }
+      }
+      if (result.accepted) return reply.code(200).send({ received: true, result: result.reason });
+      return reply.code(result.reason === "invalid_signature" ? 401 : 409).send({ error: result.reason });
+    } catch (error) {
+      req.log.error({ err: error }, "ENOT webhook processing failed");
+      return reply.code(503).send({ error: "Could not process ENOT webhook" });
     }
   });
 
