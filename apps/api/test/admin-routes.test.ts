@@ -200,6 +200,7 @@ test("admin user detail does not expose credentials or session tokens", async ()
   const adminEmail = `detail-admin-${suffix}@example.com`;
   process.env.ADMIN_EMAILS = adminEmail;
   const adminToken = randomToken();
+  const customerToken = randomToken();
   const expiresAt = new Date(Date.now() + 60_000);
   let customerId: string | undefined;
   let adminId: string | undefined;
