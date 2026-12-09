@@ -84,7 +84,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       remoteAddress: "198.51.100.39",
       payload: { email, password },
     });
-    assert.equal(loginBeforeVerification.statusCode, 401);
+    assert.equal(loginBeforeVerification.statusCode, 403);
     assert.equal(loginBeforeVerification.headers["set-cookie"], undefined);
 
     const login = await app.inject({
