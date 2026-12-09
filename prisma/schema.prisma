@@ -75,6 +75,12 @@ model Payment {
   pallyBillId        String?  @unique
   pallyPaymentUrl    String?
   pallyTransactionId String?  @unique
+  enotInvoiceId      String?  @unique
+  enotPaymentUrl     String?
+  enotService        String?
+  enotCredited       Decimal? @db.Decimal(12, 2)
+  enotCommissionAmount Decimal? @db.Decimal(12, 2)
+  enotPayTime        DateTime?
   paidAt             DateTime?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
@@ -205,4 +211,30 @@ model ReconciliationReview {
 
   @@index([sourceKind, sourceId, createdAt])
   @@index([createdAt])
+}
+
+
+model EnotPaymentSettings {
+  id              String   @id @default("default")
+  enabledServices Json     @default("[]")
+  updatedByEmail  String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model EnotWebhookEvent {
+  id                 String   @id
+  invoiceId          String?
+  orderId            String?
+  callbackStatus     String?
+  signatureValid     Boolean  @default(false)
+  processingStatus   String   @default("RECEIVED")
+  reason             String?
+  receivedAt         DateTime @default(now())
+  processedAt        DateTime?
+  payload            Json
+
+  @@index([processingStatus, receivedAt])
+  @@index([invoiceId, receivedAt])
+  @@index([orderId, receivedAt])
 }
