@@ -6,7 +6,7 @@ import { adminCommerceRoutes } from "../src/routes/admin-commerce";
 import { adminUserRoutes } from "../src/routes/admin-users";
 import { adminReconciliationRoutes, adminReconciliationReviewRoutes } from "../src/routes/admin-reconciliation";
 import { adminPaymentProviderRoutes } from "../src/routes/admin-payment-providers";
-import { hashToken, prisma } from "../src/lib/auth";
+import { hashToken, prisma, randomToken } from "../src/lib/auth";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -53,41 +53,42 @@ test("admin API rejects unauthenticated requests before querying admin data", as
   }
 });
 
-test("admin API returns 403 for a signed-in customer and allows an allowlisted admin", async (t) => {
+test("admin API returns 403 for a signed-in customer and allows an allowlisted admin", async () => {
   const previousAdminEmails = process.env.ADMIN_EMAILS;
   process.env.ADMIN_EMAILS = "admin@example.com";
-  t.after(() => {
-    if (previousAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
-    else process.env.ADMIN_EMAILS = previousAdminEmails;
-  });
 
+  const suffix = randomToken().slice(0, 12);
+  const customerEmail = `customer-${suffix}@example.com`;
+  const adminEmail = `admin-${suffix}@example.com`;
+  const customerToken = randomToken();
+  const adminToken = randomToken();
   const expiresAt = new Date(Date.now() + 60_000);
-  const sessions = new Map([
-    [hashToken("customer-session"), {
-      id: "customer-session-id",
-      token: hashToken("customer-session"),
-      userId: "customer-user-id",
-      expiresAt,
-      user: { id: "customer-user-id", email: "customer@example.com", name: "Customer" },
-    }],
-    [hashToken("admin-session"), {
-      id: "admin-session-id",
-      token: hashToken("admin-session"),
-      userId: "admin-user-id",
-      expiresAt,
-      user: { id: "admin-user-id", email: "admin@example.com", name: "Admin" },
-    }],
-  ]);
-
-  t.mock.method(prisma.session, "findUnique", (async (args: any) => sessions.get(args.where.token) ?? null) as any);
+  let customerId: string | undefined;
+  let adminId: string | undefined;
 
   const app = createApp(services, { logger: false });
   app.register(adminRoutes);
   try {
+    const customer = await prisma.user.create({
+      data: { email: customerEmail, name: "Customer", passwordHash: "test-password-hash" },
+    });
+    customerId = customer.id;
+    const admin = await prisma.user.create({
+      data: { email: "admin@example.com", name: "Admin", passwordHash: "test-password-hash" },
+    });
+    adminId = admin.id;
+
+    await prisma.session.createMany({
+      data: [
+        { token: hashToken(customerToken), userId: customer.id, expiresAt },
+        { token: hashToken(adminToken), userId: admin.id, expiresAt },
+      ],
+    });
+
     const customerResponse = await app.inject({
       method: "GET",
       url: "/api/admin/me",
-      headers: { cookie: "esim_session=customer-session" },
+      headers: { cookie: `esim_session=${customerToken}` },
     });
     assert.equal(customerResponse.statusCode, 403);
     assert.deepEqual(customerResponse.json(), { error: "Недостаточно прав" });
@@ -95,17 +96,27 @@ test("admin API returns 403 for a signed-in customer and allows an allowlisted a
     const adminResponse = await app.inject({
       method: "GET",
       url: "/api/admin/me",
-      headers: { cookie: "esim_session=admin-session" },
+      headers: { cookie: `esim_session=${adminToken}` },
     });
     assert.equal(adminResponse.statusCode, 200);
     assert.deepEqual(adminResponse.json(), {
-      id: "admin-user-id",
-      email: "admin@example.com",
+      id: admin.id,
+      email: admin.email,
       name: "Admin",
       role: "ADMIN",
     });
     assert.equal(adminResponse.headers["cache-control"], "no-store, private");
   } finally {
     await app.close();
+    if (customerId || adminId) {
+      await prisma.session.deleteMany({
+        where: { userId: { in: [customerId, adminId].filter((id): id is string => Boolean(id)) } },
+      });
+      await prisma.user.deleteMany({
+        where: { id: { in: [customerId, adminId].filter((id): id is string => Boolean(id)) } },
+      });
+    }
+    if (previousAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
+    else process.env.ADMIN_EMAILS = previousAdminEmails;
   }
 });
