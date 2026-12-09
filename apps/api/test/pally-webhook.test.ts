@@ -97,15 +97,18 @@ test("acknowledges a signed non-success callback without checking or changing pa
 test("does not reopen terminal Pally payment states after a delayed success callback", async () => {
   for (const status of ["REFUNDED", "REFUND_REVIEW", "FAILED", "EXPIRED", "CANCELLED"]) {
     const { deps, calls } = dependencies({
-      getPaymentByOrderId: async () => ({
-        id: "payment-1",
-        orderId: "order-1",
-        amount: "123.45",
-        currency: "RUB",
-        pallyBillId: "bill-1",
-        status,
-        pallyTransactionId: null,
-      }),
+      getPaymentByOrderId: async () => {
+        calls.lookup += 1;
+        return {
+          id: "payment-1",
+          orderId: "order-1",
+          amount: "123.45",
+          currency: "RUB",
+          pallyBillId: "bill-1",
+          status,
+          pallyTransactionId: null,
+        };
+      },
     });
     const result = await confirmPallyPostback(signed({
       OutSum: "123.45", InvId: "order-1", Status: "SUCCESS", TrsId: "late-transaction", CurrencyIn: "RUB",
