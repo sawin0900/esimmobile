@@ -2,6 +2,8 @@ export type FulfillmentOrder = {
   id: string;
   status: string;
   paymentStatus: string;
+  orderTotal: string | null;
+  paymentAmount: string | null;
   productId: string | null;
   quantity: number;
   foxReloadOrderId: string | null;
@@ -43,6 +45,19 @@ export async function fulfillPaidOrder(
   const order = await deps.getLocalOrder(orderId);
   if (!order) throw new Error("Local order not found");
   if (order.paymentStatus !== "PAID" || order.status !== "paid") return { state: "NOT_PAID" };
+  // A PAID flag alone is insufficient: the recorded provider payment must cover
+  // the complete server-calculated order total before any supplier order is created.
+  const toCents = (value: string | null) => {
+    if (value === null || !/^\\d+(?:\\.\\d{1,2})?$/.test(value.trim())) return null;
+    const [whole, fraction = ""] = value.trim().split(".");
+    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  };
+  const expectedTotal = toCents(order.orderTotal);
+  const confirmedAmount = toCents(order.paymentAmount);
+  if (expectedTotal === null || confirmedAmount === null || expectedTotal <= 0n || confirmedAmount !== expectedTotal) {
+    await deps.markState(orderId, "PAYMENT_REVIEW", "Confirmed payment does not exactly match the full order total");
+    return { state: "PAYMENT_REVIEW" };
+  }
   if (!order.productId || !Number.isInteger(order.quantity) || order.quantity < 1) {
     await deps.markState(orderId, "NOT_READY", "Missing product snapshot");
     return { state: "NOT_READY" };
