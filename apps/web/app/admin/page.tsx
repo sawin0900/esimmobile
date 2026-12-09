@@ -11,6 +11,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "orders", label: "Заказы" },
   { id: "payments", label: "Платежи" },
   { id: "users", label: "Пользователи" },
+  { id: "esims", label: "Профили eSIM" },
   { id: "catalog", label: "Каталог FoxReload" },
   { id: "webhooks", label: "Вебхуки" },
   { id: "integrations", label: "Интеграции" },
@@ -105,6 +106,7 @@ export default function AdminPage() {
       orders: "/api/admin/orders?limit=50",
       payments: "/api/admin/payments?limit=50",
       users: "/api/admin/users?limit=50" + (search ? "&q=" + encodeURIComponent(search) : ""),
+      esims: "/api/admin/esims?limit=50",
       catalog: "/api/admin/catalog",
       webhooks: "/api/admin/webhooks/foxreload?limit=50",
       integrations: "/api/admin/overview",
@@ -167,6 +169,8 @@ export default function AdminPage() {
         {!loading && !error && tab === "payments" && <section className="adminPanel"><h2>Платежи Pally</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Заказ</th><th>Сумма</th><th>Статус</th><th>Bill ID</th><th>Transaction ID</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.order?.user?.email}</td><td>{row.orderId}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td><td>{row.pallyBillId || "—"}</td><td>{row.pallyTransactionId || "—"}</td></tr>)}</tbody></table></div></section>}
 
         {!loading && !error && tab === "users" && <section className="adminPanel"><div className="adminPanelHeading"><h2>Пользователи</h2><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Поиск по email или имени" /></div><div className="adminTableWrap"><table><thead><tr><th>Email</th><th>Имя</th><th>Регистрация</th><th>Согласие</th><th>Заказов</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.email}</td><td>{row.name || "—"}</td><td>{date(row.createdAt)}</td><td>{date(row.agreedAt)}</td><td>{row._count?.orders ?? 0}</td></tr>)}</tbody></table></div></section>}
+
+        {!loading && !error && tab === "esims" && <section className="adminPanel"><h2>Выданные профили eSIM</h2><p className="adminPanelIntro">Показываем только метаданные профиля. Ключи активации и зашифрованные данные не раскрываются в админ-таблице.</p><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Профиль ID</th><th>Покупатель</th><th>Заказ</th><th>Товар</th><th>FoxReload Item</th><th>Статус</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.id}</td><td>{row.order?.user?.email || "—"}</td><td>{row.orderId || "—"}</td><td>{row.order?.productName || "—"}</td><td>{row.remoteItemId || "—"}</td><td>{statusLabel(row.status)}</td></tr>)}</tbody></table></div></section>}
 
         {!loading && !error && tab === "catalog" && <section className="adminPanel"><div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Проверка текущего каталога поставщика. Только чтение.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> товаров <span>получено: {data?.fetched ?? 0}</span><span>дубликатов: {data?.duplicatesRemoved ?? 0}</span></div></div><div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>ID FoxReload</th><th>Цена продажи</th><th>Параметры</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.id}</td><td>{money(row.price)}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td></tr>)}</tbody></table></div><p className="adminFootnote">Исключено при проверке: {data?.excluded ?? 0}. Никакие заказы и списания не выполнялись.</p></section>}
 
