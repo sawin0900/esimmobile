@@ -63,3 +63,12 @@ New orders capture the FoxReload RUB catalogue price and the configured retail m
 ## Test strategy
 
 CI uses synthetic users/events and mocked HTTP responses. Never use live Pally bill creation, FoxReload order creation, FoxReload `/pay`, or production callbacks as a test. Live integration verification requires separate explicit approval and a documented test account/mode from each provider.
+
+
+## Customer support inbox
+
+The public contacts page accepts support requests with a reply email, subject, optional order reference and message. Requests are rate-limited per client IP and stored as support tickets. The admin inbox supports NEW, IN_PROGRESS and RESOLVED states plus internal-only notes. The admin can open a mail client to reply; email delivery is not automatic. Do not ask customers to submit passwords, payment-card details or eSIM activation secrets.
+
+## Promo code drafts
+
+Admins can create unique uppercase promo-code drafts with percentage or fixed-RUB discounts, optional usage limits and validity dates. Drafts can be paused or returned to draft. They are deliberately not accepted by checkout and do not alter order totals; redemption, usage counting and activation require a separate reviewed checkout implementation.
