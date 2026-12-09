@@ -10,7 +10,10 @@ export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
     "IN", "KW", "OM", "QA", "SA", "TN",
   ];
   const file = upper && available.includes(upper) ? upper : "GLOBE";
-  const emoji = upper && /^[A-Z]{2}$/.test(upper)
+  const regionName = upper && /^[A-Z]{2}$/.test(upper)
+    ? new Intl.DisplayNames(["ru"], { type: "region" }).of(upper)
+    : undefined;
+  const emoji = upper && regionName && regionName !== upper
     ? String.fromCodePoint(...[...upper].map((letter) => letter.charCodeAt(0) + 127397))
     : "🌐";
 
