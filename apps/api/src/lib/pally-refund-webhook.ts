@@ -12,6 +12,7 @@ export type PallyRefundPaymentRecord = {
 export type PallyRefundWebhookDependencies = {
   apiToken: string;
   getPaymentByOrderId(orderId: string): Promise<PallyRefundPaymentRecord | null>;
+  getPaymentByBillId(billId: string): Promise<PallyRefundPaymentRecord | null>;
   getRefundStatus(refundId: string): Promise<unknown>;
   markRefund(paymentId: string, refundAmount: string, refundId: string): Promise<"REFUNDED" | "REFUND_REVIEW" | "ALREADY_PROCESSED">;
 };
@@ -48,7 +49,7 @@ export async function confirmPallyRefundPostback(
   const callbackStatus = field(fields.Status).toUpperCase();
   const amount = normalizedAmount(fields.Amount);
   const currency = field(fields.Currency).toUpperCase();
-  if (!refundId || !orderId || !billId || !paymentId || !callbackStatus || !amount || !currency) {
+  if (!refundId || !billId || !paymentId || !callbackStatus || !amount || !currency) {
     return { accepted: false, reason: "invalid_fields" };
   }
   if (callbackStatus !== "SUCCESS") {
@@ -56,8 +57,8 @@ export async function confirmPallyRefundPostback(
     return { accepted: false, reason: "refund_not_final" };
   }
 
-  const payment = await deps.getPaymentByOrderId(orderId);
-  if (!payment || !payment.pallyBillId) return { accepted: false, reason: "payment_not_found" };
+  const payment = orderId ? await deps.getPaymentByOrderId(orderId) : await deps.getPaymentByBillId(billId);
+  if (!payment || !payment.pallyBillId || (orderId && payment.orderId !== orderId)) return { accepted: false, reason: "payment_not_found" };
   const originalAmount = normalizedAmount(payment.amount);
   if (payment.pallyBillId !== billId || payment.currency.toUpperCase() !== currency ||
       !originalAmount || cents(amount) <= 0n) {
