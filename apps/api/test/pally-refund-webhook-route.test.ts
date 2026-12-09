@@ -31,6 +31,30 @@ test("Pally refund route stores a sanitized verified refund event", async () => 
   } finally { await app.close(); }
 });
 
+test("routes a new refund against an already-refunded payment to manual review", async () => {
+  const token = "refund-route-review-token";
+  const stored: any[] = [];
+  const app = createApp(services, {
+    logger: false,
+    pallyRefundWebhook: {
+      apiToken: token,
+      getPaymentByOrderId: async orderId => ({ id: "payment-1", orderId, amount: "50.00", currency: "RUB", pallyBillId: "bill-1", status: "REFUNDED" }),
+      getPaymentByBillId: async () => ({ id: "payment-1", orderId: "order-1", amount: "50.00", currency: "RUB", pallyBillId: "bill-1", status: "REFUNDED" }),
+      getRefundStatus: async () => ({ id: "refund-2", status: "SUCCESS", amount: "10.00", currency: "RUB", entity_type: "payment", entity_id: "provider-payment-1", success: true }),
+      markRefund: async () => "REFUND_REVIEW",
+    },
+    persistPallyWebhookEvent: async event => { stored.push(event); },
+  });
+  const fields: Record<string, string> = { Id: "refund-2", Amount: "10.00", Currency: "RUB", Status: "SUCCESS", InvId: "order-1", BillId: "bill-1", PaymentId: "provider-payment-1" };
+  fields.SignatureValue = crypto.createHash("md5").update(`${fields.Amount}:${fields.Currency}:${fields.BillId}:${fields.PaymentId}:${fields.Id}:${token}`).digest("hex").toUpperCase();
+  try {
+    const response = await app.inject({ method: "POST", url: "/api/webhooks/pally/refund", headers: { "content-type": "application/x-www-form-urlencoded" }, payload: new URLSearchParams(fields).toString() });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().result, "refund_review");
+    assert.equal(stored[0].verificationStatus, "REFUND_REVIEW");
+  } finally { await app.close(); }
+});
+
 test("rejects forged Pally refund callbacks and records rejection", async () => {
   const stored: any[] = [];
   const app = createApp(services, {

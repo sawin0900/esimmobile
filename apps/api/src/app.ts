@@ -611,11 +611,19 @@ export function createApp(
           currency: payment.currency, pallyBillId: payment.pallyBillId, status: payment.status };
       },
       getRefundStatus: getPallyRefundStatus,
-      markRefund: async (paymentId, refundAmount) => prisma.$transaction(async tx => {
+      markRefund: async (paymentId, refundAmount, refundId) => prisma.$transaction(async tx => {
         const payment = await tx.payment.findUnique({ where: { id: paymentId }, include: { order: { select: { fulfillmentStatus: true } } } });
         if (!payment) throw new Error("Pally payment not found");
         const currentStatus = payment.status;
-        if (currentStatus === "REFUNDED") return "ALREADY_PROCESSED" as const;
+        if (currentStatus === "REFUNDED") {
+          // A repeated delivery of the same refund is idempotent. A different refund ID
+          // after a completed refund is a second financial operation and needs review.
+          const priorRefund = await tx.pallyWebhookEvent.findFirst({
+            where: { transactionId: refundId, verificationStatus: { in: ["VERIFIED_REFUND", "REFUND_REVIEW"] } },
+            select: { id: true },
+          });
+          return priorRefund ? "ALREADY_PROCESSED" as const : "REFUND_REVIEW" as const;
+        }
         if (currentStatus === "REFUND_REVIEW") return "REFUND_REVIEW" as const;
         if (currentStatus !== "PAID") throw new Error("Pally payment is not refundable in its current state");
         const toCents = (value: string) => { const [whole, fraction = ""] = value.split("."); return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0")); };
