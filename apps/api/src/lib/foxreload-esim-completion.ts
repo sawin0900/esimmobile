@@ -1,3 +1,4 @@
+import { isFullPayment } from "./full-payment";
 import { decryptEsimSecret, encryptEsimSecret, extractEsimDeliveries, type FoxReloadEsimOrder } from "./esim-secrets";
 
 type LocalOrder = {
@@ -7,6 +8,8 @@ type LocalOrder = {
   quantity: number;
   status: string;
   paymentStatus: string;
+  orderTotal: string | null;
+  paymentAmount: string | null;
   foxReloadOrderId: string | null;
   fulfillmentStatus: string;
 };
@@ -59,6 +62,7 @@ export async function processFoxReloadEsimCompletion(
   if (!order || order.id !== event.idempotencyKey ||
       order.foxReloadOrderId !== event.remoteOrderId ||
       order.paymentStatus !== "PAID" || order.status !== "paid" ||
+      !isFullPayment(order.orderTotal, order.paymentAmount) ||
       !["SUPPLIER_PAID", "DELIVERED"].includes(order.fulfillmentStatus)) {
     await deps.markEventFailed(eventId, "Local paid order correlation check failed");
     return { state: "REVIEW" };
