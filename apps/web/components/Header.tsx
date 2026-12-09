@@ -17,6 +17,7 @@ export default function Header() {
           <Link href="/#trust" onClick={() => setOpen(false)}>Поддержка</Link>
           <Link href="/terms" onClick={() => setOpen(false)}>Документы</Link>
           <Link href="/contacts" onClick={() => setOpen(false)}>Контакты</Link>
+          <Link href="/account" className="mobileAccountLink" onClick={() => setOpen(false)}>Личный кабинет</Link>
         </nav>
         <div className="headerActions">
           <Link href="/login" className="loginLink">Войти</Link>
