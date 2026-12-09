@@ -43,16 +43,11 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as any;
     const email = String(b.email || "").trim().toLowerCase();
     const name = String(b.name || "").trim();
-    const password = String(b.password || "");
-    const password2 = String(b.password2 || "");
     const agree = !!b.agree;
-    if (email.length > 254 || name.length > 80 || password.length > 128 || password2.length > 128) {
+    if (email.length > 254 || name.length > 80) {
       return reply.code(400).send({ error: "Некорректная длина данных" });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply.code(400).send({ error: "Некорректный email" });
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))
-      return reply.code(400).send({ error: "Пароль: минимум 8 символов, буквы и цифры" });
-    if (password !== password2) return reply.code(400).send({ error: "Пароли не совпадают" });
     if (!agree) return reply.code(400).send({ error: "Необходимо согласие с документами" });
     const genericMessage = "Если адрес можно зарегистрировать, инструкция по подтверждению будет отправлена на эту почту.";
     const passwordHash = await hashPassword(password);
@@ -71,7 +66,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     let pending: { id: string };
     try {
       pending = await prisma.pendingRegistration.create({
-        data: { email, name: name || null, passwordHash, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt },
+        data: { email, name: name || null, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt },
       });
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
@@ -108,9 +103,19 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     }
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
     const token = String(body.token || "");
+    const password = String(body.password || "");
+    const password2 = String(body.password2 || "");
     if (!/^[a-f0-9]{64}$/i.test(token)) {
       return reply.code(400).send({ error: "Ссылка недействительна или срок её действия истёк" });
     }
+    if (password.length > 128 || password2.length > 128) {
+      return reply.code(400).send({ error: "Некорректная длина пароля" });
+    }
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      return reply.code(400).send({ error: "Пароль: минимум 8 символов, буквы и цифры" });
+    }
+    if (password !== password2) return reply.code(400).send({ error: "Пароли не совпадают" });
+    const passwordHash = await hashPassword(password);
     const now = new Date();
     const tokenHash = hashToken(token);
     const pending = await prisma.pendingRegistration.findUnique({ where: { tokenHash } });
@@ -130,7 +135,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
           data: {
             email: pending.email,
             name: pending.name,
-            passwordHash: pending.passwordHash,
+            passwordHash,
             agreedAt: pending.agreedAt,
             emailVerifiedAt: now,
           },
