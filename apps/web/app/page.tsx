@@ -2,6 +2,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import HeroCarousel from "@/components/HeroCarousel";
 import DestinationCarousel, { Destination } from "@/components/DestinationCarousel";
+import DeviceCompatibilityLauncher from "@/components/DeviceCompatibilityLauncher";
 import Link from "next/link";
 
 const destinations = [
@@ -127,6 +128,8 @@ export default async function Home() {
             ))}
           </div>
         </section>
+
+        <DeviceCompatibilityLauncher />
 
         <section className="faqSection" aria-labelledby="faq-title">
           <div className="faqHeading">
