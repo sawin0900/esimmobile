@@ -96,6 +96,19 @@ export default function CatalogClient({
       { code: "EU", name: "Европа" },
       { code: "US", name: "США" },
       { code: "GE", name: "Грузия" },
+      { code: "JP", name: "Япония" },
+      { code: "MV", name: "Мальдивы" },
+      { code: "CN", name: "Китай" },
+      { code: "VN", name: "Вьетнам" },
+      { code: "IN", name: "Индия" },
+      { code: "EG", name: "Египет" },
+      { code: "GB", name: "Великобритания" },
+      { code: "FR", name: "Франция" },
+      { code: "DE", name: "Германия" },
+      { code: "IT", name: "Италия" },
+      { code: "ES", name: "Испания" },
+      { code: "CH", name: "Швейцария" },
+      { code: "CA", name: "Канада" },
     ];
     return preferred.filter((destination) => uniqueProducts.some((product) => {
       const code = String(product.attributes?.country_code || "").toUpperCase();
