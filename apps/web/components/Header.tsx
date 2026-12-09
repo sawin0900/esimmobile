@@ -1,9 +1,40 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+type HeaderUser = { id: string; email: string; name: string | null };
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<HeaderUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
+      .then(async response => response.ok ? response.json() : null)
+      .then(data => {
+        if (active) setUser(data && typeof data.email === "string" ? data : null);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setAuthChecked(true);
+      });
+    return () => { active = false; };
+  }, []);
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    setUser(null);
+    setOpen(false);
+    router.push("/");
+    router.refresh();
+  }
+
   return (
     <header className="siteHeader">
       <div className="headerInner">
@@ -20,8 +51,17 @@ export default function Header() {
           <Link href="/account" className="mobileAccountLink" onClick={() => setOpen(false)}>Личный кабинет</Link>
         </nav>
         <div className="headerActions">
-          <Link href="/login" className="loginLink">Войти</Link>
-          <Link href="/register" className="registerLink">Регистрация</Link>
+          {authChecked && (user ? (
+            <>
+              <Link href="/account" className="loginLink">Личный кабинет</Link>
+              <button type="button" className="registerLink" onClick={logout}>Выйти</button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="loginLink">Войти</Link>
+              <Link href="/register" className="registerLink">Регистрация</Link>
+            </>
+          ))}
           <button className="menuButton" type="button" aria-label={open ? "Закрыть меню" : "Открыть меню"} aria-controls="site-navigation" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span /><span />
           </button>
