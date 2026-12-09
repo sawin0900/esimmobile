@@ -40,10 +40,19 @@ jobs:
       - name: Verify dependency advisories
         run: pnpm audit --audit-level=moderate
 
+      - name: Verify PR automation token is configured
+        env:
+          PR_AUTOMATION_TOKEN: ${{ secrets.PR_AUTOMATION_TOKEN }}
+        run: |
+          if [ -z "$PR_AUTOMATION_TOKEN" ]; then
+            echo "PR_AUTOMATION_TOKEN repository secret is not configured."
+            exit 1
+          fi
+
       - name: Create or update lockfile pull request
         uses: peter-evans/create-pull-request@v7
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PR_AUTOMATION_TOKEN }}
           branch: automation/pnpm-lockfile-sync
           commit-message: "chore: sync patched dependency lockfile"
           title: "chore: sync pnpm lockfile"
