@@ -23,6 +23,8 @@ export async function adminPaymentProviderRoutes(app: FastifyInstance) {
     const saved = await prisma.paymentProviderSettings.findUnique({ where: { id: "default" } });
     const pallyConfigured = isPallyConfigured();
     const enotConfigured = isEnotConfigured();
+    const enotWebhookConfigured = isEnotWebhookConfigured();
+    const enotReady = enotConfigured && enotWebhookConfigured;
     const pallyCheckoutEnabled = process.env.PALLY_CHECKOUT_ENABLED === "true";
     const enotCheckoutEnabled = process.env.ENOT_CHECKOUT_ENABLED === "true";
     return {
@@ -44,12 +46,12 @@ export async function adminPaymentProviderRoutes(app: FastifyInstance) {
           id: "ENOT",
           name: "ENOT",
           configured: enotConfigured,
-          webhookConfigured: isEnotWebhookConfigured(),
+          webhookConfigured: enotWebhookConfigured,
           enabled: Boolean(saved?.enotEnabled),
           checkoutEnabled: enotCheckoutEnabled,
           effective: Boolean(saved?.enotEnabled) && enotConfigured && enotCheckoutEnabled,
-          canEnable: enotConfigured || Boolean(saved?.enotEnabled),
-          blockedReason: enotConfigured ? null : "Добавьте ENOT_SHOP_ID и ENOT_API_KEY в серверное окружение.",
+          canEnable: enotReady || Boolean(saved?.enotEnabled),
+          blockedReason: !enotConfigured ? "Добавьте ENOT_SHOP_ID и ENOT_API_KEY в серверное окружение." : !enotWebhookConfigured ? "Добавьте ENOT_WEBHOOK_SECRET в серверное окружение для проверки уведомлений." : null,
         },
       ],
       note: "Переключатели разрешают провайдер для будущего checkout, но не заменяют отдельный серверный флаг checkout.",
@@ -66,11 +68,11 @@ export async function adminPaymentProviderRoutes(app: FastifyInstance) {
     if ((provider !== "PALLY" && provider !== "ENOT") || typeof enabled !== "boolean") {
       return reply.code(400).send({ error: "Укажите провайдера PALLY или ENOT и логическое значение enabled." });
     }
-    const configured = provider === "PALLY" ? isPallyConfigured() : isEnotConfigured();
+    const configured = provider === "PALLY" ? isPallyConfigured() : isEnotConfigured() && isEnotWebhookConfigured();
     if (enabled && !configured) {
       return reply.code(409).send({ error: provider === "PALLY"
         ? "Pally не настроен. Сначала добавьте серверные PALLY_SHOP_ID и PALLY_API_TOKEN."
-        : "ENOT не настроен. Сначала добавьте серверные ENOT_SHOP_ID и ENOT_API_KEY." });
+        : "ENOT не готов. Проверьте ENOT_SHOP_ID, ENOT_API_KEY и ENOT_WEBHOOK_SECRET в серверном окружении." });
     }
     const previous = await prisma.paymentProviderSettings.findUnique({ where: { id: "default" } });
     const saved = await prisma.$transaction(async tx => {
