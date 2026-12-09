@@ -87,8 +87,9 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.code(429).send({ error: "Слишком много попыток" });
     }
 
-    const email = String((req.body as any)?.email || "").trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
+    const email = String(body.email || "").trim().toLowerCase();
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return reply.code(400).send({ error: "Некорректный email" });
     }
 
@@ -131,11 +132,11 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
     }
 
-    const b = (req.body || {}) as any;
+    const b = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
     const token = String(b.token || "");
     const password = String(b.password || "");
 
-    if (!token || password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    if (!/^[a-f0-9]{64}$/i.test(token) || password.length < 8 || password.length > 128 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
       return reply.code(400).send({
         error: "Пароль должен содержать минимум 8 символов, буквы и цифры",
       });
