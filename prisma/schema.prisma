@@ -157,3 +157,35 @@ model AdminAuditLog {
   @@index([createdAt])
   @@index([entityType, entityId, createdAt])
 }
+
+ 
+model SupportTicket {
+  id        String   @id @default(cuid())
+  email     String
+  subject   String
+  message   String
+  orderId   String?
+  status    String   @default("NEW")
+  adminNote String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+}
+
+model PromoCode {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  discountType   String
+  discountValue  Decimal  @db.Decimal(12, 2)
+  maxRedemptions Int?
+  startsAt       DateTime?
+  endsAt         DateTime?
+  status         String   @default("DRAFT")
+  createdByEmail String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, updatedAt])
+}
