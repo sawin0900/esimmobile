@@ -145,6 +145,9 @@ export default function AdminPage() {
               <Metric label="Всего заказов" value={data.totals?.orders ?? 0} />
               <Metric label="Платежи" value={data.totals?.payments ?? 0} />
               <Metric label="Выручка (оплачено)" value={money(data.totals?.paidAmount)} />
+              <Metric label="Себестоимость по снимкам" value={money(data.totals?.supplierCostEstimate)} />
+              <Metric label="Валовая прибыль до комиссий" value={money(data.totals?.grossProfitEstimate)} />
+              <Metric label="Заказы без себестоимости" value={data.totals?.paidOrdersWithoutCostSnapshot ?? 0} />
               <Metric label="Профили eSIM" value={data.totals?.esims ?? 0} />
               <Metric label="Вебхуки требуют внимания" value={(data.webhookEvents?.foxreload?.failed ?? 0) + (data.webhookEvents?.foxreload?.pending ?? 0) + (data.webhookEvents?.pally?.rejected ?? 0)} />
             </div>
@@ -159,7 +162,7 @@ export default function AdminPage() {
           </>
         )}
 
-        {!loading && !error && tab === "orders" && <section className="adminPanel"><h2>Заказы покупателей</h2><div className="adminTableWrap"><table><thead><tr><th>ID / дата</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Оплата</th><th>Выдача</th><th>FoxReload ID</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.id}<small>{date(row.createdAt)}</small></td><td>{row.user?.email}</td><td>{row.productName || row.productId} × {row.quantity}</td><td>{money(row.total)}</td><td>{statusLabel(row.payment?.status || "—")}</td><td>{statusLabel(row.fulfillmentStatus)}{row.fulfillmentError && <small className="adminErrorText">{row.fulfillmentError}</small>}</td><td>{row.foxReloadOrderId || "—"}</td></tr>)}</tbody></table></div></section>}
+        {!loading && !error && tab === "orders" && <section className="adminPanel"><h2>Заказы покупателей</h2><div className="adminTableWrap"><table><thead><tr><th>ID / дата</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Себестоимость</th><th>Маржа</th><th>Оплата</th><th>Выдача</th><th>FoxReload ID</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.id}<small>{date(row.createdAt)}</small></td><td>{row.user?.email}</td><td>{row.productName || row.productId} × {row.quantity}</td><td>{money(row.total)}</td><td>{row.supplierCost ? money(row.supplierCost) : "Нет снимка"}</td><td>{row.supplierCost && row.total ? money(Number(row.total) - Number(row.supplierCost)) : "—"}</td><td>{statusLabel(row.payment?.status || "—")}</td><td>{statusLabel(row.fulfillmentStatus)}{row.fulfillmentError && <small className="adminErrorText">{row.fulfillmentError}</small>}</td><td>{row.foxReloadOrderId || "—"}</td></tr>)}</tbody></table></div></section>}
 
         {!loading && !error && tab === "payments" && <section className="adminPanel"><h2>Платежи Pally</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Заказ</th><th>Сумма</th><th>Статус</th><th>Bill ID</th><th>Transaction ID</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.order?.user?.email}</td><td>{row.orderId}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td><td>{row.pallyBillId || "—"}</td><td>{row.pallyTransactionId || "—"}</td></tr>)}</tbody></table></div></section>}
 
