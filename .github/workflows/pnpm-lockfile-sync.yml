@@ -9,7 +9,7 @@ on:
 
 permissions:
   contents: write
-  actions: write
+  pull-requests: write
 
 concurrency:
   group: pnpm-lockfile-sync-main
@@ -22,8 +22,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          persist-credentials: true
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -39,26 +37,30 @@ jobs:
       - name: Regenerate lockfile from package overrides
         run: pnpm install --lockfile-only
 
-      - name: Verify no high or critical dependency advisories remain
+      - name: Verify dependency advisories
         run: pnpm audit --audit-level=moderate
 
-      - name: Commit lockfile changes
-        id: commit
+      - name: Verify PR automation token is configured
+        env:
+          PR_AUTOMATION_TOKEN: ${{ secrets.PR_AUTOMATION_TOKEN }}
         run: |
-          if ! git diff --quiet -- pnpm-lock.yaml; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add pnpm-lock.yaml
-            git commit -m "chore: sync patched dependency lockfile"
-            git push
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Lockfile is already current."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$PR_AUTOMATION_TOKEN" ]; then
+            echo "PR_AUTOMATION_TOKEN repository secret is not configured."
+            exit 1
           fi
 
-      - name: Trigger CI for refreshed lockfile
-        if: steps.commit.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --ref main
+      - name: Create or update lockfile pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.PR_AUTOMATION_TOKEN }}
+          branch: automation/pnpm-lockfile-sync
+          commit-message: "chore: sync patched dependency lockfile"
+          title: "chore: sync pnpm lockfile"
+          body: |
+            Automated lockfile refresh from the root workspace package overrides.
+
+            - Regenerates pnpm-lock.yaml with the pinned pnpm version.
+            - Runs pnpm audit at the moderate severity threshold before opening/updating this PR.
+            - CI and CodeQL must pass under the repository's main branch ruleset.
+
+            This workflow does not push directly to main.
