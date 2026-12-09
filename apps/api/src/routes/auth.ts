@@ -68,7 +68,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     let pending: { id: string };
     try {
       pending = await prisma.pendingRegistration.create({
-        data: { email, name: name || null, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt },
+        data: { email, name: name || null, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt, lastEmailSentAt: now },
       });
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
@@ -125,12 +125,12 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
         id: pending.id,
         usedAt: null,
         expiresAt: { gt: now },
-        createdAt: { lte: cooldownBefore },
+        OR: [{ lastEmailSentAt: null }, { lastEmailSentAt: { lte: cooldownBefore } }],
       },
       data: {
         tokenHash,
         expiresAt: new Date(now.getTime() + EMAIL_VERIFICATION_TTL),
-        createdAt: now,
+        lastEmailSentAt: now,
       },
     });
 
