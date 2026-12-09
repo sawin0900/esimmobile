@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
+import AdminSidebar from "@/components/AdminSidebar";
 
 type Item = {
   id: string; kind: string; severity: string; status: string; reference: string;
@@ -104,6 +105,7 @@ export default function ReconciliationPage() {
 
   return (
     <main className="adminPage">
+      <AdminSidebar />
       <section className="adminMain">
         <header className="adminTopbar">
           <div>
