@@ -83,7 +83,9 @@ test("records expiry and failure only for the documented payment event type and 
 });
 
 test("handles successful refunds as a separate event type", async () => {
-  const { deps, calls } = setup();
+  const { deps, calls } = setup({
+    getPaymentByOrderId: async () => ({ id: "payment-1", orderId: "order-1", provider: "ENOT", amount: "100.00", currency: "RUB", invoiceId: "invoice-1", status: "PAID" }),
+  });
   const result = await confirmEnotWebhook({ ...payload, status: "refund", type: 2, code: 20, refund_amount: "100.00" }, "valid", deps);
   assert.deepEqual(result, { accepted: true, reason: "refund_received" });
   assert.equal(calls.paid, 0);
