@@ -1,7 +1,7 @@
 import Fastify from "fastify";
 import crypto from "node:crypto";
 import cookie from "@fastify/cookie";
-import { prisma, rateLimit } from "./lib/auth";
+import { prisma, findSession, rateLimit } from "./lib/auth";
 import { sanitizeFoxReloadCompletedEvent, verifyFoxReloadWebhookSignature } from "./lib/foxreload-webhook";
 import * as foxreload from "./services/foxreload";
 import { fulfillPaidOrder } from "./lib/foxreload-fulfillment";
@@ -182,7 +182,7 @@ export function createApp(
     }
     const token = (req as any).cookies?.["esim_session"];
     if (!token) return reply.code(401).send({ error: "Не авторизован" });
-    const session = await prisma.session.findUnique({ where: { token }, include: { user: true } });
+    const session = await findSession(token);
     if (!session || session.expiresAt < new Date()) {
       return reply.code(401).send({ error: "Не авторизован" });
     }
