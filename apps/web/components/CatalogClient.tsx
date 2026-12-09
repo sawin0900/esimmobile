@@ -6,6 +6,7 @@ import CountryFlag from "@/components/CountryFlag";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
 import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
 import { getCountryCodes, productIncludesCountry } from "@/lib/catalog-country.mjs";
+import styles from "@/app/catalog/catalog-ui.module.css";
 
 export type Product = {
   id: string;
@@ -285,7 +286,7 @@ export default function CatalogClient({
             const price = formatPrice(p.price);
             const internet = trafficLabel(p.attributes);
             return (
-              <article key={p.id} className="productCard productCardModern">
+              <article key={p.id} className={`productCard productCardModern ${styles.cardEnhancement}`}>
                 <div className="productCardTop">
                   <div className="productCountry">
                     <CountryFlag code={p.attributes?.country_code} size={38} />
@@ -299,6 +300,7 @@ export default function CatalogClient({
                   </span>
                 </div>
                 <p className="productCardName" title={p.name}>{p.name}</p>
+                <p className={styles.coverageNote}>{getCountryCodes(p.attributes?.country_code).length > 1 || String(p.attributes?.country_code || "").toUpperCase() === "EU" ? "Региональное покрытие" : "Покрытие одной страны"}</p>
                 <div className="productOffer">
                   <span className="productOfferLabel">Интернет</span>
                   <strong>{internet || "По условиям тарифа"}</strong>
