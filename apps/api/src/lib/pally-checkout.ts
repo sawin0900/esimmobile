@@ -1,6 +1,6 @@
 import { isValidCatalogProduct } from "./catalog";
 import type { PallyPaymentMethod } from "../services/pally";
-import { calculateRetailPrice } from "./retail-pricing";
+import { calculateRetailPrice, getRetailPriceConfig } from "./retail-pricing";
 
 export type CheckoutProduct = {
   id: string;
@@ -21,6 +21,8 @@ export type CheckoutDependencies = {
     productId: string;
     productName: string;
     amount: string;
+    supplierCost: string;
+    markupPercent: string;
   }): Promise<{ orderId: string; paymentId: string; amount: string; existing: boolean; paymentUrl: string | null; paymentStatus: string }>;
   createBill(input: {
     orderId: string;
@@ -68,6 +70,8 @@ export async function createCheckout(
     throw Object.assign(new Error("Product is unavailable"), { statusCode: 404 });
   }
   const product = rawProduct as CheckoutProduct;
+  const pricingConfig = getRetailPriceConfig();
+  const supplierCost = money(product.price);
   let amount: string | null = null;
   try { amount = money(calculateRetailPrice(product.price)); }
   catch { amount = null; }
@@ -81,6 +85,8 @@ export async function createCheckout(
     productId: product.id,
     productName: product.name,
     amount,
+    supplierCost: supplierCost || "",
+    markupPercent: pricingConfig.markupPercent.toFixed(2),
   });
   if (local.paymentUrl) {
     const storedAmount = money(local.amount);
