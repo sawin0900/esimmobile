@@ -46,21 +46,53 @@ export function applyRetailPricing<T extends { price: string | number }>(
 
 export type RecommendedMarkup = {
   markupPercent: number;
-  tier: "small" | "medium" | "large" | "standard";
+  tier: "daily" | "small" | "medium" | "large" | "standard";
   label: string;
 };
 
-/** Admin-only pricing recommendation; it does not change public catalogue prices. */
-export function getRecommendedMarkup(internetGb: unknown): RecommendedMarkup {
-  const gb = typeof internetGb === "number" || (typeof internetGb === "string" && internetGb.trim() !== "")
-    ? Number(internetGb)
+function positiveNumber(value: unknown): number | null {
+  const number = typeof value === "number" || (typeof value === "string" && value.trim() !== "")
+    ? Number(value)
     : NaN;
-  if (!Number.isFinite(gb) || gb <= 0) {
-    return { markupPercent: 85, tier: "standard", label: "Стандартный тариф (объём не указан)" };
+  return Number.isFinite(number) && number > 0 ? number : null;
+}
+
+/**
+ * Admin-only recommendation. Daily-quota plans are priced by their validity,
+ * not by the daily allowance as if it were the total bundle size.
+ */
+export function getRecommendedMarkup(
+  internetGb: unknown,
+  options: { name?: unknown; attributes?: Record<string, unknown> } = {},
+): RecommendedMarkup {
+  const attributes = options.attributes ?? {};
+  const name = typeof options.name === "string" ? options.name : "";
+  const dailyGb = positiveNumber(attributes.daily_quota_gb ?? attributes.internet_gb_per_day);
+  const isDailyQuota = dailyGb !== null
+    || /(?:\\/|\\b)день\\b|\\bв день\\b|\\bper day\\b|\\bdaily\\b/i.test(name)
+    || attributes.quota_period === "day"
+    || attributes.data_limit_period === "day";
+  const gb = positiveNumber(internetGb);
+  if (isDailyQuota) {
+    const days = positiveNumber(attributes.package_period_days)
+      ?? positiveNumber(attributes.validity_days)
+      ?? positiveNumber(attributes.duration_days);
+    if (days === null) {
+      return { markupPercent: 10, tier: "daily", label: "Дневной лимит · срок не указан, наценка 10%" };
+    }
+    if (days <= 3) return { markupPercent: 35, tier: "daily", label: "Дневной лимит · до 3 дней · 35%" };
+    if (days <= 7) return { markupPercent: 25, tier: "daily", label: "Дневной лимит · до 7 дней · 25%" };
+    if (days <= 15) return { markupPercent: 18, tier: "daily", label: "Дневной лимит · до 15 дней · 18%" };
+    if (days <= 30) return { markupPercent: 10, tier: "daily", label: "Дневной лимит · до 30 дней · 10%" };
+    if (days <= 90) return { markupPercent: 8, tier: "daily", label: "Дневной лимит · до 90 дней · 8%" };
+    return { markupPercent: 5, tier: "daily", label: "Дневной лимит · более 90 дней · 5%" };
   }
-  if (gb <= 3) return { markupPercent: 125, tier: "small", label: "Маленький пакет · до 3 ГБ" };
-  if (gb <= 10) return { markupPercent: 85, tier: "medium", label: "Средний пакет · 3–10 ГБ" };
-  return { markupPercent: 52.5, tier: "large", label: "Большой пакет · более 10 ГБ" };
+  if (gb === null) {
+    return { markupPercent: 85, tier: "standard", label: "Стандартный тариф · объём не указан" };
+  }
+  if (gb <= 3) return { markupPercent: 125, tier: "small", label: "Обычный пакет · до 3 ГБ" };
+  if (gb <= 10) return { markupPercent: 85, tier: "medium", label: "Обычный пакет · 3–10 ГБ" };
+  return { markupPercent: 52.5, tier: "large", label: "Обычный пакет · более 10 ГБ" };
 }
 
 /** Calculates an admin preview price only; the result is not published automatically. */
