@@ -192,6 +192,7 @@ export default function AdminPage() {
           <StateLine label="Шифрование eSIM" configured={!!data.integrations?.esimEncryption?.configured} detail="32-байтовый ключ AES-256-GCM задан" />
           <StateLine label="Fulfillment worker" configured={!!data.integrations?.fulfillmentWorker?.tokenConfigured} detail="Токен внутреннего worker задан; запуск не выполняется" />
         </div></section>}
+        {!loading && !error && ["orders", "payments", "users", "esims", "webhooks"].includes(tab) && data && <Pager page={page} total={data.total ?? 0} limit={50} onChange={setPage} />}
         <footer className="adminFooter">eSIM Mobile Admin · безопасный режим просмотра · без реальных платежей и закупок</footer>
       </section>
     </main>
