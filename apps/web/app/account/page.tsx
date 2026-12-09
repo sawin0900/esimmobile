@@ -78,7 +78,7 @@ export default function AccountPage() {
   }, [r]);
 
   useEffect(() => {
-    if (tab !== "orders" || ordersLoaded || ordersLoading) return;
+    if (tab !== "orders" || ordersLoaded) return;
     let active = true;
     setOrdersLoading(true);
     setOrdersError("");
@@ -105,10 +105,10 @@ export default function AccountPage() {
         }
       });
     return () => { active = false; };
-  }, [tab, ordersLoaded, ordersLoading, r]);
+  }, [tab, ordersLoaded, r]);
 
   useEffect(() => {
-    if (tab !== "esim" || esimsLoaded || esimsLoading) return;
+    if (tab !== "esim" || esimsLoaded) return;
     let active = true;
     setEsimsLoading(true);
     setEsimsError("");
@@ -135,7 +135,7 @@ export default function AccountPage() {
         }
       });
     return () => { active = false; };
-  }, [tab, esimsLoaded, esimsLoading, r]);
+  }, [tab, esimsLoaded, r]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
