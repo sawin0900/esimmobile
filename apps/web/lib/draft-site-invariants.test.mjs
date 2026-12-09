@@ -48,3 +48,20 @@ test("all web pages identify the draft and remain out of search indexes", async 
   assert.match(layout, /robots: \{ index: false, follow: false \}/);
   assert.match(robots, /disallow: "\/"/);
 });
+
+test("account tabs stop loading empty results and expose retry after failures", async () => {
+  const account = await source("../app/account/page.tsx");
+  assert.match(account, /ordersLoaded/);
+  assert.match(account, /esimsLoaded/);
+  assert.match(account, /ordersLoaded \|\| ordersLoading/);
+  assert.match(account, /esimsLoaded \|\| esimsLoading/);
+  assert.match(account, /Повторить загрузку/);
+});
+
+test("header reflects the authenticated session instead of always showing login links", async () => {
+  const header = await source("../components/Header.tsx");
+  assert.match(header, /fetch\("\/api\/auth\/me"/);
+  assert.match(header, /authChecked && \(user \?/);
+  assert.match(header, /Личный кабинет/);
+  assert.match(header, /onClick=\{logout\}/);
+});
