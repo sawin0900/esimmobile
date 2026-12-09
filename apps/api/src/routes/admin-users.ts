@@ -30,6 +30,8 @@ export async function adminUserRoutes(app: FastifyInstance) {
   if(body.blocked&&reason.length<3)return reply.code(400).send({error:"Укажите причину блокировки (не менее 3 символов)"});
   const target=await prisma.user.findUnique({where:{id},select:{id:true,email:true,blockedAt:true}});
   if(!target)return reply.code(404).send({error:"Пользователь не найден"});
+  if(body.blocked&&isAdminEmail(target.email))return reply.code(403).send({error:"Нельзя блокировать аккаунт администратора"});
+  if(Boolean(target.blockedAt)===body.blocked&&(!body.blocked||target.blockedAt))return {id:target.id,email:target.email,blockedAt:target.blockedAt,blockedReason:body.blocked?reason:null,changed:false};
   const blockedAt=body.blocked?(target.blockedAt??new Date()):null, blockedReason=body.blocked?reason:null;
   const updated=await prisma.$transaction(async tx=>{
    const result=await tx.user.update({where:{id},data:{blockedAt,blockedReason},select:{id:true,email:true,blockedAt:true,blockedReason:true}});
