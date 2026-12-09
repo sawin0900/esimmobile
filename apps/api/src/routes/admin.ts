@@ -3,6 +3,7 @@ import { prisma, findSession } from "../lib/auth";
 import { isAdminEmail } from "../lib/admin-auth";
 import * as foxreload from "../services/foxreload";
 import { isPallyConfigured, getPallyPaymentStatus } from "../services/pally";
+import { isEnotConfigured, isEnotWebhookConfigured } from "../services/enot";
 import { applyRetailPricing, getRecommendedMarkup, calculateRecommendedRetailPrice, calculatePaymentAwarePrice } from "../lib/retail-pricing";
 import { extractCatalogItems, filterCatalogProducts } from "../lib/catalog";
 
@@ -146,7 +147,7 @@ export async function adminRoutes(app: FastifyInstance) {
         where, skip, take: limit, orderBy: { createdAt: "desc" },
         select: {
           id: true, orderId: true, provider: true, status: true, amount: true, currency: true,
-          pallyBillId: true, pallyPaymentUrl: true, pallyTransactionId: true, paidAt: true, createdAt: true, updatedAt: true,
+          pallyBillId: true, pallyPaymentUrl: true, pallyTransactionId: true, enotInvoiceId: true, enotPaymentUrl: true, enotService: true, enotCredited: true, enotCommissionAmount: true, enotPayTime: true, paidAt: true, createdAt: true, updatedAt: true,
           order: { select: { productName: true, user: { select: { email: true } } } },
         },
       }),
@@ -184,6 +185,21 @@ export async function adminRoutes(app: FastifyInstance) {
           id: true, orderId: true, remoteItemId: true, status: true, createdAt: true,
           order: { select: { productName: true, user: { select: { email: true } } } },
         },
+      }),
+    ]);
+    return { items, page, limit, total };
+  });
+
+  app.get("/api/admin/webhooks/enot", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const [total, items] = await Promise.all([
+      prisma.enotWebhookEvent.count(),
+      prisma.enotWebhookEvent.findMany({
+        skip, take: limit, orderBy: { receivedAt: "desc" },
+        select: { id: true, invoiceId: true, orderId: true, callbackStatus: true, signatureValid: true, processingStatus: true, reason: true, receivedAt: true, processedAt: true },
       }),
     ]);
     return { items, page, limit, total };
