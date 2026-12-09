@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   applyRetailPricing,
   calculateRetailPrice,
-  getRetailPriceConfig,\n  getRecommendedMarkup,\n  calculateRecommendedRetailPrice,
+  getRetailPriceConfig,
+  getRecommendedMarkup,
+  calculateRecommendedRetailPrice,
 } from "../src/lib/retail-pricing";
 
 test("applies the default 15 percent markup and rounds up to whole rubles", () => {
