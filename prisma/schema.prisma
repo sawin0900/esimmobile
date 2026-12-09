@@ -109,3 +109,19 @@ model FoxReloadWebhookEvent {
 
   @@index([status, receivedAt])
 }
+
+
+model PallyWebhookEvent {
+  id                 String   @id
+  orderId            String?
+  transactionId      String?
+  callbackStatus     String?
+  verificationStatus String   @default("RECEIVED")
+  reason             String?
+  receivedAt         DateTime @default(now())
+  processedAt        DateTime?
+  payload            Json
+
+  @@index([verificationStatus, receivedAt])
+  @@index([orderId, receivedAt])
+}
