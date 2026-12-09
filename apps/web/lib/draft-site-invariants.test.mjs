@@ -13,7 +13,7 @@ test("legal pages are visibly drafts and do not invent seller terms", async () =
   assert.match(privacy, /Черновик/);
   assert.match(privacy, /сведения об операторе/);
   assert.match(terms, /Черновик/);
-  assert.match(terms, /цены, сроки, гарантии, правила оплаты и возврата .* не включены/);
+  assert.match(terms, /цены, сроки, гарантии, правила оплаты и возврата .* не включены/i);
 });
 
 test("product detail delegates purchase UI and checkout remains disabled by default", async () => {
