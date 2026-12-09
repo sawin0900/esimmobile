@@ -396,7 +396,7 @@ export function createApp(
           if (!payment || payment.provider !== "ENOT") throw new Error("ENOT payment not found");
           const commission = input.credited === null ? null : Math.max(0, Number(payment.amount.toString()) - Number(input.credited)).toFixed(2);
           const updated = await tx.payment.updateMany({
-            where: { id: paymentId, provider: "ENOT", status: { not: "PAID" } },
+            where: { id: paymentId, provider: "ENOT", status: { in: ["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"] } },
             data: {
               status: "PAID",
               enotCredited: input.credited,
