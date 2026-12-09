@@ -53,8 +53,8 @@ test("account tabs stop loading empty results and expose retry after failures", 
   const account = await source("../app/account/page.tsx");
   assert.match(account, /ordersLoaded/);
   assert.match(account, /esimsLoaded/);
-  assert.match(account, /ordersLoaded \|\| ordersLoading/);
-  assert.match(account, /esimsLoaded \|\| esimsLoading/);
+  assert.match(account, /tab !== "orders" \\|\\| ordersLoaded/);
+  assert.match(account, /tab !== "esim" \\|\\| esimsLoaded/);
   assert.match(account, /Повторить загрузку/);
 });
 
