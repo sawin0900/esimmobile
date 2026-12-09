@@ -19,6 +19,7 @@ import { applyRetailPricing } from "./lib/retail-pricing";
 import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 import { createAsyncKeyedTtlCache, createAsyncTtlCache } from "./lib/async-cache";
+import { isAllowedRequestOrigin } from "./lib/request-origin";
 
 export type CatalogServices = {
   isConfigured: () => boolean;
@@ -96,6 +97,17 @@ export function createApp(
   // Trust only loopback proxies so req.ip resolves the original client address safely.
   const app = Fastify({ logger: options.logger ?? true, trustProxy: ["127.0.0.1", "::1"] });
   app.register(cookie);
+
+  // Reject cross-origin browser mutations before route handlers can use session cookies.
+  // Requests without Origin are server-to-server clients (webhooks/workers) and remain supported.
+  app.addHook("onRequest", async (request, reply) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
+    const origin = request.headers.origin;
+    if (typeof origin !== "string") return;
+    if (!isAllowedRequestOrigin(origin, process.env.APP_URL)) {
+      return reply.code(403).send({ error: "Недопустимый источник запроса" });
+    }
+  });
 
   // Cache supplier catalog reads briefly and coalesce concurrent misses to protect upstream API limits.
   const getCachedCategories = createAsyncTtlCache(() => services.getCategories(), 60_000);
