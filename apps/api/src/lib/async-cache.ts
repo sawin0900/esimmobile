@@ -30,16 +30,23 @@ export function createAsyncStaleTtlCache<T>(
   let cached: { value: T; expiresAt: number; staleUntil: number } | null = null;
   let pending: Promise<T> | null = null;
   let failure: { error: unknown; retryAt: number } | null = null;
+  let consecutiveFailures = 0;
   const retryDelay = (error: unknown) => {
+    // Retry-After is a provider-supplied minimum, not a replacement for our
+    // own cooldown. In particular, FoxReload may return "1" while continuing
+    // to rate-limit requests; never let that reduce our 60s safety interval.
+    const exponent = Math.min(Math.max(0, consecutiveFailures - 1), 10);
+    const localBackoff = Math.min(errorTtlMs * (2 ** exponent), maxRetryAfterMs);
+    let providerDelay = 0;
     if (error && typeof error === "object" && "retryAfter" in error) {
       const value = (error as { retryAfter?: unknown }).retryAfter;
       if (typeof value === "string" && value.trim()) {
         const seconds = Number(value);
         const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - Date.now();
-        if (Number.isFinite(delay) && delay > 0) return Math.min(Math.max(1000, delay), maxRetryAfterMs);
+        if (Number.isFinite(delay) && delay > 0) providerDelay = Math.min(delay, maxRetryAfterMs);
       }
     }
-    return errorTtlMs;
+    return Math.min(Math.max(localBackoff, providerDelay), maxRetryAfterMs);
   };
   return async function getCached(): Promise<T> {
     const now = Date.now();
@@ -53,8 +60,10 @@ export function createAsyncStaleTtlCache<T>(
       const loadedAt = Date.now();
       cached = { value, expiresAt: loadedAt + ttlMs, staleUntil: loadedAt + ttlMs + maxStaleMs };
       failure = null;
+      consecutiveFailures = 0;
       return value;
     }).catch(error => {
+      consecutiveFailures += 1;
       failure = { error, retryAt: Date.now() + retryDelay(error) };
       if (cached && cached.staleUntil > Date.now()) return cached.value;
       throw error;

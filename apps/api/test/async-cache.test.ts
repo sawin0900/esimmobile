@@ -71,3 +71,40 @@ test("stale cache cools down after failure before the first successful load", as
   await assert.rejects(cache(), /rate limited/);
   assert.equal(calls, 1);
 });
+
+
+test("stale cache treats Retry-After as a minimum and applies exponential backoff", async () => {
+  const originalNow = Date.now;
+  let now = 1_800_000_000_000;
+  Date.now = () => now;
+  let calls = 0;
+  const cache = createAsyncStaleTtlCache(async () => {
+    calls += 1;
+    throw Object.assign(new Error("rate limited"), { retryAfter: "1" });
+  }, 0, { errorTtlMs: 60_000, maxStaleMs: 60_000 });
+  try {
+    await assert.rejects(cache(), /rate limited/);
+    assert.equal(calls, 1);
+
+    // A provider Retry-After of one second must not defeat our 60s floor.
+    now += 2_000;
+    await assert.rejects(cache(), /rate limited/);
+    assert.equal(calls, 1);
+
+    // The first retry is allowed after 60 seconds.
+    now += 58_000;
+    await assert.rejects(cache(), /rate limited/);
+    assert.equal(calls, 2);
+
+    // The second consecutive failure doubles the local cooldown to 120s.
+    now += 60_000;
+    await assert.rejects(cache(), /rate limited/);
+    assert.equal(calls, 2);
+
+    now += 60_000;
+    await assert.rejects(cache(), /rate limited/);
+    assert.equal(calls, 3);
+  } finally {
+    Date.now = originalNow;
+  }
+});
