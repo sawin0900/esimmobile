@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SupportForm from "./SupportForm";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function ContactsPage() {
         </div>
         <p>Электронная почта для связи:</p>
         <p><a href="mailto:support@esimmobile.ru">support@esimmobile.ru</a></p>
+        <SupportForm />
       </main>
       <Footer />
     </>
