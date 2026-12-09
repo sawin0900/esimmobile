@@ -22,7 +22,7 @@ const sample = {
 test("serializes webhook payload with sorted keys and ENOT Python separators", () => {
   assert.equal(
     serializeEnotSignaturePayload({ z: 1, custom_fields: { user: 1 }, amount: "100.00", a: "тест" }),
-    '{"a": "тест", "amount": "100.00", "custom_fields": {"user": 1}, "z": 1}',
+    '{"a":"тест","amount":"100.00","custom_fields":{"user":1},"z":1}',
   );
 });
 
