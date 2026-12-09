@@ -15,7 +15,8 @@ const services: CatalogServices = {
 test("auth routes cover registration, login, reset responses, and authenticated account reads", async () => {
   const suffix = Date.now() + "-" + Math.random().toString(16).slice(2);
   const email = "auth-route-" + suffix + "@example.com";
-  const password = "StrongPass123";
+  const attackerPassword = "AttackerPass123";
+  const ownerPassword = "OwnerChosenPass456";
   let userId: string | undefined;
   let verificationToken = "";
   const app = createApp(services, { logger: false });
@@ -26,7 +27,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       method: "POST",
       url: "/api/auth/register",
       remoteAddress: "198.51.100.31",
-      payload: { email, password: "short", password2: "short", agree: true },
+      payload: { email: "invalid", agree: true },
     });
     assert.equal(invalidRegistration.statusCode, 400);
 
@@ -34,7 +35,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       method: "POST",
       url: "/api/auth/register",
       remoteAddress: "198.51.100.32",
-      payload: { email, name: "Route Test", password, password2: password, agree: true },
+      payload: { email, name: "Route Test", password: attackerPassword, password2: attackerPassword, agree: true },
     });
     assert.equal(registration.statusCode, 202);
     assert.equal(registration.json().ok, true);
@@ -45,13 +46,14 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(notCreatedBeforeVerification, null);
     const pending = await prisma.pendingRegistration.findUnique({ where: { email } });
     assert.ok(pending);
+    assert.equal("passwordHash" in pending, false);
     assert.equal(pending.expiresAt.getTime() - pending.createdAt.getTime() <= 24 * 60 * 60 * 1000, true);
 
     const duplicateRegistration = await app.inject({
       method: "POST",
       url: "/api/auth/register",
       remoteAddress: "198.51.100.36",
-      payload: { email, name: "Another Name", password, password2: password, agree: true },
+      payload: { email, name: "Another Name", password: attackerPassword, password2: attackerPassword, agree: true },
     });
     assert.equal(duplicateRegistration.statusCode, registration.statusCode);
     assert.deepEqual(duplicateRegistration.json(), registration.json());
@@ -60,16 +62,25 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       method: "POST",
       url: "/api/auth/login",
       remoteAddress: "198.51.100.39",
-      payload: { email, password },
+      payload: { email, password: attackerPassword },
     });
     assert.equal(loginBeforeVerification.statusCode, 401);
     assert.equal(loginBeforeVerification.headers["set-cookie"], undefined);
+
+    const verificationWithoutPassword = await app.inject({
+      method: "POST",
+      url: "/api/auth/verify-email",
+      remoteAddress: "198.51.100.37",
+      payload: { token: verificationToken },
+    });
+    assert.equal(verificationWithoutPassword.statusCode, 400);
+    assert.equal(await prisma.user.findUnique({ where: { email } }), null);
 
     const verificationResponses = await Promise.all([1, 2].map(() => app.inject({
       method: "POST",
       url: "/api/auth/verify-email",
       remoteAddress: "198.51.100.37",
-      payload: { token: verificationToken },
+      payload: { token: verificationToken, password: ownerPassword, password2: ownerPassword },
     })));
     assert.deepEqual(verificationResponses.map(response => response.statusCode).sort(), [200, 400]);
 
@@ -82,16 +93,25 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       method: "POST",
       url: "/api/auth/register",
       remoteAddress: "198.51.100.38",
-      payload: { email, name: "Another Name", password, password2: password, agree: true },
+      payload: { email, name: "Another Name", password: attackerPassword, password2: attackerPassword, agree: true },
     });
     assert.equal(duplicateExistingRegistration.statusCode, registration.statusCode);
     assert.deepEqual(duplicateExistingRegistration.json(), registration.json());
+
+    const attackerLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress: "198.51.100.40",
+      payload: { email, password: attackerPassword },
+    });
+    assert.equal(attackerLogin.statusCode, 401);
+    assert.equal(attackerLogin.headers["set-cookie"], undefined);
 
     const login = await app.inject({
       method: "POST",
       url: "/api/auth/login",
       remoteAddress: "198.51.100.33",
-      payload: { email: email.toUpperCase(), password },
+      payload: { email: email.toUpperCase(), password: ownerPassword },
     });
     assert.equal(login.statusCode, 200);
     assert.equal(login.json().user.id, user.id);
@@ -134,7 +154,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       method: "POST",
       url: "/api/auth/reset-password",
       remoteAddress: "198.51.100.35",
-      payload: { token: "invalid", password },
+      payload: { token: "invalid", password: ownerPassword },
     });
     assert.equal(invalidReset.statusCode, 400);
   } finally {

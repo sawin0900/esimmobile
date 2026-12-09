@@ -27,7 +27,6 @@ model PendingRegistration {
   id           String   @id @default(cuid())
   email        String   @unique
   name         String?
-  passwordHash String
   agreedAt     DateTime
   tokenHash    String   @unique
   expiresAt    DateTime
