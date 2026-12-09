@@ -21,7 +21,7 @@ If `ADMIN_EMAILS` is empty, no account has admin access. There is no default adm
 - eSIM inventory: profile IDs, related order/customer, supplier item ID and status. Encrypted activation payloads and activation codes are never returned by the admin list API.
 - Catalog: live read-only FoxReload catalog fetch, validation/exclusion counts, duplicate count and current retail-price preview.
 - Webhooks: FoxReload event history and sanitized Pally postback verification history.
-- Integrations: configured/not-configured indicators only. Secrets, API tokens and encryption keys are never returned.
+- Integrations: configured/not-configured indicators plus manual read-only checks for PostgreSQL (`SELECT 1`), FoxReload categories API, and Pally status for an existing bill. Secrets, API tokens and encryption keys are never returned.
 
 All admin responses use `Cache-Control: no-store, private`.
 
@@ -34,7 +34,7 @@ The first version is intentionally read-only. It does not expose buttons to:
 - replay or mutate provider callbacks;
 - edit customer eSIM activation data.
 
-The integration status panel checks environment configuration only. It does not make live provider requests and must not be interpreted as proof that a remote API or webhook dashboard is reachable/configured.
+The configuration indicators alone do not prove a remote service is reachable or a provider dashboard webhook is registered. Explicit admin diagnostics perform only read-only requests: a PostgreSQL ping, FoxReload category read, or Pally status lookup for an existing bill. No test bill or supplier order is created.
 
 The catalog panel performs read-only FoxReload GET requests. It does not create supplier orders or debit the FoxReload balance.
 
@@ -42,7 +42,7 @@ The catalog panel performs read-only FoxReload GET requests. It does not create 
 
 The Pally Result URL handler stores a sanitized event record after signature/status evaluation. The stored JSON is limited to order ID, amount, callback status, transaction ID, currency and payment method; the signature itself is not stored. Duplicate deliveries with the same signed callback fingerprint are de-duplicated by the event primary key.
 
-The migration `20261209170000_pally_webhook_events` must be applied through the normal reviewed deployment migration process before this history is available in production.
+The migrations `20261209170000_pally_webhook_events` and `20261209180000_order_supplier_cost_snapshot` must be applied through the normal reviewed deployment migration process before event history and cost snapshots are available in production.
 
 ## Cost and margin visibility
 
