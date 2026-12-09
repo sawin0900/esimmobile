@@ -3,7 +3,7 @@ import { prisma, findSession } from "../lib/auth";
 import { isAdminEmail } from "../lib/admin-auth";
 import * as foxreload from "../services/foxreload";
 import { isPallyConfigured, getPallyPaymentStatus } from "../services/pally";
-import { applyRetailPricing } from "../lib/retail-pricing";
+import { applyRetailPricing, getRecommendedMarkup, calculateRecommendedRetailPrice } from "../lib/retail-pricing";
 import { extractCatalogItems, filterCatalogProducts } from "../lib/catalog";
 
 const COOKIE = "esim_session";
@@ -458,7 +458,17 @@ export async function adminRoutes(app: FastifyInstance) {
       const draftByProduct = new Map(drafts.map(draft => [draft.productId, draft]));
       const items = pricedItems.map(product => {
         const draft = draftByProduct.get(product.id);
-        return { ...product, pricingDraft: draft ? { markupPercent: draft.markupPercent.toString(), retailPrice: draft.retailPrice.toString(), status: draft.status, updatedAt: draft.updatedAt } : null };
+        const recommendation = getRecommendedMarkup(product.attributes?.internet_gb);
+        const recommendedRetailPrice = calculateRecommendedRetailPrice(product.supplierPrice, recommendation.markupPercent);
+        return {
+          ...product,
+          recommendedMarkupPercent: recommendation.markupPercent,
+          markupTier: recommendation.tier,
+          markupTierLabel: recommendation.label,
+          recommendedRetailPrice,
+          recommendedProfit: recommendedRetailPrice - Number(product.supplierPrice),
+          pricingDraft: draft ? { markupPercent: draft.markupPercent.toString(), retailPrice: draft.retailPrice.toString(), status: draft.status, updatedAt: draft.updatedAt } : null,
+        };
       });
 
       const text = typeof query.q === "string" ? query.q.trim().toLocaleLowerCase("ru-RU").slice(0, 120) : "";
