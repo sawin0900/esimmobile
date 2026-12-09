@@ -7,14 +7,14 @@ function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Matches ENOT's Python json.dumps(sort_keys=True, separators=(', ', ': '), ensure_ascii=False). */
+/** Matches the compact JSON form used by ENOT's published HMAC example (sorted keys, no escaped Unicode or slashes). */
 export function serializeEnotSignaturePayload(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return "[" + value.map(serializeEnotSignaturePayload).join(", ") + "]";
+  if (Array.isArray(value)) return "[" + value.map(serializeEnotSignaturePayload).join(",") + "]";
   const record = value as JsonRecord;
   return "{" + Object.keys(record).sort().map(key =>
-    JSON.stringify(key) + ": " + serializeEnotSignaturePayload(record[key])
-  ).join(", ") + "}";
+    JSON.stringify(key) + ":" + serializeEnotSignaturePayload(record[key])
+  ).join(",") + "}";
 }
 
 export function verifyEnotWebhookSignature(payload: unknown, signature: unknown, secret: string): boolean {
