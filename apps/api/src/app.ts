@@ -20,6 +20,7 @@ import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 import { createAsyncKeyedTtlCache, createAsyncTtlCache } from "./lib/async-cache";
 import { isAllowedRequestOrigin } from "./lib/request-origin";
+import { createApiLoggerOptions } from "./lib/logger";
 
 export type CatalogServices = {
   isConfigured: () => boolean;
@@ -95,7 +96,7 @@ export function createApp(
 ) {
   // The API is bound to loopback and receives requests through the local Next.js proxy.
   // Trust only loopback proxies so req.ip resolves the original client address safely.
-  const app = Fastify({ logger: options.logger ?? true, trustProxy: ["127.0.0.1", "::1"] });
+  const app = Fastify({ logger: createApiLoggerOptions(options.logger ?? true), trustProxy: ["127.0.0.1", "::1"] });
   app.register(cookie);
 
   // Reject cross-origin browser mutations before route handlers can use session cookies.
