@@ -1,0 +1,92 @@
+.cardEnhancement {
+  position: relative;
+  overflow: hidden;
+  border-color: #e4e1f8;
+  background: linear-gradient(155deg, #ffffff 0%, #fcfbff 100%);
+}
+.cardEnhancement::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, #765eea, #9b75ee 55%, #66a5ed);
+}
+.cardEnhancement .productCardName {
+  min-height: 38px;
+  margin: 15px 0 0;
+  color: #56566d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.coverageNote {
+  margin: 5px 0 -12px;
+  color: #77758e;
+  font-size: 10px;
+  font-weight: 700;
+}
+.cardEnhancement .productOffer { margin-top: 21px; }
+.cardEnhancement .productFooterModern a {
+  box-shadow: 0 7px 16px rgba(91, 67, 223, .16);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.cardEnhancement .productFooterModern a:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(91, 67, 223, .22);
+}
+.detailEnhancement .backLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #f5f3ff;
+  transition: background .18s ease;
+}
+.detailEnhancement .backLink:hover { background: #eeebff; }
+.detailEnhancement .productDetailMain {
+  position: relative;
+  overflow: hidden;
+  border-color: #e4e1f8;
+  background: linear-gradient(155deg, #fff 0%, #fcfbff 100%);
+}
+.detailEyebrow {
+  margin-bottom: 15px;
+  color: #7564cf;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .13em;
+}
+.detailEnhancement .productDetailCountry h1 {
+  letter-spacing: -1.1px;
+}
+.detailEnhancement .productDetailName {
+  max-width: 680px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #eeedf5;
+  line-height: 1.65;
+}
+.detailEnhancement .productSpec {
+  min-height: 82px;
+  border: 1px solid #eeedf7;
+  background: #f9f8ff;
+}
+.detailEnhancement .productSpec strong {
+  display: block;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.detailEnhancement .productDescription {
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: #f8f8fc;
+  font-size: 13px;
+}
+.detailEnhancement .productBuyCard {
+  border-color: #e4e1f8;
+  box-shadow: 0 16px 36px rgba(49, 51, 96, .07);
+}
+@media (max-width: 480px) {
+  .coverageNote { margin-bottom: -10px; }
+  .detailEyebrow { font-size: 9px; }
+  .detailEnhancement .productSpec { min-height: 70px; }
+}
