@@ -7,6 +7,8 @@ function fixture(overrides: Partial<FulfillmentOrder> = {}, dependencyOverrides:
     id: "local-order-1",
     status: "paid",
     paymentStatus: "PAID",
+    orderTotal: "100.00",
+    paymentAmount: "100.00",
     productId: "fox-product-1",
     quantity: 1,
     foxReloadOrderId: null,
@@ -156,4 +158,22 @@ test("does not mark supplier payment complete when response has no status", asyn
   assert.deepEqual(result, { state: "PAYMENT_REVIEW" });
   assert.equal(order.fulfillmentStatus, "PAYMENT_UNKNOWN");
   assert.equal(calls.some(call => call === "state:SUPPLIER_PAID"), false);
+});
+
+
+test("does not create or pay a FoxReload order when confirmed payment is below 100% of order total", async () => {
+  const { deps, calls, order } = fixture({ paymentAmount: "99.99" });
+  const result = await fulfillPaidOrder("local-order-1", deps);
+  assert.deepEqual(result, { state: "PAYMENT_REVIEW" });
+  assert.equal(order.fulfillmentStatus, "PAYMENT_REVIEW");
+  assert.deepEqual(calls, ["get", "state:PAYMENT_REVIEW"]);
+});
+
+test("fails closed when the full order total or confirmed payment amount is missing", async () => {
+  for (const overrides of [{ orderTotal: null }, { paymentAmount: null }]) {
+    const { deps, calls } = fixture(overrides);
+    const result = await fulfillPaidOrder("local-order-1", deps);
+    assert.deepEqual(result, { state: "PAYMENT_REVIEW" });
+    assert.deepEqual(calls, ["get", "state:PAYMENT_REVIEW"]);
+  }
 });
