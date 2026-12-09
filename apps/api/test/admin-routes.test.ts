@@ -24,6 +24,8 @@ test("admin API rejects unauthenticated requests before querying admin data", as
       const response = await app.inject({ method: "GET", url });
       assert.equal(response.statusCode, 401, url);
     }
+    const userBlockWrite = await app.inject({ method: "PATCH", url: "/api/admin/users/test/status", payload: { blocked: true, reason: "Test reason" } });
+    assert.equal(userBlockWrite.statusCode, 401);
     const writeResponse = await app.inject({ method: "PUT", url: "/api/admin/catalog/test-product/pricing-draft", payload: { productName: "Test", supplierPrice: 10, markupPercent: 20 } });
     assert.equal(writeResponse.statusCode, 401);
     const publicInvalidTicket = await app.inject({ method: "POST", url: "/api/support/tickets", payload: { email: "bad", subject: "Help", message: "This message is long enough" } });
