@@ -172,6 +172,21 @@ export async function adminRoutes(app: FastifyInstance) {
     return { items, page, limit, total };
   });
 
+  app.get("/api/admin/webhooks/pally", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const [total, items] = await Promise.all([
+      prisma.pallyWebhookEvent.count(),
+      prisma.pallyWebhookEvent.findMany({
+        skip, take: limit, orderBy: { receivedAt: "desc" },
+        select: { id: true, orderId: true, transactionId: true, callbackStatus: true, verificationStatus: true, reason: true, receivedAt: true, processedAt: true, payload: true },
+      }),
+    ]);
+    return { items, page, limit, total };
+  });
+
   app.get("/api/admin/catalog", async (request, reply) => {
     const user = await requireAdmin(request, reply);
     if (!user) return;
