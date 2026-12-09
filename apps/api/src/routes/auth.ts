@@ -28,12 +28,15 @@ export async function authRoutes(app: FastifyInstance) {
   app.post("/api/auth/register", async (req, reply) => {
     const ip = req.ip || "unknown";
     if (!rateLimit(`reg:${ip}`, 5, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
-    const b = req.body as any;
+    const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as any;
     const email = String(b.email || "").trim().toLowerCase();
     const name = String(b.name || "").trim();
     const password = String(b.password || "");
     const password2 = String(b.password2 || "");
     const agree = !!b.agree;
+    if (email.length > 254 || name.length > 80 || password.length > 128 || password2.length > 128) {
+      return reply.code(400).send({ error: "Некорректная длина данных" });
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply.code(400).send({ error: "Некорректный email" });
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))
       return reply.code(400).send({ error: "Пароль: минимум 8 символов, буквы и цифры" });
@@ -51,9 +54,12 @@ export async function authRoutes(app: FastifyInstance) {
   app.post("/api/auth/login", async (req, reply) => {
     const ip = req.ip || "unknown";
     if (!rateLimit(`login:${ip}`, 10, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
-    const b = req.body as any;
+    const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as any;
     const email = String(b.email || "").trim().toLowerCase();
     const password = String(b.password || "");
+    if (email.length > 254 || password.length > 128) {
+      return reply.code(400).send({ error: "Некорректная длина данных" });
+    }
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !(await verifyPassword(password, user.passwordHash)))
       return reply.code(401).send({ error: "Неверный email или пароль" });
@@ -269,7 +275,9 @@ export async function authRoutes(app: FastifyInstance) {
   app.patch("/api/account/profile", async (req, reply) => {
     const user = await getUser(req);
     if (!user) return reply.code(401).send({ error: "Не авторизован" });
-    const name = String((req.body as any).name || "").trim();
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
+    const name = String(body.name || "").trim();
+    if (name.length > 80) return reply.code(400).send({ error: "Имя слишком длинное" });
     const updated = await prisma.user.update({ where: { id: user.id }, data: { name: name || null } });
     return { id: updated.id, email: updated.email, name: updated.name };
   });
