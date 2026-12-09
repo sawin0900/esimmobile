@@ -81,7 +81,7 @@ function RemoteStatusButton({ url, label }: { url: string; label: string }) {
 
 function CatalogPricingEditor({ row, onSaved }: { row: Row; onSaved: () => void }) {
   const supplierPrice = Number(row.supplierPrice);
-  const initialMarkup = row.pricingDraft?.markupPercent ?? (supplierPrice > 0 ? Math.max(0, (Number(row.price) / supplierPrice - 1) * 100).toFixed(2) : "15");
+  const initialMarkup = row.pricingDraft?.markupPercent ?? String(row.recommendedMarkupPercent ?? 85);
   const [markup, setMarkup] = useState(String(initialMarkup));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -102,7 +102,7 @@ function CatalogPricingEditor({ row, onSaved }: { row: Row; onSaved: () => void 
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка сохранения"); }
     finally { setSaving(false); }
   }
-  return <div className="adminPriceEditor"><div><input aria-label={"Наценка для " + row.name} inputMode="decimal" value={markup} onChange={event => setMarkup(event.target.value)} /><small>Наценка, %</small></div><strong>{preview == null ? "—" : money(preview)}</strong><button type="button" onClick={save} disabled={saving || preview == null || Number(markup) > 200}>{saving ? "Сохраняем…" : "Сохранить черновик"}</button>{message && <small>{message}</small>}{error && <small className="adminErrorText">{error}</small>}</div>;
+  return <div className="adminPriceEditor"><div><input aria-label={"Наценка для " + row.name} inputMode="decimal" value={markup} onChange={event => setMarkup(event.target.value)} /><small>Наценка, % · {row.markupTierLabel || "Рекомендация"}</small></div><strong>{preview == null ? "—" : money(preview)}</strong><small>Прибыль до комиссии: {preview == null ? "—" : money(preview - supplierPrice)}</small><button type="button" onClick={save} disabled={saving || preview == null || Number(markup) > 200}>{saving ? "Сохраняем…" : "Сохранить черновик"}</button>{message && <small>{message}</small>}{error && <small className="adminErrorText">{error}</small>}</div>;
 }
 
 function PallyWebhookList() {
@@ -276,8 +276,8 @@ export default function AdminPage() {
             </div>
           </section>
           <section className="adminPanel">
-            <div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Закупочная цена и розничная цена для предварительного просмотра. Сохранение наценки создаёт только черновик.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> найдено</div></div>
-            <div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>Страна</th><th>ID FoxReload</th><th>Интернет / срок</th><th>Закупка</th><th>Текущая розница</th><th>Черновик цены</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.attributes?.country_name || row.attributes?.countryName || row.attributes?.country || row.attributes?.country_code || "—"}</td><td>{row.id}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : row.attributes?.validity_days ? row.attributes.validity_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td><td>{money(row.supplierPrice)}</td><td>{money(row.price)}</td><td><CatalogPricingEditor row={row} onSaved={refresh} /></td></tr>)}</tbody></table></div>
+            <div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Автоматическая рекомендация: до 3 ГБ — 125%, 3–10 ГБ — 85%, более 10 ГБ — 52,5%. Показываем прогноз цены и прибыли; сохранение создаёт только черновик.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> найдено</div></div>
+            <div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>Страна</th><th>ID FoxReload</th><th>Интернет / срок</th><th>Закупка</th><th>Текущая розница</th><th>Рекомендуемая розница / черновик</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.attributes?.country_name || row.attributes?.countryName || row.attributes?.country || row.attributes?.country_code || "—"}</td><td>{row.id}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : row.attributes?.validity_days ? row.attributes.validity_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td><td>{money(row.supplierPrice)}</td><td>{money(row.price)}</td><td><CatalogPricingEditor row={row} onSaved={refresh} /></td></tr>)}</tbody></table></div>
             <Pager page={page} total={data?.total ?? 0} limit={50} onChange={setPage} />
             <p className="adminFootnote">{data?.note} Приём платежей, закупки и автоматическая выдача eSIM остаются отключёнными.</p>
           </section>
