@@ -10,6 +10,9 @@ export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
     "IN", "KW", "OM", "QA", "SA", "TN",
   ];
   const file = upper && available.includes(upper) ? upper : "GLOBE";
+  const emoji = upper && /^[A-Z]{2}$/.test(upper)
+    ? String.fromCodePoint(...[...upper].map((letter) => letter.charCodeAt(0) + 127397))
+    : "🌐";
 
   return (
     <span
@@ -17,8 +20,12 @@ export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
       style={{ width: size, height: size }}
       aria-label={upper || "Международный тариф"}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/flags/${file}.svg`} alt="" width={size} height={size} />
+      {file !== "GLOBE" ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/flags/${file}.svg`} alt="" width={size} height={size} />
+      ) : (
+        <span aria-hidden="true" style={{ fontSize: Math.round(size * 0.72), lineHeight: 1 }}>{emoji}</span>
+      )}
     </span>
   );
 }
