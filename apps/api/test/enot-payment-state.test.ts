@@ -109,3 +109,14 @@ test("ENOT full refund after eSIM delivery is held for manual supplier review", 
   const orderUpdate = calls.find(call => call.method === "order.update");
   assert.equal(orderUpdate?.args.data.status, "payment_review");
 });
+
+
+test("ENOT over-refunds and malformed refund amounts fail closed to manual review", async () => {
+  for (const amount of ["100.01", null, "1e2"]) {
+    const { db, calls } = fakeDb({ status: "PAID", order: { fulfillmentStatus: "SUPPLIER_PAID" } });
+    const result = await createEnotMarkRefundHandler(db)("payment-1", amount);
+    assert.equal(result, "REFUND_REVIEW", String(amount));
+    const update = calls.find(call => call.method === "payment.updateMany");
+    assert.equal(update?.args.data.status, "REFUND_REVIEW", String(amount));
+  }
+});
