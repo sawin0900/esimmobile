@@ -609,7 +609,8 @@ export function createApp(
         const payment = await tx.payment.findUnique({ where: { id: paymentId } });
         if (!payment) throw new Error("Pally payment not found");
         const currentStatus = payment.status;
-        if (currentStatus === "REFUNDED" || currentStatus === "REFUND_REVIEW") return "ALREADY_PROCESSED" as const;
+        if (currentStatus === "REFUNDED") return "ALREADY_PROCESSED" as const;
+        if (currentStatus === "REFUND_REVIEW") return "REFUND_REVIEW" as const;
         if (currentStatus !== "PAID") throw new Error("Pally payment is not refundable in its current state");
         const toCents = (value: string) => { const [whole, fraction = ""] = value.split("."); return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0")); };
         const fullRefund = toCents(refundAmount) >= toCents(payment.amount.toString());
@@ -620,7 +621,8 @@ export function createApp(
         });
         if (updated.count === 0) {
           const latest = await tx.payment.findUnique({ where: { id: paymentId } });
-          if (latest?.status === "REFUNDED" || latest?.status === "REFUND_REVIEW") return "ALREADY_PROCESSED" as const;
+          if (latest?.status === "REFUNDED") return "ALREADY_PROCESSED" as const;
+          if (latest?.status === "REFUND_REVIEW") return "REFUND_REVIEW" as const;
           throw new Error("Pally payment changed during refund processing");
         }
         await tx.order.update({ where: { id: payment.orderId }, data: { status: fullRefund ? "refunded" : "payment_review" } });
