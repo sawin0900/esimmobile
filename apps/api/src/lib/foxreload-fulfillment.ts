@@ -1,3 +1,4 @@
+import { isFullPayment } from "./full-payment";
 export type FulfillmentOrder = {
   id: string;
   status: string;
@@ -47,14 +48,7 @@ export async function fulfillPaidOrder(
   if (order.paymentStatus !== "PAID" || order.status !== "paid") return { state: "NOT_PAID" };
   // A PAID flag alone is insufficient: the recorded provider payment must cover
   // the complete server-calculated order total before any supplier order is created.
-  const toCents = (value: string | null) => {
-    if (value === null || !/^\d+(?:\.\d{1,2})?$/.test(value.trim())) return null;
-    const [whole, fraction = ""] = value.trim().split(".");
-    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
-  };
-  const expectedTotal = toCents(order.orderTotal);
-  const confirmedAmount = toCents(order.paymentAmount);
-  if (expectedTotal === null || confirmedAmount === null || expectedTotal <= 0n || confirmedAmount !== expectedTotal) {
+  if (!isFullPayment(order.orderTotal, order.paymentAmount)) {
     await deps.markState(orderId, "PAYMENT_REVIEW", "Confirmed payment does not exactly match the full order total");
     return { state: "PAYMENT_REVIEW" };
   }

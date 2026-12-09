@@ -16,3 +16,33 @@ test("does not automatically reclaim REVIEW webhook events", async () => {
     { status: "PROCESSING", processingStartedAt: { lt: calls[0].where.OR[1].processingStartedAt.lt } },
   ]);
 });
+
+
+test("does not persist activation data if the payment is no longer fully confirmed", async () => {
+  let creates = 0;
+  let orderUpdated = false;
+  const db: any = {
+    order: { findUnique: async () => ({
+      id: "local-order-1", userId: "user-1", status: "paid", fulfillmentStatus: "SUPPLIER_PAID",
+      total: { toString: () => "100.00" }, payment: { status: "PAID", amount: { toString: () => "99.99" } },
+    }) },
+    esim: { findUnique: async () => null, create: async () => { creates++; } },
+    $transaction: async (fn: any) => fn({
+      order: {
+        findUnique: async () => ({
+          id: "local-order-1", userId: "user-1", status: "paid", fulfillmentStatus: "SUPPLIER_PAID",
+          total: { toString: () => "100.00" }, payment: { status: "PAID", amount: { toString: () => "99.99" } },
+        }),
+        updateMany: async () => { orderUpdated = true; return { count: 1 }; },
+      },
+      esim: { findUnique: async () => null, create: async () => { creates++; } },
+    }),
+  };
+  const store = createPrismaEsimCompletionStore(async () => { throw new Error("not used"); }, db);
+  await assert.rejects(() => store.saveDeliveries({
+    orderId: "local-order-1", userId: "user-1",
+    deliveries: [{ remoteItemId: "remote-item-1", encryptedPayload: "cipher", encryptionIv: "iv", encryptionAuthTag: "tag" }],
+  }), /Full customer payment/);
+  assert.equal(creates, 0);
+  assert.equal(orderUpdated, false);
+});
