@@ -225,14 +225,14 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       assert.deepEqual(hiddenAfterRefund.json(), { items: [] }, refundStatus);
     }
 
-    const forgotMessage = "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.";
+    const forgotMessage = "Если аккаунт существует, запрос принят. Этот ответ не подтверждает доставку письма.";
     const forgotUnknown = await app.inject({
       method: "POST",
       url: "/api/auth/forgot-password",
       remoteAddress: "198.51.100.34",
       payload: { email: "unknown-" + suffix + "@example.com" },
     });
-    assert.equal(forgotUnknown.statusCode, 200);
+    assert.equal(forgotUnknown.statusCode, 202);
     assert.equal(forgotUnknown.json().message, forgotMessage);
 
     const forgotExisting = await app.inject({
@@ -241,7 +241,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       remoteAddress: "198.51.100.43",
       payload: { email },
     });
-    assert.equal(forgotExisting.statusCode, 200);
+    assert.equal(forgotExisting.statusCode, 202);
     assert.deepEqual(forgotExisting.json(), forgotUnknown.json());
     assert.equal(resetEmailStarted, true);
     assert.equal(resetEmailCount, 1);
@@ -323,12 +323,20 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       remoteAddress: "198.51.100.52",
       payload: { email },
     });
-    assert.equal(failedDelivery.statusCode, 503);
-    assert.deepEqual(failedDelivery.json(), {
-      error: "Не удалось отправить письмо. Попробуйте позже.",
-    });
+    assert.equal(failedDelivery.statusCode, 202);
+    assert.deepEqual(failedDelivery.json(), { message: forgotMessage });
     assert.equal(JSON.stringify(failedDelivery.json()).includes(resetEmailToken), false);
-    assert.equal(await prisma.passwordResetToken.count({ where: { userId: user.id } }), 0);
+    const failedDeliveryTokenHash = hashToken(resetEmailToken);
+    let failedDeliveryToken = await prisma.passwordResetToken.findUnique({
+      where: { tokenHash: failedDeliveryTokenHash },
+    });
+    for (let attempt = 0; failedDeliveryToken && attempt < 20; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      failedDeliveryToken = await prisma.passwordResetToken.findUnique({
+        where: { tokenHash: failedDeliveryTokenHash },
+      });
+    }
+    assert.equal(failedDeliveryToken, null);
 
     const invalidReset = await app.inject({
       method: "POST",
@@ -437,6 +445,75 @@ test("verification resend rate limit returns 429 after three requests from one I
     assert.equal(limited.statusCode, 429);
   } finally {
     await app.close();
+  }
+});
+
+test("forgot-password keeps SMTP failures generic and does not claim delivery", async () => {
+  const userModel = prisma.user;
+  const resetTokenModel = prisma.passwordResetToken;
+  const originalUserFindUnique = Object.getOwnPropertyDescriptor(userModel, "findUnique");
+  const originalResetTokenFindFirst = Object.getOwnPropertyDescriptor(resetTokenModel, "findFirst");
+  const originalResetTokenCreate = Object.getOwnPropertyDescriptor(resetTokenModel, "create");
+  const originalResetTokenDeleteMany = Object.getOwnPropertyDescriptor(resetTokenModel, "deleteMany");
+  if (!originalUserFindUnique || !originalResetTokenFindFirst || !originalResetTokenCreate || !originalResetTokenDeleteMany) {
+    throw new Error("Could not capture Prisma methods for the SMTP failure test");
+  }
+
+  let deliveredToken = "";
+  let deletedTokenRecordId = "";
+  let finishCleanup: (() => void) | undefined;
+  const cleanupFinished = new Promise<void>(resolve => { finishCleanup = resolve; });
+  Object.defineProperty(userModel, "findUnique", {
+    ...originalUserFindUnique,
+    value: async () => ({ id: "smtp-failure-test-user", email: "smtp-failure@example.com" }),
+  });
+  Object.defineProperty(resetTokenModel, "findFirst", {
+    ...originalResetTokenFindFirst,
+    value: async () => null,
+  });
+  Object.defineProperty(resetTokenModel, "create", {
+    ...originalResetTokenCreate,
+    value: async () => ({ id: "smtp-failure-test-token" }),
+  });
+  Object.defineProperty(resetTokenModel, "deleteMany", {
+    ...originalResetTokenDeleteMany,
+    value: async ({ where }: { where: { id: string } }) => {
+      deletedTokenRecordId = where.id;
+      finishCleanup?.();
+      return { count: 1 };
+    },
+  });
+
+  const app = createApp(services, { logger: false });
+  app.register(authRoutes, {
+    sendPasswordResetEmail: async (_to, token) => {
+      deliveredToken = token;
+      throw new Error("SMTP delivery failed");
+    },
+  });
+
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      remoteAddress: "198.51.100.96",
+      payload: { email: "smtp-failure@example.com" },
+    });
+    await cleanupFinished;
+
+    assert.equal(response.statusCode, 202);
+    assert.deepEqual(response.json(), {
+      message: "Если аккаунт существует, запрос принят. Этот ответ не подтверждает доставку письма.",
+    });
+    assert.match(deliveredToken, /^[a-f0-9]{64}$/);
+    assert.equal(JSON.stringify(response.json()).includes(deliveredToken), false);
+    assert.equal(deletedTokenRecordId, "smtp-failure-test-token");
+  } finally {
+    await app.close();
+    Object.defineProperty(userModel, "findUnique", originalUserFindUnique);
+    Object.defineProperty(resetTokenModel, "findFirst", originalResetTokenFindFirst);
+    Object.defineProperty(resetTokenModel, "create", originalResetTokenCreate);
+    Object.defineProperty(resetTokenModel, "deleteMany", originalResetTokenDeleteMany);
   }
 });
 

@@ -263,7 +263,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
       return reply.code(400).send({ error: "Некорректный email" });
     }
 
-    const genericMessage = "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.";
+    const genericMessage = "Если аккаунт существует, запрос принят. Этот ответ не подтверждает доставку письма.";
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (user) {
@@ -285,29 +285,30 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
           },
         });
 
-        try {
-          await (options.sendPasswordResetEmail || sendPasswordResetEmail)(user.email, raw);
-        } catch (error) {
+        void (async () => {
           try {
-            await prisma.passwordResetToken.deleteMany({
-              where: { id: tokenRecord.id },
-            });
-          } catch (cleanupError) {
+            await (options.sendPasswordResetEmail || sendPasswordResetEmail)(user.email, raw);
+          } catch (error) {
+            try {
+              await prisma.passwordResetToken.deleteMany({
+                where: { id: tokenRecord.id },
+              });
+            } catch (cleanupError) {
+              app.log.error(
+                { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", resetTokenId: tokenRecord.id },
+                "Failed to clean up password reset token after email delivery failure",
+              );
+            }
             app.log.error(
-              { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", resetTokenId: tokenRecord.id },
-              "Failed to clean up password reset token after email delivery failure",
+              { errorName: error instanceof Error ? error.name : "UnknownError" },
+              "Password reset email delivery failed",
             );
           }
-          app.log.error(
-            { errorName: error instanceof Error ? error.name : "UnknownError" },
-            "Password reset email delivery failed",
-          );
-          return reply.code(503).send({ error: "Не удалось отправить письмо. Попробуйте позже." });
-        }
+        })();
       }
     }
 
-    return { ok: true, message: genericMessage };
+    return reply.code(202).send({ message: genericMessage });
   });
 
   app.post("/api/auth/reset-password", async (req, reply) => {
