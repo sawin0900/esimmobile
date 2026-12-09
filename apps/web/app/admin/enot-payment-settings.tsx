@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Method = {
   service: string;
@@ -34,7 +34,7 @@ export default function EnotPaymentSettings() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -50,9 +50,9 @@ export default function EnotPaymentSettings() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   function toggle(service: string, checked: boolean) {
     setMethods(current => current.map(method => method.service === service ? { ...method, enabled: checked } : method));
