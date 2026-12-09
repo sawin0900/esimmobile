@@ -19,15 +19,17 @@ If `ADMIN_EMAILS` is empty, no account has admin access. There is no default adm
 - Payments: Pally bill and transaction references, amount, currency, status and timestamps.
 - Users: email/name, registration and consent timestamps, order count. Password hashes and sessions are never returned.
 - eSIM inventory: profile IDs, related order/customer, supplier item ID and status. Encrypted activation payloads and activation codes are never returned by the admin list API.
-- Catalog: live read-only FoxReload catalog fetch, validation/exclusion counts, duplicate count and current retail-price preview.
+- Catalog: live FoxReload catalog fetch, supplier/current retail prices, validation/exclusion counts and duplicate count. Admins can save per-product markup/retail-price drafts; drafts are not published to checkout or the public catalog.
 - Webhooks: FoxReload event history and sanitized Pally postback verification history.
+- Finance: paid RUB payment totals, supplier-cost snapshots and daily gross-margin estimates for a maximum 90-day range. Pally fees, refunds and other costs are not yet included.
+- Audit log: append-only admin action history for catalog pricing draft creation/updates.
 - Integrations: configured/not-configured indicators plus manual read-only checks for PostgreSQL (`SELECT 1`), FoxReload categories API, and Pally status for an existing bill. Secrets, API tokens and encryption keys are never returned.
 
 All admin responses use `Cache-Control: no-store, private`.
 
 ## Safety boundary
 
-The first version is intentionally read-only. It does not expose buttons to:
+The panel allows administrators to save catalog pricing drafts and records each change in the audit log. Drafts do not change public prices, checkout totals, or supplier orders. Other operational and financial actions remain disabled. It does not expose buttons to:
 - create or refund Pally bills;
 - create/pay FoxReload supplier orders;
 - run the fulfillment worker;
@@ -52,9 +54,10 @@ New orders capture the FoxReload RUB catalogue price and the configured retail m
 
 1. Reconciliation queue: ambiguous Pally bill creation, payment callback mismatches and supplier order/payment outcomes.
 2. Safe manual review tools with mandatory confirmation and immutable audit records; no automatic retry for ambiguous financial outcomes.
-3. Pricing management: per-category/per-product markup overrides, price history and preview before publication. Keep the approved tiered pricing strategy separate from current live defaults until supplier RUB conversion and fees are verified.
+3. Pricing management: review draft markups, then add a separate reviewed publication workflow with price history and rollback. Keep the approved tiered pricing strategy separate from current live defaults until supplier RUB conversion and fees are verified.
 4. Supplier diagnostics: explicit, read-only API connectivity checks and catalog sync timestamps.
 5. Content/SEO management and customer support tools.
+6. Reconcile Pally fees, refunds and supplier charges before presenting net profit.
 6. Role management and optional second-factor authentication before granting more than one administrator.
 
 ## Test strategy

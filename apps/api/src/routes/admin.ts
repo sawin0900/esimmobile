@@ -305,6 +305,140 @@ export async function adminRoutes(app: FastifyInstance) {
     }
   });
 
+  app.get("/api/admin/finance", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const now = new Date();
+    const to = typeof query.to === "string" && !Number.isNaN(Date.parse(query.to)) ? new Date(query.to) : now;
+    const requestedFrom = typeof query.from === "string" && !Number.isNaN(Date.parse(query.from))
+      ? new Date(query.from)
+      : new Date(to.getTime() - 29 * 24 * 60 * 60 * 1000);
+    const from = new Date(Math.max(requestedFrom.getTime(), to.getTime() - 89 * 24 * 60 * 60 * 1000));
+    if (from > to) return reply.code(400).send({ error: "Некорректный диапазон дат" });
+    const financeWhere = { status: "PAID", currency: "RUB", paidAt: { gte: from, lte: to } };
+    const [totalPaidCount, payments] = await Promise.all([
+      prisma.payment.count({ where: financeWhere }),
+      prisma.payment.findMany({
+        where: financeWhere,
+        select: { amount: true, currency: true, paidAt: true, order: { select: { total: true, supplierCost: true } } },
+        orderBy: { paidAt: "asc" },
+        take: 10000,
+      }),
+    ]);
+    const days = new Map<string, { revenue: number; revenueWithCostSnapshot: number; supplierCost: number; paidCount: number; missingCostCount: number }>();
+    let revenue = 0;
+    let revenueWithCostSnapshot = 0;
+    let supplierCost = 0;
+    let missingCostCount = 0;
+    for (const payment of payments) {
+      const amount = Number(payment.amount);
+      const cost = payment.order?.supplierCost == null ? null : Number(payment.order.supplierCost);
+      revenue += amount;
+      if (cost == null) missingCostCount += 1;
+      else { supplierCost += cost; revenueWithCostSnapshot += amount; }
+      const key = (payment.paidAt || to).toISOString().slice(0, 10);
+      const day = days.get(key) || { revenue: 0, revenueWithCostSnapshot: 0, supplierCost: 0, paidCount: 0, missingCostCount: 0 };
+      day.revenue += amount;
+      day.paidCount += 1;
+      if (cost == null) day.missingCostCount += 1;
+      else { day.supplierCost += cost; day.revenueWithCostSnapshot += amount; }
+      days.set(key, day);
+    }
+    return {
+      from: from.toISOString(),
+      to: to.toISOString(),
+      currency: "RUB",
+      paidCount: totalPaidCount,
+      truncated: totalPaidCount > payments.length,
+      revenue: revenue.toFixed(2),
+      supplierCost: supplierCost.toFixed(2),
+      revenueWithCostSnapshot: revenueWithCostSnapshot.toFixed(2),
+      grossProfitEstimate: (revenueWithCostSnapshot - supplierCost).toFixed(2),
+      missingCostCount,
+      pallyFees: null,
+      netProfit: null,
+      days: [...days.entries()].map(([date, value]) => ({
+        date,
+        ...value,
+        grossProfitEstimate: (value.revenueWithCostSnapshot - value.supplierCost).toFixed(2),
+        revenueWithCostSnapshot: value.revenueWithCostSnapshot.toFixed(2),
+        revenue: value.revenue.toFixed(2),
+        supplierCost: value.supplierCost.toFixed(2),
+      })),
+      note: "Оценка до комиссий Pally, возвратов, FX и прочих расходов. Данные основаны на оплаченных платежах и сохранённых снимках себестоимости.",
+    };
+  });
+
+  app.get("/api/admin/audit-log", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const [total, items] = await Promise.all([
+      prisma.adminAuditLog.count(),
+      prisma.adminAuditLog.findMany({
+        skip, take: limit, orderBy: { createdAt: "desc" },
+        select: { id: true, actorEmail: true, action: true, entityType: true, entityId: true, details: true, createdAt: true },
+      }),
+    ]);
+    return { items, page, limit, total };
+  });
+
+  app.get("/api/admin/catalog/pricing-drafts", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const [total, items] = await Promise.all([
+      prisma.catalogPricingDraft.count(),
+      prisma.catalogPricingDraft.findMany({ skip, take: limit, orderBy: { updatedAt: "desc" } }),
+    ]);
+    return { items: items.map(item => ({ ...item, supplierPrice: item.supplierPrice.toString(), markupPercent: item.markupPercent.toString(), retailPrice: item.retailPrice.toString() })), page, limit, total };
+  });
+
+  app.put("/api/admin/catalog/:id/pricing-draft", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const id = (request.params as { id?: string }).id || "";
+    const body = request.body && typeof request.body === "object" && !Array.isArray(request.body)
+      ? request.body as Record<string, unknown>
+      : {};
+    const productName = typeof body.productName === "string" ? body.productName.trim().slice(0, 200) : "";
+    const supplierPrice = typeof body.supplierPrice === "string" || typeof body.supplierPrice === "number" ? Number(body.supplierPrice) : NaN;
+    const markupPercent = typeof body.markupPercent === "string" || typeof body.markupPercent === "number" ? Number(body.markupPercent) : NaN;
+    if (!id || id.length > 128 || !productName || !Number.isFinite(supplierPrice) || supplierPrice <= 0 || supplierPrice > 10000000 || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 200) {
+      return reply.code(400).send({ error: "Проверьте товар, закупочную цену и наценку (0–200%)" });
+    }
+    const retailPrice = Math.ceil(supplierPrice * (1 + markupPercent / 100));
+    const previous = await prisma.catalogPricingDraft.findUnique({ where: { productId: id } });
+    const saved = await prisma.$transaction(async tx => {
+      const draft = await tx.catalogPricingDraft.upsert({
+        where: { productId: id },
+        create: { productId: id, productName, supplierPrice, markupPercent, retailPrice, updatedByEmail: user.email, status: "DRAFT" },
+        update: { productName, supplierPrice, markupPercent, retailPrice, updatedByEmail: user.email, status: "DRAFT" },
+      });
+      await tx.adminAuditLog.create({
+        data: {
+          actorEmail: user.email,
+          action: previous ? "CATALOG_PRICE_DRAFT_UPDATED" : "CATALOG_PRICE_DRAFT_CREATED",
+          entityType: "CATALOG_PRODUCT",
+          entityId: id,
+          details: {
+            productName,
+            previousMarkupPercent: previous?.markupPercent.toString() ?? null,
+            markupPercent: markupPercent.toFixed(2),
+            supplierPrice: supplierPrice.toFixed(2),
+            retailPrice: retailPrice.toFixed(2),
+            status: "DRAFT",
+          },
+        },
+      });
+      return draft;
+    });
+    return { item: { ...saved, supplierPrice: saved.supplierPrice.toString(), markupPercent: saved.markupPercent.toString(), retailPrice: saved.retailPrice.toString() }, published: false };
+  });
+
   app.get("/api/admin/catalog", async (request, reply) => {
     const user = await requireAdmin(request, reply);
     if (!user) return;
@@ -312,7 +446,15 @@ export async function adminRoutes(app: FastifyInstance) {
       const raw = await foxreload.getAllEsimProducts();
       const all = extractCatalogItems(raw);
       const filtered = filterCatalogProducts(all);
-      const items = filtered.products.map(product => applyRetailPricing(product));
+      const [drafts, pricedItems] = await Promise.all([
+        prisma.catalogPricingDraft.findMany({ select: { productId: true, markupPercent: true, retailPrice: true, status: true, updatedAt: true } }),
+        Promise.resolve(filtered.products.map(product => ({ ...applyRetailPricing(product), supplierPrice: String(product.price) }))),
+      ]);
+      const draftByProduct = new Map(drafts.map(draft => [draft.productId, draft]));
+      const items = pricedItems.map(product => {
+        const draft = draftByProduct.get(product.id);
+        return { ...product, pricingDraft: draft ? { markupPercent: draft.markupPercent.toString(), retailPrice: draft.retailPrice.toString(), status: draft.status, updatedAt: draft.updatedAt } : null };
+      });
       return {
         items,
         total: items.length,

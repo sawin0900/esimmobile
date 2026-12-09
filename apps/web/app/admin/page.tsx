@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-type Tab = "overview" | "orders" | "payments" | "users" | "esims" | "catalog" | "webhooks" | "integrations";
+type Tab = "overview" | "orders" | "payments" | "users" | "esims" | "catalog" | "finance" | "audit" | "webhooks" | "integrations";
 type Row = Record<string, any>;
 
 const tabs: { id: Tab; label: string }[] = [
@@ -13,6 +13,8 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "users", label: "Пользователи" },
   { id: "esims", label: "Профили eSIM" },
   { id: "catalog", label: "Каталог FoxReload" },
+  { id: "finance", label: "Финансы" },
+  { id: "audit", label: "Журнал действий" },
   { id: "webhooks", label: "Вебхуки" },
   { id: "integrations", label: "Интеграции" },
 ];
@@ -75,6 +77,32 @@ function RemoteStatusButton({ url, label }: { url: string; label: string }) {
     }
   }
   return <div className="adminRemoteCheck"><button type="button" onClick={check} disabled={loading}>{loading ? "Проверяем…" : label}</button>{result && <small>{result.remoteStatus || "Ответ получен"} · {date(result.checkedAt)}</small>}{error && <small className="adminErrorText">{error}</small>}</div>;
+}
+
+function CatalogPricingEditor({ row, onSaved }: { row: Row; onSaved: () => void }) {
+  const supplierPrice = Number(row.supplierPrice);
+  const initialMarkup = row.pricingDraft?.markupPercent ?? (supplierPrice > 0 ? Math.max(0, (Number(row.price) / supplierPrice - 1) * 100).toFixed(2) : "15");
+  const [markup, setMarkup] = useState(String(initialMarkup));
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const preview = Number.isFinite(Number(markup)) && Number(markup) >= 0 ? Math.ceil(supplierPrice * (1 + Number(markup) / 100)) : null;
+  async function save() {
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/admin/catalog/" + encodeURIComponent(row.id) + "/pricing-draft", {
+        method: "PUT", credentials: "include", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productName: row.name, supplierPrice, markupPercent: Number(markup) }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || "Не удалось сохранить черновик");
+      setMessage("Черновик сохранён");
+      onSaved();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка сохранения"); }
+    finally { setSaving(false); }
+  }
+  return <div className="adminPriceEditor"><div><input aria-label={"Наценка для " + row.name} inputMode="decimal" value={markup} onChange={event => setMarkup(event.target.value)} /><small>Наценка, %</small></div><strong>{preview == null ? "—" : money(preview)}</strong><button type="button" onClick={save} disabled={saving || preview == null || Number(markup) > 200}>{saving ? "Сохраняем…" : "Сохранить черновик"}</button>{message && <small>{message}</small>}{error && <small className="adminErrorText">{error}</small>}</div>;
 }
 
 function PallyWebhookList() {
@@ -144,6 +172,8 @@ export default function AdminPage() {
       users: "/api/admin/users?page=" + page + "&limit=50" + (search ? "&q=" + encodeURIComponent(search) : ""),
       esims: "/api/admin/esims?page=" + page + "&limit=50",
       catalog: "/api/admin/catalog",
+      finance: "/api/admin/finance",
+      audit: "/api/admin/audit-log?page=" + page + "&limit=50",
       webhooks: "/api/admin/webhooks/foxreload?page=" + page + "&limit=50",
       integrations: "/api/admin/overview",
     };
@@ -165,7 +195,7 @@ export default function AdminPage() {
         <nav className="adminNav" aria-label="Разделы админ-панели">
           {tabs.map(item => <button key={item.id} className={tab === item.id ? "isActive" : ""} onClick={() => setTab(item.id)}>{item.label}</button>)}
         </nav>
-        <div className="adminSideBottom"><span>Режим просмотра</span><small>Платежи и закупки не запускаются из панели</small><Link href="/">← На сайт</Link></div>
+        <div className="adminSideBottom"><span>Безопасное управление</span><small>Цены сохраняются только как черновики. Платежи и закупки не запускаются</small><Link href="/">← На сайт</Link></div>
       </aside>
 
       <section className="adminMain">
@@ -209,8 +239,10 @@ export default function AdminPage() {
 
         {!loading && !error && tab === "esims" && <section className="adminPanel"><h2>Выданные профили eSIM</h2><p className="adminPanelIntro">Показываем только метаданные профиля. Ключи активации и зашифрованные данные не раскрываются в админ-таблице.</p><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Профиль ID</th><th>Покупатель</th><th>Заказ</th><th>Товар</th><th>FoxReload Item</th><th>Статус</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.id}</td><td>{row.order?.user?.email || "—"}</td><td>{row.orderId || "—"}</td><td>{row.order?.productName || "—"}</td><td>{row.remoteItemId || "—"}</td><td>{statusLabel(row.status)}</td></tr>)}</tbody></table></div></section>}
 
-        {!loading && !error && tab === "catalog" && <section className="adminPanel"><div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Проверка текущего каталога поставщика. Только чтение.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> товаров <span>получено: {data?.fetched ?? 0}</span><span>дубликатов: {data?.duplicatesRemoved ?? 0}</span></div></div><div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>ID FoxReload</th><th>Цена продажи</th><th>Параметры</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.id}</td><td>{money(row.price)}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td></tr>)}</tbody></table></div><p className="adminFootnote">Исключено при проверке: {data?.excluded ?? 0}. Никакие заказы и списания не выполнялись.</p></section>}
+        {!loading && !error && tab === "catalog" && <section className="adminPanel"><div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Проверка каталога и подготовка черновиков розничных цен. Публикация цен пока отключена.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> товаров <span>получено: {data?.fetched ?? 0}</span><span>дубликатов: {data?.duplicatesRemoved ?? 0}</span></div></div><div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>ID FoxReload</th><th>Закупка</th><th>Текущая цена</th><th>Параметры</th><th>Черновик цены</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.id}</td><td>{money(row.supplierPrice)}</td><td>{money(row.price)}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td><td><CatalogPricingEditor row={row} onSaved={refresh} /></td></tr>)}</tbody></table></div><p className="adminFootnote">Исключено при проверке: {data?.excluded ?? 0}. Никакие заказы и списания не выполнялись.</p></section>}
 
+        {!loading && !error && tab === "finance" && data && <><div className="adminMetrics"><Metric label="Оплачено транзакций" value={data.paidCount ?? 0} /><Metric label="Выручка" value={money(data.revenue)} /><Metric label="Выручка с подтверждённой себестоимостью" value={money(data.revenueWithCostSnapshot)} /><Metric label="Себестоимость по снимкам" value={money(data.supplierCost)} /><Metric label="Валовая прибыль (оценка)" value={money(data.grossProfitEstimate)} /><Metric label="Без снимка себестоимости" value={data.missingCostCount ?? 0} /><Metric label="Комиссии Pally" value="Нет данных" detail="Нужно сверять с отчётом провайдера" /></div><section className="adminPanel"><h2>Динамика оплаченных платежей</h2><p className="adminPanelIntro">Период: {date(data.from)} — {date(data.to)}. Максимум 90 дней.</p><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Платежей</th><th>Выручка</th><th>Себестоимость</th><th>Валовая прибыль</th><th>Без себестоимости</th></tr></thead><tbody>{(data.days || []).map((row: Row) => <tr key={row.date}><td>{row.date}</td><td>{row.paidCount}</td><td>{money(row.revenue)}</td><td>{money(row.supplierCost)}</td><td>{money(row.grossProfitEstimate)}</td><td>{row.missingCostCount}</td></tr>)}</tbody></table></div><p className="adminFootnote">{data.note}</p></section></>}
+        {!loading && !error && tab === "audit" && data && <section className="adminPanel"><h2>Неизменяемый журнал действий администраторов</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Администратор</th><th>Действие</th><th>Объект</th><th>Детали</th></tr></thead><tbody>{(data.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.actorEmail}</td><td>{statusLabel(row.action)}</td><td>{row.entityType} · {row.entityId || "—"}</td><td><code>{JSON.stringify(row.details)}</code></td></tr>)}</tbody></table></div></section>}
         {!loading && !error && tab === "webhooks" && <><section className="adminPanel"><h2>События FoxReload</h2><div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Event ID</th><th>Тип</th><th>Заказ поставщика</th><th>Статус</th><th>Ошибка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.id}</td><td>{row.type}</td><td>{row.remoteOrderId || "—"}</td><td>{statusLabel(row.status)}</td><td>{row.lastError || "—"}</td></tr>)}</tbody></table></div></section><section className="adminPanel"><h2>События Pally</h2><PallyWebhookList /></section></>}
 
         {!loading && !error && tab === "integrations" && data && <section className="adminPanel"><h2>Состояние конфигурации</h2><p className="adminPanelIntro">Показываем только наличие настроек. Секреты и API-ключи не раскрываются. Это не сетевой тест сервисов.</p><div className="adminStates">
@@ -222,8 +254,8 @@ export default function AdminPage() {
           <StateLine label="Шифрование eSIM" configured={!!data.integrations?.esimEncryption?.configured} detail="32-байтовый ключ AES-256-GCM задан" />
           <StateLine label="Fulfillment worker" configured={!!data.integrations?.fulfillmentWorker?.tokenConfigured} detail="Токен внутреннего worker задан; запуск не выполняется" />
         </div><div className="adminDiagnosticChecks"><strong>Проверки доступности (только чтение)</strong><RemoteStatusButton url="/api/admin/integrations/database-check" label="Проверить PostgreSQL" /><RemoteStatusButton url="/api/admin/integrations/foxreload-check" label="Проверить FoxReload API" /><small>Pally проверяется безопасным запросом статуса конкретного счёта в разделе «Платежи». Счета и заказы не создаются.</small></div></section>}
-        {!loading && !error && ["orders", "payments", "users", "esims", "webhooks"].includes(tab) && data && <Pager page={page} total={data.total ?? 0} limit={50} onChange={setPage} />}
-        <footer className="adminFooter">eSIM Mobile Admin · безопасный режим просмотра · без реальных платежей и закупок</footer>
+        {!loading && !error && ["orders", "payments", "users", "esims", "webhooks", "audit"].includes(tab) && data && <Pager page={page} total={data.total ?? 0} limit={50} onChange={setPage} />}
+        <footer className="adminFooter">eSIM Mobile Admin · черновики цен и аудит · без реальных платежей и закупок</footer>
       </section>
     </main>
   );

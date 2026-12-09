@@ -127,3 +127,33 @@ model PallyWebhookEvent {
   @@index([verificationStatus, receivedAt])
   @@index([orderId, receivedAt])
 }
+
+
+model CatalogPricingDraft {
+  id              String   @id @default(cuid())
+  productId       String   @unique
+  productName     String
+  supplierPrice   Decimal  @db.Decimal(12, 2)
+  markupPercent   Decimal  @db.Decimal(5, 2)
+  retailPrice     Decimal  @db.Decimal(12, 2)
+  currency        String   @default("RUB")
+  status          String   @default("DRAFT")
+  updatedByEmail  String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, updatedAt])
+}
+
+model AdminAuditLog {
+  id          String   @id @default(cuid())
+  actorEmail  String
+  action      String
+  entityType  String
+  entityId    String?
+  details     Json
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId, createdAt])
+}
