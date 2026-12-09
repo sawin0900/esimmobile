@@ -402,7 +402,7 @@ export function createApp(
               enotCredited: input.credited,
               enotCommissionAmount: commission,
               enotPayTime: input.payTime,
-              paidAt: input.payTime,
+              paidAt: new Date(),
             },
           });
           if (updated.count === 0) {
