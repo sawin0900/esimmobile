@@ -59,7 +59,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
 
     const rawToken = randomToken();
     const expiresAt = new Date(now.getTime() + EMAIL_VERIFICATION_TTL);
-    let pending;
+    let pending: { id: string };
     try {
       pending = await prisma.pendingRegistration.create({
         data: { email, name: name || null, passwordHash, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt },
@@ -75,7 +75,14 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
       try {
         await (options.sendVerificationEmail || sendEmailVerificationEmail)(email, rawToken);
       } catch (error) {
-        await prisma.pendingRegistration.deleteMany({ where: { id: pending.id } });
+        try {
+          await prisma.pendingRegistration.deleteMany({ where: { id: pending.id } });
+        } catch (cleanupError) {
+          app.log.error(
+            { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", pendingRegistrationId: pending.id },
+            "Failed to clean up pending registration after email delivery failure",
+          );
+        }
         app.log.error(
           { errorName: error instanceof Error ? error.name : "UnknownError", pendingRegistrationId: pending.id },
           "Email verification delivery failed",
