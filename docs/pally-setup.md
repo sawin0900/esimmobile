@@ -1,13 +1,14 @@
 # Pally payment integration
 
-The Pally API client and a server-side checkout endpoint are implemented. Checkout is disabled by default and cannot create bills unless `PALLY_CHECKOUT_ENABLED=true`, `PALLY_API_TOKEN`, and `PALLY_SHOP_ID` are configured.
+The Pally API client, server-side checkout endpoint, payment postback receiver, and refund postback receiver are implemented. Checkout is disabled by default and cannot create bills unless `PALLY_CHECKOUT_ENABLED=true`, `PALLY_API_TOKEN`, and `PALLY_SHOP_ID` are configured.
 
 ## Required account setup
 
 1. The Pally shop must be moderated/approved.
 2. Add the production server's public IP to Pally's API allowlist.
 3. Store the API token and shop ID only in the deployment environment / GitHub Secrets. Never put them in the browser, repository, or chat.
-4. Configure the Pally Result URL only after the signed postback receiver is deployed and tested.
+4. Configure the Pally Result URL and separate Refund URL only after the respective receivers are deployed and tested.
+5. Refund status lookup/API access may require activation by Pally support. Confirm access with Pally before relying on live refund callbacks.
 
 ## API client
 
@@ -27,7 +28,8 @@ The bill request carries the local order ID, amount, shop ID, currency, payment 
 - Verify `UPPERCASE(MD5(Amount + ":" + Currency + ":" + BillId + ":" + PaymentId + ":" + Id + ":" + API_TOKEN))` using constant-time comparison.
 - `order_id` is optional in Pally refund creation. If `InvId` is absent from the callback, correlate the payment by the stored unique `BillId`; if `InvId` is present, require it to match the local order.
 - A signed `SUCCESS` callback is not sufficient: fetch `GET /refund/status?id=<refund_id>` and require `success=true`, `status=SUCCESS`, matching refund ID, payment entity ID, amount and currency.
-- A confirmed full refund moves a paid payment to `REFUNDED` and its order to `refunded`. A partial refund moves it to `REFUND_REVIEW` and the order to `payment_review`; multiple/ambiguous partial refunds require manual provider reconciliation.
+- A confirmed full refund moves a paid payment to `REFUNDED` and its order to `refunded`. A partial refund moves it to `REFUND_REVIEW` and the order to `payment_review`.
+- A repeat callback for the same verified refund ID is idempotent. A different refund ID received after the payment is already `REFUNDED` is not silently discarded; it is recorded as `REFUND_REVIEW` for manual provider reconciliation.
 - Failed refunds are acknowledged without changing payment state. Non-final or unverifiable callbacks are rejected for provider retry/review.
 - The order status change prevents a queued but not-yet-started order from being picked up by the fulfillment worker. This integration does not revoke eSIM profiles already delivered; those cases require manual support/provider review.
 - Full and partial refund creation endpoints are account-gated by Pally support. The application does not issue refunds automatically; API methods are documented for future, explicitly authorized admin workflows only.
@@ -45,6 +47,8 @@ The bill request carries the local order ID, amount, shop ID, currency, payment 
 
 ## Current state
 
-The `main` branch contains the server-side Pally API client, signed postback receiver, remote status confirmation and unit tests. Checkout creation is implemented behind `PALLY_CHECKOUT_ENABLED=true` and remains disabled by default (`false` in `.env.example`). When enabled, `POST /api/checkout` requires an authenticated `esim_session`, a valid `Idempotency-Key`, a live eSIM product fetched server-side, and a supported payment method. The amount is taken from the server's RUB catalog response, never from the browser. Retail prices are calculated centrally by the API from FoxReload's RUB supplier price. `ESIM_DEFAULT_MARKUP_PERCENT` defaults to a provisional 15%; `ESIM_MAX_MARKUP_PERCENT` defaults to 30% and is a hard ceiling on markup over supplier cost. The API applies the same whole-ruble upward-rounded price to catalogue, search, product detail, and Pally checkout. The 15% default is a starting configuration, not a verified comparison against competitor prices. The separate business rule not to exceed market prices by more than 20–30% requires current competitor price checks before production launch; the code cannot infer market prices from FoxReload's wholesale feed. An uncertain Pally bill-creation result is marked `BILL_CREATE_UNKNOWN` and is not retried automatically, preventing duplicate invoices. No live callback URL should be registered until deployment and configuration, and no FoxReload purchase or eSIM delivery is initiated by checkout or the Pally receiver. The Pally shop must be moderated and production credentials configured before live use.
+The `main` branch contains the server-side Pally API client, signed payment and refund postback receivers, remote status confirmation, refund review handling, and automated tests. Checkout creation is implemented behind `PALLY_CHECKOUT_ENABLED=true` and remains disabled by default (`false` in `.env.example`). When enabled, `POST /api/checkout` requires an authenticated `esim_session`, a valid `Idempotency-Key`, a live eSIM product fetched server-side, and a supported payment method. The amount is taken from the server's RUB catalog response, never from the browser. Retail prices are calculated centrally by the API from FoxReload's RUB supplier price. `ESIM_DEFAULT_MARKUP_PERCENT` defaults to a provisional 15%; `ESIM_MAX_MARKUP_PERCENT` defaults to 30% and is a hard ceiling on markup over supplier cost. The API applies the same whole-ruble upward-rounded price to catalogue, search, product detail, and Pally checkout. The 15% default is a starting configuration, not a verified comparison against competitor prices. The separate business rule not to exceed market prices by more than 20–30% requires current competitor price checks before production launch; the code cannot infer market prices from FoxReload's wholesale feed. An uncertain Pally bill-creation result is marked `BILL_CREATE_UNKNOWN` and is not retried automatically, preventing duplicate invoices. No live callback URL should be registered until deployment and configuration, and no FoxReload purchase or eSIM delivery is initiated by checkout or the Pally receiver. The Pally shop must be moderated and production credentials configured before live use.
 
 The product detail page includes a gated payment panel with bank-card and SBP selection. It redirects only to a validated HTTPS Pally payment URL and retains the idempotency key if the customer retries after a request error. The browser-facing switch is `NEXT_PUBLIC_CHECKOUT_ENABLED`; keep it `false` together with `PALLY_CHECKOUT_ENABLED=false` until the complete payment and fulfilment flow has been reviewed. Enabling only the public UI switch does not enable server-side checkout.
+
+No production Pally credentials, Result URL, Refund URL, refund API activation, live payment, or refund have been configured or verified by this source-code work.
