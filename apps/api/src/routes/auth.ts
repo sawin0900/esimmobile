@@ -209,13 +209,16 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     return { ok: true, message: "Электронная почта подтверждена. Теперь можно войти." };
   });
 
-  app.post("/api/auth/login", async (req, reply) => {
-    const ip = req.ip || "unknown";
-    if (!await enforceRateLimit(req, reply, rateLimitStore, `login:${ip}`, 10, 60000, {
-      statusCode: 429,
-      error: "Too Many Requests",
-      message: "Слишком много попыток",
-    })) return;
+  app.post("/api/auth/login", {
+    preHandler: async (req, reply) => {
+      const ip = req.ip || "unknown";
+      if (!await enforceRateLimit(req, reply, rateLimitStore, `login:${ip}`, 10, 60000, {
+        statusCode: 429,
+        error: "Too Many Requests",
+        message: "Слишком много попыток",
+      })) return reply;
+    },
+  }, async (req, reply) => {
     const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as any;
     const email = String(b.email || "").trim().toLowerCase();
     const password = String(b.password || "");

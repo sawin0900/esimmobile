@@ -356,9 +356,9 @@ test("login rate limit returns 429 after ten requests from one IP", async () => 
         url: "/api/auth/login",
         remoteAddress,
         headers: { "x-forwarded-for": `203.0.113.${attempt + 1}` },
-        payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
+        payload: { email: "a".repeat(255), password: "WrongPass123" },
       });
-      assert.notEqual(response.statusCode, 429);
+      assert.equal(response.statusCode, 400);
     }
 
     const limited = await app.inject({
@@ -366,7 +366,7 @@ test("login rate limit returns 429 after ten requests from one IP", async () => 
       url: "/api/auth/login",
       remoteAddress,
       headers: { "x-forwarded-for": "203.0.113.99" },
-      payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
+      payload: { email: "a".repeat(255), password: "WrongPass123" },
     });
     assert.equal(limited.statusCode, 429);
     assert.deepEqual(limited.json(), {
@@ -379,9 +379,9 @@ test("login rate limit returns 429 after ten requests from one IP", async () => 
       method: "POST",
       url: "/api/auth/login",
       remoteAddress: "198.51.100.92",
-      payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
+      payload: { email: "a".repeat(255), password: "WrongPass123" },
     });
-    assert.notEqual(anotherIp.statusCode, 429);
+    assert.equal(anotherIp.statusCode, 400);
   } finally {
     await app.close();
   }
@@ -416,7 +416,7 @@ test("auth routes fail closed with 503 when rate-limit storage fails", async () 
       method: "POST",
       url: "/api/auth/login",
       remoteAddress: "198.51.100.96",
-      payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
+      payload: { email: "a".repeat(255), password: "x".repeat(129) },
     });
     assert.equal(response.statusCode, 503);
     assert.deepEqual(response.json(), { error: "Сервис временно недоступен" });
