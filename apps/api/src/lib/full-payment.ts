@@ -11,9 +11,3 @@ export function isFullPayment(orderTotal: string | null, paymentAmount: string |
   return expected !== null && paid !== null && expected > 0n && paid === expected;
 }
 
-/** Exact, fail-closed check that a refund covers at least the original payment. */
-export function isAtLeastAmount(refundAmount: string | null, originalAmount: string | null): boolean {
-  const refund = toMinorUnits(refundAmount);
-  const original = toMinorUnits(originalAmount);
-  return refund !== null && original !== null && refund > 0n && original > 0n && refund >= original;
-}
