@@ -29,6 +29,15 @@ test("product detail delegates purchase UI and checkout remains disabled by defa
   assert.doesNotMatch(productPage, /<Link[^>]*>\s*(?:Купить|Оплатить|Оформить заказ)\s*<\/Link>/);
 });
 
+test("standalone information pages restore readable headings, paragraphs, and lists", async () => {
+  const styles = await source("../app/globals.css");
+  assert.match(styles, /\\.draftDocument h2/);
+  assert.match(styles, /\\.draftDocument ul/);
+  assert.match(styles, /list-style: disc/);
+  assert.match(styles, /line-height: 1\\.8/);
+  assert.match(styles, /@media \\(max-width: 600px\\)/);
+});
+
 test("all web pages identify the draft and remain out of search indexes", async () => {
   const [layout, robots] = await Promise.all([
     source("../app/layout.tsx"),
