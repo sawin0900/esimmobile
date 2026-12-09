@@ -195,7 +195,7 @@ export default function AdminPage() {
         <nav className="adminNav" aria-label="Разделы админ-панели">
           {tabs.map(item => <button key={item.id} className={tab === item.id ? "isActive" : ""} onClick={() => setTab(item.id)}>{item.label}</button>)}
         </nav>
-        <nav className="adminNav" aria-label="Поддержка и продажи"><Link href="/admin/support">Обращения покупателей</Link><Link href="/admin/promos">Промокоды</Link></nav>
+        <nav className="adminNav" aria-label="Поддержка и продажи"><Link href="/admin/support">Обращения покупателей</Link><Link href="/admin/promos">Промокоды</Link><Link href="/admin/reconciliation">Очередь сверки</Link></nav>
         <div className="adminSideBottom"><span>Безопасное управление</span><small>Цены сохраняются только как черновики. Платежи и закупки не запускаются</small><Link href="/">← На сайт</Link></div>
       </aside>
 
