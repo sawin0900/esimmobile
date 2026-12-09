@@ -5,6 +5,7 @@ import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@
 import CountryFlag from "@/components/CountryFlag";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
 import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
+import { getCountryCodes, productIncludesCountry } from "@/lib/catalog-country.mjs";
 
 export type Product = {
   id: string;
@@ -76,8 +77,7 @@ export default function CatalogClient({
   const countries = useMemo(() => {
     const set = new Set<string>();
     uniqueProducts.forEach(p => {
-      const c = p.attributes?.country_code;
-      if (c) set.add(c);
+      getCountryCodes(p.attributes?.country_code).forEach((code) => set.add(code));
     });
     return Array.from(set).sort();
   }, [uniqueProducts]);
@@ -113,7 +113,7 @@ export default function CatalogClient({
         );
       });
     }
-    if (country) list = list.filter(p => p.attributes?.country_code === country);
+    if (country) list = list.filter(p => productIncludesCountry(p.attributes?.country_code, country));
     if (scope === "country") list = list.filter(p => {
       const code = String(p.attributes?.country_code || "");
       return Boolean(code) && !code.includes(",") && code.length === 2;
