@@ -428,6 +428,8 @@ export function createApp(
       },
       markRefund: async (paymentId, refundAmount) => {
         await prisma.$transaction(async tx => {
+          // Serialize ENOT refunds with eSIM finalization on the same Payment row.
+          await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;
           const payment = await tx.payment.findUnique({ where: { id: paymentId } });
           if (!payment || payment.provider !== "ENOT") throw new Error("ENOT payment not found");
           const fullRefund = refundAmount !== null && Number(refundAmount) >= Number(payment.amount.toString());
