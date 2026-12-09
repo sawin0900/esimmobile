@@ -50,7 +50,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Audit dependencies for high and critical vulnerabilities
+      - name: Audit dependencies for moderate and higher vulnerabilities
         run: pnpm audit --audit-level=moderate
 
       - name: Apply Prisma migrations to a fresh PostgreSQL database
