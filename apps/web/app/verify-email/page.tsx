@@ -11,7 +11,7 @@ export default function VerifyEmailPage() {
   const [success, setSuccess] = useState(false);
 
   async function verifyEmail() {
-    const token = new URLSearchParams(window.location.search).get("token") || "";
+    const token = new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
     if (!/^[a-f0-9]{64}$/i.test(token)) {
       setMessage("Ссылка недействительна или срок её действия истёк.");
       return;
