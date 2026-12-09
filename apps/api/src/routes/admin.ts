@@ -3,7 +3,7 @@ import { prisma, findSession } from "../lib/auth";
 import { isAdminEmail } from "../lib/admin-auth";
 import * as foxreload from "../services/foxreload";
 import { isPallyConfigured, getPallyPaymentStatus } from "../services/pally";
-import { applyRetailPricing, getRecommendedMarkup, calculateRecommendedRetailPrice } from "../lib/retail-pricing";
+import { applyRetailPricing, getRecommendedMarkup, calculateRecommendedRetailPrice, calculatePaymentAwarePrice } from "../lib/retail-pricing";
 import { extractCatalogItems, filterCatalogProducts } from "../lib/catalog";
 
 const COOKIE = "esim_session";
@@ -410,7 +410,18 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!id || id.length > 128 || !productName || !Number.isFinite(supplierPrice) || supplierPrice <= 0 || supplierPrice > 10000000 || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 200) {
       return reply.code(400).send({ error: "Проверьте товар, закупочную цену и наценку (0–200%)" });
     }
-    const retailPrice = Math.ceil(supplierPrice * (1 + markupPercent / 100));
+    const paymentMethod = body.paymentMethod === "usdt_trc20" || body.paymentMethod === "usdt_erc20" ? body.paymentMethod : "sbp";
+    const usdtRubRate = typeof body.usdtRubRate === "string" || typeof body.usdtRubRate === "number" ? Number(body.usdtRubRate) : 0;
+    let paymentPricing;
+    try {
+      paymentPricing = calculatePaymentAwarePrice(supplierPrice, markupPercent, paymentMethod, usdtRubRate);
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : "Не удалось рассчитать комиссию" });
+    }
+    if (!paymentPricing.isWithinPaymentLimits) {
+      return reply.code(400).send({ error: `Цена ${paymentPricing.retailPrice} ₽ не входит в лимиты выбранного способа оплаты (${paymentPricing.minimumPayment}–${paymentPricing.maximumPayment} ₽)` });
+    }
+    const retailPrice = paymentPricing.retailPrice;
     const previous = await prisma.catalogPricingDraft.findUnique({ where: { productId: id } });
     const saved = await prisma.$transaction(async tx => {
       const draft = await tx.catalogPricingDraft.upsert({
@@ -459,7 +470,7 @@ export async function adminRoutes(app: FastifyInstance) {
       const items = pricedItems.map(product => {
         const draft = draftByProduct.get(product.id);
         const recommendation = getRecommendedMarkup(product.attributes?.internet_gb, { name: product.name, attributes: product.attributes });
-        const recommendedRetailPrice = calculateRecommendedRetailPrice(product.supplierPrice, recommendation.markupPercent);
+        const recommendedRetailPrice = calculateRecommendedRetailPrice(product.supplierPrice, recommendation.markupPercent);\n        const paymentAwareRecommendation = calculatePaymentAwarePrice(product.supplierPrice, recommendation.markupPercent, "sbp");
         return {
           ...product,
           recommendedMarkupPercent: recommendation.markupPercent,
