@@ -148,6 +148,34 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   }
 });
 
+test("login rate limit returns 429 after ten requests from one IP", async () => {
+  const app = createApp(services, { logger: false });
+  app.register(authRoutes);
+  const remoteAddress = "198.51.100.91";
+  try {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        remoteAddress,
+        payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
+      });
+      assert.equal(response.statusCode, 401);
+    }
+
+    const limited = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress,
+      payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
+    });
+    assert.equal(limited.statusCode, 429);
+    assert.deepEqual(limited.json(), { error: "Слишком много попыток" });
+  } finally {
+    await app.close();
+  }
+});
+
 test("registration rate limit returns 429 after five requests from one IP", async () => {
   const app = createApp(services, { logger: false });
   app.register(authRoutes);
