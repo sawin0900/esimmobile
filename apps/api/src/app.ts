@@ -18,7 +18,7 @@ import { serializeEnotSignaturePayload } from "./services/enot";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
 import { applyRetailPricing } from "./lib/retail-pricing";
 import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
-import { confirmPallyRefundPostback, type PallyRefundWebhookDependencies } from "./lib/pally-refund-webhook";
+import { classifyPallyRefundReplay, confirmPallyRefundPostback, type PallyRefundWebhookDependencies } from "./lib/pally-refund-webhook";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 import { createAsyncKeyedTtlCache, createAsyncTtlCache } from "./lib/async-cache";
 import { isAllowedRequestOrigin } from "./lib/request-origin";
@@ -615,16 +615,13 @@ export function createApp(
         const payment = await tx.payment.findUnique({ where: { id: paymentId }, include: { order: { select: { fulfillmentStatus: true } } } });
         if (!payment) throw new Error("Pally payment not found");
         const currentStatus = payment.status;
-        if (currentStatus === "REFUNDED") {
-          // A repeated delivery of the same refund is idempotent. A different refund ID
-          // after a completed refund is a second financial operation and needs review.
-          const priorRefund = await tx.pallyWebhookEvent.findFirst({
+        if (currentStatus === "REFUNDED" || currentStatus === "REFUND_REVIEW") {
+          const priorRefund = currentStatus === "REFUNDED" ? await tx.pallyWebhookEvent.findFirst({
             where: { transactionId: refundId, verificationStatus: { in: ["VERIFIED_REFUND", "REFUND_REVIEW"] } },
             select: { id: true },
-          });
-          return priorRefund ? "ALREADY_PROCESSED" as const : "REFUND_REVIEW" as const;
+          }) : null;
+          return classifyPallyRefundReplay(currentStatus, Boolean(priorRefund))!;
         }
-        if (currentStatus === "REFUND_REVIEW") return "REFUND_REVIEW" as const;
         if (currentStatus !== "PAID") throw new Error("Pally payment is not refundable in its current state");
         const toCents = (value: string) => { const [whole, fraction = ""] = value.split("."); return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0")); };
         const fullRefund = toCents(refundAmount) >= toCents(payment.amount.toString());
@@ -635,8 +632,17 @@ export function createApp(
         });
         if (updated.count === 0) {
           const latest = await tx.payment.findUnique({ where: { id: paymentId } });
-          if (latest?.status === "REFUNDED") return "ALREADY_PROCESSED" as const;
-          if (latest?.status === "REFUND_REVIEW") return "REFUND_REVIEW" as const;
+          if (latest?.status === "REFUNDED") {
+            // The first transaction may have committed the payment state before its
+            // webhook event is persisted. Without a matching refund ID, fail closed
+            // into manual review rather than acknowledging a distinct concurrent refund.
+            const priorRefund = await tx.pallyWebhookEvent.findFirst({
+              where: { transactionId: refundId, verificationStatus: { in: ["VERIFIED_REFUND", "REFUND_REVIEW"] } },
+              select: { id: true },
+            });
+            return classifyPallyRefundReplay(latest.status, Boolean(priorRefund))!;
+          }
+          if (latest?.status === "REFUND_REVIEW") return classifyPallyRefundReplay(latest.status, false)!;
           throw new Error("Pally payment changed during refund processing");
         }
         await tx.order.update({ where: { id: payment.orderId }, data: { status: fullRefund ? "refunded" : "payment_review" } });
