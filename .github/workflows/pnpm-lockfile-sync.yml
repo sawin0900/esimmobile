@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: pnpm-lockfile-sync-main
@@ -42,6 +43,7 @@ jobs:
         run: pnpm audit --audit-level=moderate
 
       - name: Commit lockfile changes
+        id: commit
         run: |
           if ! git diff --quiet -- pnpm-lock.yaml; then
             git config user.name "github-actions[bot]"
@@ -49,6 +51,14 @@ jobs:
             git add pnpm-lock.yaml
             git commit -m "chore: sync patched dependency lockfile"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "Lockfile is already current."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Trigger CI for refreshed lockfile
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main
