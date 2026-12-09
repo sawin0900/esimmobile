@@ -23,7 +23,7 @@ const labels: Record<string, string> = {
   CREATING: "Создаётся", PENDING: "Ожидает", PAID: "Оплачен", FAIL: "Ошибка",
   BILL_CREATE_UNKNOWN: "Нужна сверка", NOT_STARTED: "Не начато", QUEUED: "В очереди",
   IN_PROGRESS: "В работе", COMPLETED: "Завершено", REVIEW: "Ручная проверка",
-  RECEIVED: "Получено", PROCESSING: "Обработка", FAILED: "Ошибка",
+  RECEIVED: "Получено", PROCESSING: "Обработка", FAILED: "Ошибка", PROCESSING_ERROR: "Ошибка проверки", REJECTED: "Отклонено", VERIFIED_PAID: "Оплата подтверждена", ACKNOWLEDGED: "Принято",
 };
 
 function statusLabel(value: unknown) {
