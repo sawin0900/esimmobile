@@ -1403,3 +1403,20 @@ button, input, select { font: inherit; }
     font-weight:850;
   }
 }
+
+
+/* Unified FoxReload catalogue workspace */
+.adminCatalogControl { background:#fbfbff; }
+.adminCatalogControl .adminPanelHeading { align-items:flex-start; }
+.adminCatalogControl .adminPanelHeading button { padding:9px 12px; border:1px solid #e3e1f1; border-radius:9px; color:#51459d; background:#fff; font-size:11px; font-weight:800; cursor:pointer; }
+.adminCatalogFilters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin-top:17px; }
+.adminCatalogFilters label { display:grid; gap:7px; color:#686880; font-size:11px; font-weight:750; }
+.adminCatalogFilters input:not([type="checkbox"]),.adminCatalogFilters select { width:100%; min-width:0; padding:10px 11px; border:1px solid #e3e4ee; border-radius:9px; color:#292941; background:#fff; font:inherit; font-size:12px; }
+.adminCatalogFilters .adminCatalogCheckbox { display:flex; align-items:center; gap:9px; align-self:end; min-height:38px; }
+.adminCatalogCheckbox input { width:16px; height:16px; accent-color:#5b43df; }
+.adminCatalogWorkspace .adminMetrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.adminCatalogWorkspace .adminPanelHeading { flex-wrap:wrap; }
+.adminCatalogWorkspace .adminTableWrap table { min-width:1040px; }
+.adminCatalogWorkspace .adminPager { padding-top:16px; }
+@media(max-width:900px) { .adminCatalogFilters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:700px) { .adminCatalogWorkspace .adminMetrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.adminCatalogFilters { grid-template-columns:1fr; }.adminCatalogControl .adminPanelHeading { flex-direction:row; }.adminCatalogControl .adminPanelHeading button { flex:0 0 auto; } }
