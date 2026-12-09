@@ -13,6 +13,7 @@ test("Pally refund route stores a sanitized verified refund event", async () => 
     pallyRefundWebhook: {
       apiToken: token,
       getPaymentByOrderId: async orderId => ({ id: "payment-1", orderId, amount: "50.00", currency: "RUB", pallyBillId: "bill-1", status: "PAID" }),
+      getPaymentByBillId: async () => ({ id: "payment-1", orderId: "order-1", amount: "50.00", currency: "RUB", pallyBillId: "bill-1", status: "PAID" }),
       getRefundStatus: async () => ({ id: "refund-1", status: "SUCCESS", amount: "50.00", currency: "RUB", entity_type: "payment", entity_id: "provider-payment-1", success: true }),
       markRefund: async () => "REFUNDED",
     },
@@ -35,7 +36,7 @@ test("rejects forged Pally refund callbacks and records rejection", async () => 
   const app = createApp(services, {
     logger: false,
     pallyRefundWebhook: {
-      apiToken: "refund-route-test-token", getPaymentByOrderId: async () => null,
+      apiToken: "refund-route-test-token", getPaymentByOrderId: async () => null, getPaymentByBillId: async () => null,
       getRefundStatus: async () => ({}), markRefund: async () => "REFUNDED",
     },
     persistPallyWebhookEvent: async event => { stored.push(event); },
