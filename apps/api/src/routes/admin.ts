@@ -458,7 +458,7 @@ export async function adminRoutes(app: FastifyInstance) {
       const draftByProduct = new Map(drafts.map(draft => [draft.productId, draft]));
       const items = pricedItems.map(product => {
         const draft = draftByProduct.get(product.id);
-        const recommendation = getRecommendedMarkup(product.attributes?.internet_gb);
+        const recommendation = getRecommendedMarkup(product.attributes?.internet_gb, { name: product.name, attributes: product.attributes });
         const recommendedRetailPrice = calculateRecommendedRetailPrice(product.supplierPrice, recommendation.markupPercent);
         return {
           ...product,

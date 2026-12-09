@@ -42,8 +42,8 @@ test("replaces the supplier price with the retail price without mutating the sou
 
 
 test("recommends tiered admin markups at the agreed data thresholds", () => {
-  assert.deepEqual(getRecommendedMarkup(3), { markupPercent: 125, tier: "small", label: "Маленький пакет · до 3 ГБ" });
-  assert.deepEqual(getRecommendedMarkup("3.1"), { markupPercent: 85, tier: "medium", label: "Средний пакет · 3–10 ГБ" });
+  assert.deepEqual(getRecommendedMarkup(3), { markupPercent: 125, tier: "small", label: "Обычный пакет · до 3 ГБ" });
+  assert.deepEqual(getRecommendedMarkup("3.1"), { markupPercent: 85, tier: "medium", label: "Обычный пакет · 3–10 ГБ" });
   assert.equal(getRecommendedMarkup(10).markupPercent, 85);
   assert.equal(getRecommendedMarkup(10.1).markupPercent, 52.5);
   assert.equal(getRecommendedMarkup(undefined).markupPercent, 85);
@@ -55,4 +55,19 @@ test("calculates recommended admin prices and profit preview with upward whole-r
   assert.equal(calculateRecommendedRetailPrice(200, 52.5), 305);
   assert.throws(() => calculateRecommendedRetailPrice(0, 125));
   assert.throws(() => calculateRecommendedRetailPrice(100, 201));
+});
+
+
+test("prices daily-quota eSIM by validity instead of treating daily allowance as total data", () => {
+  const product = (days: number, name = "eSIM безлим. интернет 2 ГБ/день") =>
+    getRecommendedMarkup(2, { name: name + " / " + days + " дн.", attributes: { validity_days: days } });
+  assert.equal(product(3).markupPercent, 35);
+  assert.equal(product(7).markupPercent, 25);
+  assert.equal(product(15).markupPercent, 18);
+  assert.equal(product(30).markupPercent, 10);
+  assert.equal(product(60).markupPercent, 8);
+  assert.equal(product(180).markupPercent, 5);
+  assert.equal(product(365).tier, "daily");
+  assert.equal(getRecommendedMarkup(2, { name: "Daily data 2GB per day", attributes: { validity_days: 30 } }).markupPercent, 10);
+  assert.equal(getRecommendedMarkup(2, { name: "2 GB data bundle", attributes: { validity_days: 30 } }).markupPercent, 125);
 });
