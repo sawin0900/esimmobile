@@ -12,7 +12,8 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [agree, setAgree] = useState(false);
-  const [err, setErr] = useState("");\n  const [notice, setNotice] = useState("");
+  const [err, setErr] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -36,7 +37,8 @@ export default function RegisterPage() {
             <h1>Регистрация</h1>
             <p className="authLead">Важно: документы сайта пока находятся в разработке. Не указывайте реальные персональные данные до публикации окончательных документов.</p>
             <form onSubmit={submit} className="authForm">
-              {err && <p className="authError">{err}</p>}\n              {notice && <p className="authLead" role="status">{notice}</p>}
+              {err && <p className="authError">{err}</p>}
+              {notice && <p className="authLead" role="status">{notice}</p>}
               <label>Имя<input name="name" placeholder="Ваше имя" value={name} onChange={e=>setName(e.target.value)} /></label>
               <label>Электронная почта<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
               <label>Пароль<input type="password" required placeholder="Не менее 8 символов" value={password} onChange={e=>setPassword(e.target.value)} /></label>
