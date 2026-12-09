@@ -49,6 +49,21 @@ function StateLine({ label, configured, detail }: { label: string; configured: b
   return <div className="adminStateLine"><span className={configured ? "adminDot isReady" : "adminDot"} /><div><strong>{label}</strong><small>{detail}</small></div><b>{configured ? "Настроено" : "Не настроено"}</b></div>;
 }
 
+function PallyWebhookList() {
+  const [items, setItems] = useState<Row[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    fetch("/api/admin/webhooks/pally?limit=50", { credentials: "include", cache: "no-store" })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || "Не удалось загрузить события Pally");
+        setItems(Array.isArray(body.items) ? body.items : []);
+      })
+      .catch(reason => setError(reason instanceof Error ? reason.message : "Ошибка загрузки"));
+  }, []);
+  return <>{error && <p className="adminErrorText">{error}</p>}<div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Заказ</th><th>Транзакция</th><th>Статус callback</th><th>Проверка</th><th>Результат</th></tr></thead><tbody>{items.map(row => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.orderId || "—"}</td><td>{row.transactionId || "—"}</td><td>{row.callbackStatus || "—"}</td><td>{statusLabel(row.verificationStatus)}</td><td>{row.reason}</td></tr>)}</tbody></table></div></>;
+}
+
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("overview");
   const [admin, setAdmin] = useState<Row | null>(null);
@@ -152,7 +167,7 @@ export default function AdminPage() {
 
         {!loading && !error && tab === "catalog" && <section className="adminPanel"><div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Проверка текущего каталога поставщика. Только чтение.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> товаров <span>получено: {data?.fetched ?? 0}</span><span>дубликатов: {data?.duplicatesRemoved ?? 0}</span></div></div><div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>ID FoxReload</th><th>Цена продажи</th><th>Параметры</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.id}</td><td>{money(row.price)}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td></tr>)}</tbody></table></div><p className="adminFootnote">Исключено при проверке: {data?.excluded ?? 0}. Никакие заказы и списания не выполнялись.</p></section>}
 
-        {!loading && !error && tab === "webhooks" && <section className="adminPanel"><h2>События FoxReload</h2><div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Event ID</th><th>Тип</th><th>Заказ поставщика</th><th>Статус</th><th>Ошибка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.id}</td><td>{row.type}</td><td>{row.remoteOrderId || "—"}</td><td>{statusLabel(row.status)}</td><td>{row.lastError || "—"}</td></tr>)}</tbody></table></div><p className="adminFootnote">История Pally postback пока не сохраняется отдельно — добавим журнал в следующем этапе.</p></section>}
+        {!loading && !error && tab === "webhooks" && <section className="adminPanel"><h2>События FoxReload</h2><div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Event ID</th><th>Тип</th><th>Заказ поставщика</th><th>Статус</th><th>Ошибка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.id}</td><td>{row.type}</td><td>{row.remoteOrderId || "—"}</td><td>{statusLabel(row.status)}</td><td>{row.lastError || "—"}</td></tr>)}</tbody></table></div><p className="adminFootnote">История Pally postback отображается в отдельном блоке ниже.</p></section><section className="adminPanel"><h2>События Pally</h2><PallyWebhookList /></section>}
 
         {!loading && !error && tab === "integrations" && data && <section className="adminPanel"><h2>Состояние конфигурации</h2><p className="adminPanelIntro">Показываем только наличие настроек. Секреты и API-ключи не раскрываются. Это не сетевой тест сервисов.</p><div className="adminStates">
           <StateLine label="FoxReload API" configured={!!data.integrations?.foxreload?.configured} detail="API-ключ присутствует" />
