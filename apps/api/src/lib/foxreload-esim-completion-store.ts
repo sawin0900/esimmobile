@@ -42,6 +42,8 @@ export function createPrismaEsimCompletionStore(
       return {
         id: row.id,
         userId: row.userId,
+        productId: row.productId,
+        quantity: row.quantity,
         status: row.status,
         paymentStatus: row.payment?.status ?? "MISSING",
         foxReloadOrderId: row.foxReloadOrderId,
