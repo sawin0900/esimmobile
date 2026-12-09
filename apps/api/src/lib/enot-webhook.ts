@@ -62,7 +62,14 @@ export async function confirmEnotWebhook(
   }
 
   if (status === "success" && type === 1 && code === 1) {
-    if (payment.status === "PAID") return { accepted: true, reason: "already_processed" };
+    if (payment.status === "PAID") {
+      // Idempotently repair legacy paid orders that were never queued.
+      await deps.markPaid(payment.id, {
+        credited: amount(payload.credited),
+        payTime: parsePayTime(payload.pay_time),
+      });
+      return { accepted: true, reason: "already_processed" };
+    }
     if (!["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"].includes(payment.status)) {
       return { accepted: false, reason: "payment_state_not_payable" };
     }

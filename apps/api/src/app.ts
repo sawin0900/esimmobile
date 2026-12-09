@@ -13,6 +13,7 @@ import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./ser
 import { createEnotInvoice, getEnotPaymentTariffs, isEnotConfigured, isEnotWebhookConfigured, verifyEnotWebhook } from "./services/enot";
 import { createEnotCheckout, type EnotCheckoutDependencies } from "./lib/enot-checkout";
 import { confirmEnotWebhook, type EnotWebhookDependencies } from "./lib/enot-webhook";
+import { createEnotMarkPaidHandler } from "./lib/enot-payment-state";
 import { serializeEnotSignaturePayload } from "./services/enot";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
 import { applyRetailPricing } from "./lib/retail-pricing";
@@ -411,29 +412,7 @@ export function createApp(
           status: payment.status,
         };
       },
-      markPaid: async (paymentId, input) => {
-        await prisma.$transaction(async tx => {
-          const payment = await tx.payment.findUnique({ where: { id: paymentId } });
-          if (!payment || payment.provider !== "ENOT") throw new Error("ENOT payment not found");
-          const commission = input.credited === null ? null : Math.max(0, Number(payment.amount.toString()) - Number(input.credited)).toFixed(2);
-          const updated = await tx.payment.updateMany({
-            where: { id: paymentId, provider: "ENOT", status: { in: ["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"] } },
-            data: {
-              status: "PAID",
-              enotCredited: input.credited,
-              enotCommissionAmount: commission,
-              enotPayTime: input.payTime,
-              paidAt: new Date(),
-            },
-          });
-          if (updated.count === 0) {
-            const current = await tx.payment.findUnique({ where: { id: paymentId } });
-            if (current?.status === "PAID") return;
-            throw new Error("ENOT payment state changed during webhook processing");
-          }
-          await tx.order.update({ where: { id: payment.orderId }, data: { status: "paid" } });
-        });
-      },
+      markPaid: createEnotMarkPaidHandler(prisma),
       markFailed: async (paymentId, status) => {
         await prisma.$transaction(async tx => {
           const payment = await tx.payment.findUnique({ where: { id: paymentId } });

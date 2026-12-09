@@ -52,13 +52,13 @@ test("rejects unknown invoice, amount mismatch, or currency mismatch", async () 
   assert.equal((await confirmEnotWebhook({ ...payload, currency: "USD" }, "valid", currencyMismatch.deps)).reason, "amount_or_currency_mismatch");
 });
 
-test("acknowledges an already-paid matching invoice without repeating fulfilment or payment update", async () => {
+test("acknowledges an already-paid matching invoice and invokes the safe legacy queue repair", async () => {
   const { deps, calls } = setup({
     getPaymentByOrderId: async () => ({ id: "payment-1", orderId: "order-1", provider: "ENOT", amount: "100.00", currency: "RUB", invoiceId: "invoice-1", status: "PAID" }),
   });
   const result = await confirmEnotWebhook(payload, "valid", deps);
   assert.deepEqual(result, { accepted: true, reason: "already_processed" });
-  assert.equal(calls.paid, 0);
+  assert.equal(calls.paid, 1);
 });
 
 test("does not reopen refunded or failed payments when delayed success callbacks arrive", async () => {
