@@ -106,7 +106,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
 
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
     const email = String(body.email || "").trim().toLowerCase();
-    if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return reply.code(400).send({ error: "Некорректный email" });
     }
 
