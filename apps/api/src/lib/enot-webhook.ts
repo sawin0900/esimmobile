@@ -82,7 +82,7 @@ export async function confirmEnotWebhook(
     return { accepted: true, reason: "expired" };
   }
 
-  if (status === "fail" && type === 1) {
+  if (status === "fail" && type === 1 && code === 32) {
     if (payment.status !== "PAID") await deps.markFailed(payment.id, "FAILED");
     return { accepted: true, reason: "failed" };
   }
