@@ -619,7 +619,7 @@ export function createApp(
           // A repeated delivery of the same refund is idempotent. A different refund ID
           // after a completed refund is a second financial operation and needs review.
           const priorRefund = await tx.pallyWebhookEvent.findFirst({
-            where: { transactionId: refundId, verificationStatus: "VERIFIED_REFUND" },
+            where: { transactionId: refundId, verificationStatus: { in: ["VERIFIED_REFUND", "REFUND_REVIEW"] } },
             select: { id: true },
           });
           return priorRefund ? "ALREADY_PROCESSED" as const : "REFUND_REVIEW" as const;
