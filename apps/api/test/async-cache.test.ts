@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAsyncKeyedTtlCache, createAsyncTtlCache } from "../src/lib/async-cache";
+import { createAsyncKeyedTtlCache, createAsyncStaleTtlCache, createAsyncTtlCache } from "../src/lib/async-cache";
 
 test("TTL cache coalesces concurrent loads and reuses the cached result", async () => {
   let calls = 0;
@@ -45,4 +45,29 @@ test("keyed TTL cache bounds the number of cached keys", async () => {
   await cache("second");
   await cache("first");
   assert.deepEqual(calls, ["first", "second", "first"]);
+});
+
+test("stale cache serves last successful value and suppresses retries after upstream failure", async () => {
+  let calls = 0;
+  const cache = createAsyncStaleTtlCache(async () => {
+    calls += 1;
+    if (calls === 1) return ["catalog snapshot"];
+    throw Object.assign(new Error("rate limited"), { retryAfter: "60" });
+  }, 0, { errorTtlMs: 60_000, maxStaleMs: 60_000 });
+  assert.deepEqual(await cache(), ["catalog snapshot"]);
+  assert.deepEqual(await cache(), ["catalog snapshot"]);
+  assert.deepEqual(await cache(), ["catalog snapshot"]);
+  assert.equal(calls, 2);
+});
+
+test("stale cache cools down after failure before the first successful load", async () => {
+  let calls = 0;
+  const failure = Object.assign(new Error("rate limited"), { retryAfter: "60" });
+  const cache = createAsyncStaleTtlCache(async () => {
+    calls += 1;
+    throw failure;
+  }, 60_000, { errorTtlMs: 60_000 });
+  await assert.rejects(cache(), /rate limited/);
+  await assert.rejects(cache(), /rate limited/);
+  assert.equal(calls, 1);
 });
