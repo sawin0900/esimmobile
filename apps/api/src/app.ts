@@ -14,6 +14,7 @@ import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout"
 import { applyRetailPricing } from "./lib/retail-pricing";
 import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
+import { createAsyncKeyedTtlCache, createAsyncTtlCache } from "./lib/async-cache";
 
 export type CatalogServices = {
   isConfigured: () => boolean;
@@ -56,6 +57,22 @@ export function createApp(
   // Trust only loopback proxies so req.ip resolves the original client address safely.
   const app = Fastify({ logger: options.logger ?? true, trustProxy: ["127.0.0.1", "::1"] });
   app.register(cookie);
+
+  // Cache supplier catalog reads briefly and coalesce concurrent misses to protect upstream API limits.
+  const getCachedCategories = createAsyncTtlCache(() => services.getCategories(), 60_000);
+  const getCachedAllProducts = createAsyncTtlCache(() => services.getAllEsimProducts(), 60_000);
+  const getCachedProduct = createAsyncKeyedTtlCache((id: string) => services.getProduct(id), 60_000, 256);
+  const getCachedSearch = createAsyncKeyedTtlCache(async (query: string) => {
+    const all: unknown[] = [];
+    for (let page = 0; page < 4; page++) {
+      const batch = await services.searchProducts(query, "50", String(page * 50));
+      const list = extractCatalogItems(batch);
+      if (!list.length) break;
+      all.push(...list);
+      if (list.length < 50) break;
+    }
+    return filterCatalogProducts(all).products.map(product => applyRetailPricing(product));
+  }, 30_000, 128);
 
   // Preserve exact request bytes because FoxReload signs timestamp + "." + raw body.
   app.removeContentTypeParser("application/json");
@@ -343,13 +360,13 @@ export function createApp(
   }));
 
   app.get("/api/catalog/categories", async (_req, reply) => {
-    try { return await services.getCategories(); }
+    try { return await getCachedCategories(); }
     catch (error) { return reply.code(statusCode(error, 503)).send({ error: "Каталог временно недоступен" }); }
   });
 
   app.get("/api/catalog/products", async (_req, reply) => {
     try {
-      const all = extractCatalogItems(await services.getAllEsimProducts());
+      const all = extractCatalogItems(await getCachedAllProducts());
       const { products, excluded, duplicatesRemoved } = filterCatalogProducts(all);
       return {
         items: products.map((product) => applyRetailPricing(product)),
@@ -365,28 +382,29 @@ export function createApp(
   });
 
   app.get("/api/catalog/search", async (req, reply) => {
+    const ip = req.ip || "unknown";
+    if (!rateLimit(`catalog-search:${ip}`, 20, 60000)) {
+      return reply.code(429).send({ error: "Слишком много поисковых запросов" });
+    }
+    const query = (req.query as { q?: unknown }).q;
+    const q = String(query || "").trim();
+    if (!q || q.length < 2 || q.length > 100) return reply.code(400).send({ error: "Запрос должен содержать от 2 до 100 символов" });
     try {
-      const query = (req.query as { q?: unknown }).q;
-      const q = String(query || "").trim();
-      if (!q || q.length < 2) return reply.code(400).send({ error: "Укажите запрос" });
-      const all: unknown[] = [];
-      for (let page = 0; page < 4; page++) {
-        const batch = await services.searchProducts(q, "50", String(page * 50));
-        const list = extractCatalogItems(batch);
-        if (!list.length) break;
-        all.push(...list);
-        if (list.length < 50) break;
-      }
-      return filterCatalogProducts(all).products.map((product) => applyRetailPricing(product));
+      return await getCachedSearch(q.toLowerCase());
     } catch (error) {
       return reply.code(statusCode(error, 503)).send({ error: "Поиск временно недоступен" });
     }
   });
 
   app.get("/api/catalog/products/:id", async (req, reply) => {
+    const ip = req.ip || "unknown";
+    if (!rateLimit(`catalog-product:${ip}`, 60, 60000)) {
+      return reply.code(429).send({ error: "Слишком много запросов к товарам" });
+    }
     try {
       const id = (req.params as { id: string }).id;
-      const data: unknown = await services.getProduct(id);
+      if (!id || id.length > 128) return reply.code(400).send({ error: "Некорректный ID товара" });
+      const data: unknown = await getCachedProduct(id);
       if (!isValidCatalogProduct(data) || data.id !== id) {
         return reply.code(404).send({ error: "Товар недоступен" });
       }
