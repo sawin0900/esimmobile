@@ -125,7 +125,7 @@ export async function createEnotCheckout(
       throw new Error("ENOT returned an invalid invoice response");
     }
     if (invoice.amount !== undefined && money(invoice.amount) !== amount) throw new Error("ENOT invoice amount does not match the local order");
-    if (invoice.currency !== undefined && invoice.currency.toUpperCase() !== "RUB") throw new Error("ENOT invoice currency does not match the local order");
+    if (invoice.currency !== undefined && (typeof invoice.currency !== "string" || invoice.currency.toUpperCase() !== "RUB")) throw new Error("ENOT invoice currency does not match the local order");
     await deps.saveInvoice(local.paymentId, invoice.invoiceId, invoice.paymentUrl, input.service);
     return { orderId: local.orderId, paymentUrl: invoice.paymentUrl, amount, currency: "RUB", service: input.service, reused: false };
   } catch (error) {
