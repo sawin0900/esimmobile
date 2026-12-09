@@ -47,7 +47,6 @@ export default function DestinationCarousel({ destinations }: { destinations: De
     const track = trackRef.current;
     if (!track) return;
     dragRef.current = { active: true, startX: event.clientX, scrollLeft: track.scrollLeft, moved: false };
-    track.setPointerCapture(event.pointerId);
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -59,9 +58,7 @@ export default function DestinationCarousel({ destinations }: { destinations: De
     track.scrollLeft = drag.scrollLeft - distance;
   };
 
-  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    const track = trackRef.current;
-    if (track?.hasPointerCapture(event.pointerId)) track.releasePointerCapture(event.pointerId);
+  const handlePointerUp = () => {
     dragRef.current.active = false;
   };
 
@@ -97,7 +94,7 @@ export default function DestinationCarousel({ destinations }: { destinations: De
         {destinations.map((destination) => (
           <Link
             key={destination.name}
-            href={`/catalog?q=${encodeURIComponent(destination.name)}`}
+            href={`/catalog?country=${encodeURIComponent(destination.code)}`}
             className="destinationCard"
             draggable={false}
           >
@@ -105,8 +102,15 @@ export default function DestinationCarousel({ destinations }: { destinations: De
             <img src={destination.image} alt={destination.name} draggable={false} />
             <div className="destinationOverlay" />
             <div className="destinationMeta">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="destinationFlag" src={`/flags/${destination.code}.svg`} alt="" draggable={false} />
+              <span
+                className="destinationFlag"
+                aria-label={destination.name}
+                style={{ display: "grid", placeItems: "center", fontSize: 17, lineHeight: 1, background: "rgba(255,255,255,.96)" }}
+              >
+                {destination.code === "EU"
+                  ? "🇪🇺"
+                  : String.fromCodePoint(...[...destination.code].map((letter) => letter.charCodeAt(0) + 127397))}
+              </span>
               <strong>{destination.name}</strong>
             </div>
           </Link>

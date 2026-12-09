@@ -31,11 +31,13 @@ export default function CatalogClient({
   products,
   meta,
   initialQuery = "",
+  initialCountry = "",
   initialStatus = "success",
 }: {
   products: Product[];
   meta?: { fetched?: number; excluded?: number };
   initialQuery?: string;
+  initialCountry?: string;
   initialStatus?: "success" | "error";
 }) {
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(products);
@@ -43,7 +45,7 @@ export default function CatalogClient({
   const [loadStatus, setLoadStatus] = useState<"loading" | "success" | "error">(initialStatus);
   const [isRetrying, setIsRetrying] = useState(false);
   const [q, setQ] = useState(initialQuery);
-  const [country, setCountry] = useState("");
+  const [country, setCountry] = useState(initialCountry.toUpperCase());
   const [scope, setScope] = useState<"all" | "country" | "region">("all");
   const [type, setType] = useState<"all" | "normal" | "unlimited">("all");
   const [sort, setSort] = useState<"price-asc" | "price-desc" | "gb-desc" | "days-desc">("price-asc");
@@ -94,6 +96,19 @@ export default function CatalogClient({
       { code: "EU", name: "Европа" },
       { code: "US", name: "США" },
       { code: "GE", name: "Грузия" },
+      { code: "JP", name: "Япония" },
+      { code: "MV", name: "Мальдивы" },
+      { code: "CN", name: "Китай" },
+      { code: "VN", name: "Вьетнам" },
+      { code: "IN", name: "Индия" },
+      { code: "EG", name: "Египет" },
+      { code: "GB", name: "Великобритания" },
+      { code: "FR", name: "Франция" },
+      { code: "DE", name: "Германия" },
+      { code: "IT", name: "Италия" },
+      { code: "ES", name: "Испания" },
+      { code: "CH", name: "Швейцария" },
+      { code: "CA", name: "Канада" },
     ];
     return preferred.filter((destination) => uniqueProducts.some((product) => {
       const code = String(product.attributes?.country_code || "").toUpperCase();

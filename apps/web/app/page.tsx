@@ -11,6 +11,8 @@ const destinations = [
   { name: "Европа", code: "EU", image: "/images/europe.jpg" },
   { name: "США", code: "US", image: "/images/usa.jpg" },
   { name: "Грузия", code: "GE", image: "/images/georgia.jpg" },
+  { name: "Япония", code: "JP", image: "/images/tokyo.jpg" },
+  { name: "Мальдивы", code: "MV", image: "/images/maldives.jpg" },
 ];
 
 const benefits = [

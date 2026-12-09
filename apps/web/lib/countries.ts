@@ -18,6 +18,28 @@ export const COUNTRY_MAP: Record<string, { name: string; flag: string }> = {
   SA: { name: "Саудовская Аравия", flag: "🇸🇦" },
   TH: { name: "Таиланд", flag: "🇹🇭" },
   TN: { name: "Тунис", flag: "🇹🇳" },
+  BE: { name: "Бельгия", flag: "🇧🇪" },
+  CH: { name: "Швейцария", flag: "🇨🇭" },
+  DE: { name: "Германия", flag: "🇩🇪" },
+  ES: { name: "Испания", flag: "🇪🇸" },
+  FR: { name: "Франция", flag: "🇫🇷" },
+  GB: { name: "Великобритания", flag: "🇬🇧" },
+  HU: { name: "Венгрия", flag: "🇭🇺" },
+  IT: { name: "Италия", flag: "🇮🇹" },
+  JP: { name: "Япония", flag: "🇯🇵" },
+  KR: { name: "Южная Корея", flag: "🇰🇷" },
+  MV: { name: "Мальдивы", flag: "🇲🇻" },
+  CN: { name: "Китай", flag: "🇨🇳" },
+  VN: { name: "Вьетнам", flag: "🇻🇳" },
+  EG: { name: "Египет", flag: "🇪🇬" },
+  PT: { name: "Португалия", flag: "🇵🇹" },
+  NL: { name: "Нидерланды", flag: "🇳🇱" },
+  GR: { name: "Греция", flag: "🇬🇷" },
+  ID: { name: "Индонезия", flag: "🇮🇩" },
+  SG: { name: "Сингапур", flag: "🇸🇬" },
+  CA: { name: "Канада", flag: "🇨🇦" },
+  NZ: { name: "Новая Зеландия", flag: "🇳🇿" },
+  RE: { name: "Реюньон", flag: "🇷🇪" },
 };
 
 export function countryInfo(code?: string | null): { name: string; flag: string } {
@@ -26,11 +48,18 @@ export function countryInfo(code?: string | null): { name: string; flag: string 
   if (COUNTRY_MAP[upper]) return COUNTRY_MAP[upper];
   if (upper.includes(",")) {
     const parts = upper.split(",").map(s => s.trim());
-    const names = parts.map(p => COUNTRY_MAP[p]?.name || p).filter(Boolean);
-    const flags = parts.map(p => COUNTRY_MAP[p]?.flag || "").filter(Boolean).join("");
+    const names = parts.map(p => countryInfo(p).name).filter(Boolean);
+    const flags = parts.map(p => countryInfo(p).flag).filter(Boolean).join("");
     return { name: names.join(", ") || upper, flag: flags || "🌐" };
   }
-  return { name: upper, flag: "🌐" };
+  const localizedName = /^[A-Z]{2}$/.test(upper)
+    ? new Intl.DisplayNames(["ru"], { type: "region" }).of(upper)
+    : undefined;
+  const validName = localizedName && localizedName !== upper ? localizedName : "Направление не определено";
+  const flag = localizedName && localizedName !== upper
+    ? String.fromCodePoint(...[...upper].map((letter) => letter.charCodeAt(0) + 127397))
+    : "🌐";
+  return { name: validName, flag };
 }
 
 export function daysWord(n: number): string {

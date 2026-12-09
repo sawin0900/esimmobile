@@ -26,11 +26,12 @@ async function load() {
 export default async function CatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; country?: string }>;
 }) {
   const { products, meta, status } = await load();
   const params = await searchParams;
   const initialQuery = typeof params.q === "string" ? params.q : "";
+  const initialCountry = typeof params.country === "string" ? params.country.toUpperCase() : "";
   return (
     <>
       <Header />
@@ -47,6 +48,7 @@ export default async function CatalogPage({
             products={products}
             meta={meta || undefined}
             initialQuery={initialQuery}
+            initialCountry={initialCountry}
             initialStatus={status}
           />
         </div>
