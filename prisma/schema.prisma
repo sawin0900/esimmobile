@@ -80,7 +80,7 @@ model Payment {
   enotService        String?
   enotCredited       Decimal? @db.Decimal(12, 2)
   enotCommissionAmount Decimal? @db.Decimal(12, 2)
-  enotPayTime        DateTime?
+  enotPayTime        String?
   paidAt             DateTime?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
