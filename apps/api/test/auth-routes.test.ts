@@ -61,14 +61,17 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     const me = await app.inject({ method: "GET", url: "/api/auth/me", headers: { cookie } });
     assert.equal(me.statusCode, 200);
     assert.deepEqual(me.json(), { id: user.id, email, name: "Route Test" });
+    assert.equal(me.headers["cache-control"], "no-store, private");
 
     const orders = await app.inject({ method: "GET", url: "/api/account/orders", headers: { cookie } });
     assert.equal(orders.statusCode, 200);
     assert.deepEqual(orders.json(), { items: [] });
+    assert.equal(orders.headers["cache-control"], "no-store, private");
 
     const profile = await app.inject({ method: "GET", url: "/api/account/profile", headers: { cookie } });
     assert.equal(profile.statusCode, 200);
     assert.equal(profile.json().email, email);
+    assert.equal(profile.headers["cache-control"], "no-store, private");
 
     const esims = await app.inject({ method: "GET", url: "/api/account/esims", headers: { cookie } });
     assert.equal(esims.statusCode, 200);
