@@ -447,7 +447,7 @@ export async function adminRoutes(app: FastifyInstance) {
       });
       return draft;
     });
-    return { item: { ...saved, supplierPrice: saved.supplierPrice.toString(), markupPercent: saved.markupPercent.toString(), retailPrice: saved.retailPrice.toString() }, published: false };
+    return { item: { ...saved, supplierPrice: saved.supplierPrice.toString(), markupPercent: saved.markupPercent.toString(), retailPrice: saved.retailPrice.toString() }, published: false, paymentPricing };
   });
 
   app.get("/api/admin/catalog", async (request, reply) => {
@@ -470,14 +470,16 @@ export async function adminRoutes(app: FastifyInstance) {
       const items = pricedItems.map(product => {
         const draft = draftByProduct.get(product.id);
         const recommendation = getRecommendedMarkup(product.attributes?.internet_gb, { name: product.name, attributes: product.attributes });
-        const recommendedRetailPrice = calculateRecommendedRetailPrice(product.supplierPrice, recommendation.markupPercent);\n        const paymentAwareRecommendation = calculatePaymentAwarePrice(product.supplierPrice, recommendation.markupPercent, "sbp");
+        const recommendedRetailPrice = calculateRecommendedRetailPrice(product.supplierPrice, recommendation.markupPercent);
+        const paymentAwareRecommendation = calculatePaymentAwarePrice(product.supplierPrice, recommendation.markupPercent, "sbp");
         return {
           ...product,
           recommendedMarkupPercent: recommendation.markupPercent,
           markupTier: recommendation.tier,
           markupTierLabel: recommendation.label,
           recommendedRetailPrice,
-          recommendedProfit: recommendedRetailPrice - Number(product.supplierPrice),\n          paymentAwareRecommendation,
+          recommendedProfit: recommendedRetailPrice - Number(product.supplierPrice),
+          paymentAwareRecommendation,
           pricingDraft: draft ? { markupPercent: draft.markupPercent.toString(), retailPrice: draft.retailPrice.toString(), status: draft.status, updatedAt: draft.updatedAt } : null,
         };
       });
