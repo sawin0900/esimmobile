@@ -6,7 +6,7 @@ import { adminCommerceRoutes } from "../src/routes/admin-commerce";
 import { adminUserRoutes } from "../src/routes/admin-users";
 import { adminReconciliationRoutes, adminReconciliationReviewRoutes } from "../src/routes/admin-reconciliation";
 import { adminPaymentProviderRoutes } from "../src/routes/admin-payment-providers";
-import { hashToken, prisma, randomToken } from "../src/lib/auth";
+import { findSession, hashToken, prisma, randomToken } from "../src/lib/auth";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -105,6 +105,78 @@ test("admin API returns 403 for a signed-in customer and allows an allowlisted a
       role: "ADMIN",
     });
     assert.equal(adminResponse.headers["cache-control"], "no-store, private");
+  } finally {
+    await app.close();
+    if (customerId || adminId) {
+      await prisma.session.deleteMany({
+        where: { userId: { in: [customerId, adminId].filter((id): id is string => Boolean(id)) } },
+      });
+      await prisma.user.deleteMany({
+        where: { id: { in: [customerId, adminId].filter((id): id is string => Boolean(id)) } },
+      });
+    }
+    if (previousAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
+    else process.env.ADMIN_EMAILS = previousAdminEmails;
+  }
+});
+
+
+test("blocking a customer revokes every existing session", async () => {
+  const previousAdminEmails = process.env.ADMIN_EMAILS;
+  const suffix = randomToken().slice(0, 12);
+  const customerEmail = `blocked-customer-${suffix}@example.com`;
+  const adminEmail = `blocking-admin-${suffix}@example.com`;
+  process.env.ADMIN_EMAILS = adminEmail;
+  const customerToken = randomToken();
+  const secondCustomerToken = randomToken();
+  const adminToken = randomToken();
+  const expiresAt = new Date(Date.now() + 60_000);
+  let customerId: string | undefined;
+  let adminId: string | undefined;
+  const app = createApp(services, { logger: false });
+  app.register(adminUserRoutes);
+
+  try {
+    const customer = await prisma.user.create({
+      data: { email: customerEmail, name: "Customer", passwordHash: "test-password-hash" },
+    });
+    customerId = customer.id;
+    const admin = await prisma.user.create({
+      data: { email: adminEmail, name: "Admin", passwordHash: "test-password-hash" },
+    });
+    adminId = admin.id;
+
+    await prisma.session.createMany({
+      data: [
+        { token: hashToken(customerToken), userId: customer.id, expiresAt },
+        { token: hashToken(secondCustomerToken), userId: customer.id, expiresAt },
+        { token: hashToken(adminToken), userId: admin.id, expiresAt },
+      ],
+    });
+
+    assert.ok(await findSession(customerToken));
+    assert.ok(await findSession(secondCustomerToken));
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/api/admin/users/${customer.id}/status`,
+      headers: { cookie: `esim_session=${adminToken}` },
+      payload: { blocked: true, reason: "Security test block" },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().changed, undefined);
+    assert.ok(response.json().blockedAt);
+
+    assert.equal(await findSession(customerToken), null);
+    assert.equal(await findSession(secondCustomerToken), null);
+    assert.equal(await prisma.session.count({ where: { userId: customer.id } }), 0);
+
+    const blockedUserResponse = await app.inject({
+      method: "GET",
+      url: `/api/admin/users/${customer.id}`,
+      headers: { cookie: `esim_session=${customerToken}` },
+    });
+    assert.equal(blockedUserResponse.statusCode, 401);
   } finally {
     await app.close();
     if (customerId || adminId) {
