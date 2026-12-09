@@ -35,3 +35,28 @@ test("rateLimit keeps separate counters for different keys", () => {
   assert.equal(rateLimit(first, 1, 60000), false);
   assert.equal(rateLimit(second, 1, 60000), true);
 });
+
+
+test("Fastify trusts forwarded client IP only from the local reverse proxy", async () => {
+  const { createApp } = await import("../src/app");
+  const services = {
+    isConfigured: () => false,
+    getCategories: async () => [],
+    searchProducts: async () => [],
+    getProduct: async () => null,
+    getAllEsimProducts: async () => ({ items: [] }),
+  };
+  const app = createApp(services, { logger: false });
+  app.get("/__test/client-ip", async (request) => ({ ip: request.ip }));
+  try {
+    const response = await app.inject({
+      method: "GET",
+      url: "/__test/client-ip",
+      headers: { "x-forwarded-for": "198.51.100.27" },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json(), { ip: "198.51.100.27" });
+  } finally {
+    await app.close();
+  }
+});
