@@ -94,6 +94,6 @@ test("calculates TRC20 and ERC20 fees using the supplied USDT/RUB rate", () => {
 
 test("reports payment provider minimum and maximum amount restrictions", () => {
   assert.equal(calculatePaymentAwarePrice(50, 20, "sbp").isWithinPaymentLimits, true);
-  assert.equal(calculatePaymentAwarePrice(50, 20, "usdt_trc20", 100).isWithinPaymentLimits, false);
-  assert.equal(calculatePaymentAwarePrice(500, 20, "usdt_erc20", 100).isWithinPaymentLimits, false);
+  assert.equal(calculatePaymentAwarePrice(50, 20, "usdt_trc20", 1).isWithinPaymentLimits, false);
+  assert.equal(calculatePaymentAwarePrice(500, 20, "usdt_erc20", 1).isWithinPaymentLimits, false);
 });
