@@ -78,3 +78,9 @@ test("FoxReload admin catalog is server-filtered and paginated", async () => {
   assert.match(adminApi, /countryOptions/);
   assert.match(adminApi, /getAllEsimProducts\(\)/);
 });
+
+
+test("public catalogue filters are expanded by default and remain collapsible", async () => {
+  const catalog = await source("../components/CatalogClient.tsx");
+  assert.match(catalog, /<details open className=/);
+});
