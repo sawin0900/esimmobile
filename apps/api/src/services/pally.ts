@@ -16,6 +16,20 @@ export type PallyCreateBillInput = {
   resultUrl: string;
 };
 
+export function verifyPallyRefundPostbackSignature(
+  fields: { Amount?: unknown; Currency?: unknown; BillId?: unknown; PaymentId?: unknown; Id?: unknown; SignatureValue?: unknown },
+  apiToken: string,
+): boolean {
+  const values = [fields.Amount, fields.Currency, fields.BillId, fields.PaymentId, fields.Id, fields.SignatureValue];
+  if (!apiToken || values.some(value => typeof value !== "string" || !value)) return false;
+  const expected = crypto.createHash("md5")
+    .update([fields.Amount, fields.Currency, fields.BillId, fields.PaymentId, fields.Id, apiToken].join(":"))
+    .digest("hex").toUpperCase();
+  const supplied = (fields.SignatureValue as string).toUpperCase();
+  if (!/^[A-F0-9]{32}$/.test(supplied)) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected, "ascii"), Buffer.from(supplied, "ascii"));
+}
+
 export function verifyPallyPostbackSignature(
   fields: { OutSum?: unknown; InvId?: unknown; SignatureValue?: unknown },
   apiToken: string,
@@ -123,6 +137,10 @@ export function createPallyClient(options: {
       if (!billId) throw new Error("Pally bill ID is required");
       return request(`/bill/status?id=${encodeURIComponent(billId)}`);
     },
+    getRefundStatus(refundId: string) {
+      if (!refundId) throw new Error("Pally refund ID is required");
+      return request(`/refund/status?id=${encodeURIComponent(refundId)}`);
+    },
   };
 }
 
@@ -131,3 +149,4 @@ const defaultPallyClient = createPallyClient();
 export const isPallyConfigured = defaultPallyClient.isConfigured;
 export const createPallyBill = defaultPallyClient.createBill;
 export const getPallyPaymentStatus = defaultPallyClient.getPaymentStatus;
+export const getPallyRefundStatus = defaultPallyClient.getRefundStatus;
