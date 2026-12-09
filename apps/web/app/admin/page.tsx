@@ -159,6 +159,29 @@ function PallyWebhookList() {
   return <>{error && <p className="adminErrorText">{error}</p>}<div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Заказ</th><th>Транзакция</th><th>Статус callback</th><th>Проверка</th><th>Результат</th></tr></thead><tbody>{items.map(row => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.orderId || "—"}</td><td>{row.transactionId || "—"}</td><td>{row.callbackStatus || "—"}</td><td>{statusLabel(row.verificationStatus)}</td><td>{row.reason}</td></tr>)}</tbody></table></div><Pager page={page} total={total} limit={50} onChange={setPage} /></>;
 }
 
+function EnotWebhookList() {
+  const [items, setItems] = useState<Row[]>([]);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/webhooks/enot?page=" + page + "&limit=50", { credentials: "include", cache: "no-store" })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || "Не удалось загрузить события ENOT");
+        if (active) {
+          setItems(Array.isArray(body.items) ? body.items : []);
+          setTotal(Number(body.total) || 0);
+          setError("");
+        }
+      })
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Ошибка загрузки"); });
+    return () => { active = false; };
+  }, [page]);
+  return <>{error && <p className="adminErrorText">{error}</p>}<div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Инвойс</th><th>Заказ</th><th>Статус ENOT</th><th>Подпись</th><th>Результат</th></tr></thead><tbody>{items.map(row => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.invoiceId || "—"}</td><td>{row.orderId || "—"}</td><td>{row.callbackStatus || "—"}</td><td>{row.signatureValid ? "Подтверждена" : "Отклонена"}</td><td>{statusLabel(row.processingStatus)} · {row.reason || "—"}</td></tr>)}</tbody></table></div><Pager page={page} total={total} limit={50} onChange={setPage} /></>;
+}
+
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("overview");
   const [admin, setAdmin] = useState<Row | null>(null);
@@ -279,7 +302,7 @@ export default function AdminPage() {
 
         {!loading && !error && tab === "orders" && <section className="adminPanel"><h2>Заказы покупателей</h2><div className="adminTableWrap"><table><thead><tr><th>ID / дата</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Себестоимость</th><th>Маржа</th><th>Оплата</th><th>Выдача</th><th>FoxReload ID</th><th>Проверка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.id}<small>{date(row.createdAt)}</small></td><td>{row.user?.email}</td><td>{row.productName || row.productId} × {row.quantity}</td><td>{money(row.total)}</td><td>{row.supplierCost ? money(row.supplierCost) : "Нет снимка"}</td><td>{row.supplierCost && row.total ? money(Number(row.total) - Number(row.supplierCost)) : "—"}</td><td>{statusLabel(row.payment?.status || "—")}</td><td>{statusLabel(row.fulfillmentStatus)}{row.fulfillmentError && <small className="adminErrorText">{row.fulfillmentError}</small>}</td><td>{row.foxReloadOrderId || "—"}</td><td>{row.foxReloadOrderId ? <RemoteStatusButton url={"/api/admin/orders/" + encodeURIComponent(row.id) + "/foxreload-status"} label="Проверить" /> : "—"}</td></tr>)}</tbody></table></div></section>}
 
-        {!loading && !error && tab === "payments" && <section className="adminPanel"><h2>Платежи Pally</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Заказ</th><th>Сумма</th><th>Статус</th><th>Bill ID</th><th>Transaction ID</th><th>Проверка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.order?.user?.email}</td><td>{row.orderId}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td><td>{row.pallyBillId || "—"}</td><td>{row.pallyTransactionId || "—"}</td><td>{row.pallyBillId ? <RemoteStatusButton url={"/api/admin/payments/" + encodeURIComponent(row.id) + "/pally-status"} label="Проверить" /> : "—"}</td></tr>)}</tbody></table></div></section>}
+        {!loading && !error && tab === "payments" && <section className="adminPanel"><h2>Платежи</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Заказ</th><th>Провайдер</th><th>Способ</th><th>Сумма</th><th>Статус</th><th>Инвойс / Bill ID</th><th>Проверка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.order?.user?.email}</td><td>{row.orderId}</td><td>{row.provider}</td><td>{row.enotService || "—"}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td><td>{row.provider === "ENOT" ? row.enotInvoiceId || "—" : row.pallyBillId || "—"}</td><td>{row.pallyBillId ? <RemoteStatusButton url={"/api/admin/payments/" + encodeURIComponent(row.id) + "/pally-status"} label="Проверить Pally" /> : "—"}</td></tr>)}</tbody></table></div></section>}
 
         {!loading && !error && tab === "users" && <section className="adminPanel"><div className="adminPanelHeading"><h2>Пользователи</h2><input value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Поиск по email или имени" /></div><div className="adminTableWrap"><table><thead><tr><th>Email</th><th>Имя</th><th>Регистрация</th><th>Статус</th><th>Согласие</th><th>Заказов</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td><Link href={"/admin/users/" + encodeURIComponent(row.id)}>{row.email}</Link></td><td>{row.name || "—"}</td><td>{date(row.createdAt)}</td><td>{row.blockedAt ? "Заблокирован" : "Активен"}</td><td>{date(row.agreedAt)}</td><td>{row._count?.orders ?? 0}</td></tr>)}</tbody></table></div></section>}
 
@@ -316,7 +339,7 @@ export default function AdminPage() {
 
         {!loading && !error && tab === "finance" && data && <><div className="adminMetrics"><Metric label="Оплачено транзакций" value={data.paidCount ?? 0} /><Metric label="Выручка" value={money(data.revenue)} /><Metric label="Выручка с подтверждённой себестоимостью" value={money(data.revenueWithCostSnapshot)} /><Metric label="Себестоимость по снимкам" value={money(data.supplierCost)} /><Metric label="Валовая прибыль (оценка)" value={money(data.grossProfitEstimate)} /><Metric label="Без снимка себестоимости" value={data.missingCostCount ?? 0} /><Metric label="Комиссии Pally" value="Нет данных" detail="Нужно сверять с отчётом провайдера" /></div><section className="adminPanel"><h2>Динамика оплаченных платежей</h2><p className="adminPanelIntro">Период: {date(data.from)} — {date(data.to)}. Максимум 90 дней.</p><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Платежей</th><th>Выручка</th><th>Себестоимость</th><th>Валовая прибыль</th><th>Без себестоимости</th></tr></thead><tbody>{(data.days || []).map((row: Row) => <tr key={row.date}><td>{row.date}</td><td>{row.paidCount}</td><td>{money(row.revenue)}</td><td>{money(row.supplierCost)}</td><td>{money(row.grossProfitEstimate)}</td><td>{row.missingCostCount}</td></tr>)}</tbody></table></div><p className="adminFootnote">{data.note}</p></section></>}
         {!loading && !error && tab === "audit" && data && <section className="adminPanel"><h2>Неизменяемый журнал действий администраторов</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Администратор</th><th>Действие</th><th>Объект</th><th>Детали</th></tr></thead><tbody>{(data.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.actorEmail}</td><td>{statusLabel(row.action)}</td><td>{row.entityType} · {row.entityId || "—"}</td><td><code>{JSON.stringify(row.details)}</code></td></tr>)}</tbody></table></div></section>}
-        {!loading && !error && tab === "webhooks" && <><section className="adminPanel"><h2>События FoxReload</h2><div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Event ID</th><th>Тип</th><th>Заказ поставщика</th><th>Статус</th><th>Ошибка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.id}</td><td>{row.type}</td><td>{row.remoteOrderId || "—"}</td><td>{statusLabel(row.status)}</td><td>{row.lastError || "—"}</td></tr>)}</tbody></table></div></section><section className="adminPanel"><h2>События Pally</h2><PallyWebhookList /></section></>}
+        {!loading && !error && tab === "webhooks" && <><section className="adminPanel"><h2>События FoxReload</h2><div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Event ID</th><th>Тип</th><th>Заказ поставщика</th><th>Статус</th><th>Ошибка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.id}</td><td>{row.type}</td><td>{row.remoteOrderId || "—"}</td><td>{statusLabel(row.status)}</td><td>{row.lastError || "—"}</td></tr>)}</tbody></table></div></section><section className="adminPanel"><h2>События Pally</h2><PallyWebhookList /></section><section className="adminPanel"><h2>События ENOT</h2><EnotWebhookList /></section></>}
 
         {!loading && !error && tab === "enot" && <EnotPaymentSettings />}
         {!loading && !error && tab === "integrations" && data && <section className="adminPanel"><h2>Состояние конфигурации</h2><p className="adminPanelIntro">Показываем только наличие настроек. Секреты и API-ключи не раскрываются. Это не сетевой тест сервисов.</p><div className="adminStates">
@@ -324,6 +347,9 @@ export default function AdminPage() {
           <StateLine label="FoxReload webhook" configured={!!data.integrations?.foxreload?.webhookSecretConfigured} detail="HMAC secret задан в окружении" />
           <StateLine label="Pally API" configured={!!data.integrations?.pally?.configured} detail="Токен и Shop ID присутствуют" />
           <StateLine label="Pally checkout" configured={!!data.integrations?.pally?.checkoutEnabled} detail="Переключатель оплаты выключен до отдельного допуска" />
+          <StateLine label="ENOT API" configured={!!data.integrations?.enot?.configured} detail="Shop ID и API-ключ заданы на сервере" />
+          <StateLine label="ENOT webhook" configured={!!data.integrations?.enot?.webhookSecretConfigured} detail="Дополнительный ключ кассы задан на сервере" />
+          <StateLine label="ENOT checkout" configured={!!data.integrations?.enot?.checkoutEnabled} detail="Отключён до отдельного допуска реальных платежей" />
           <StateLine label="SMTP" configured={!!data.integrations?.email?.smtpConfigured} detail="Почтовые параметры заданы" />
           <StateLine label="Шифрование eSIM" configured={!!data.integrations?.esimEncryption?.configured} detail="32-байтовый ключ AES-256-GCM задан" />
           <StateLine label="Fulfillment worker" configured={!!data.integrations?.fulfillmentWorker?.tokenConfigured} detail="Токен внутреннего worker задан; запуск не выполняется" />
