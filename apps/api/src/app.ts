@@ -52,7 +52,9 @@ export function createApp(
     pallyCheckout?: CheckoutDependencies;
   } = {},
 ) {
-  const app = Fastify({ logger: options.logger ?? true });
+  // The API is bound to loopback and receives requests through the local Next.js proxy.
+  // Trust only loopback proxies so req.ip resolves the original client address safely.
+  const app = Fastify({ logger: options.logger ?? true, trustProxy: ["127.0.0.1", "::1"] });
   app.register(cookie);
 
   // Preserve exact request bytes because FoxReload signs timestamp + "." + raw body.
