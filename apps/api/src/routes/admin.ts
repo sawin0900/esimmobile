@@ -3,7 +3,7 @@ import { prisma, findSession } from "../lib/auth";
 import { isAdminEmail } from "../lib/admin-auth";
 import * as foxreload from "../services/foxreload";
 import { isPallyConfigured, getPallyPaymentStatus } from "../services/pally";
-import { applyRetailPricing } from "../lib/retail-pricing";
+import { applyRetailPricing, getRecommendedMarkup, calculateRecommendedRetailPrice } from "../lib/retail-pricing";
 import { extractCatalogItems, filterCatalogProducts } from "../lib/catalog";
 
 const COOKIE = "esim_session";
