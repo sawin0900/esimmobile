@@ -8,6 +8,7 @@ const validProduct = {
   name: "Travel eSIM",
   price: 250,
   currency: "RUB",
+  quantity: 10,
   attributes: {
     internet_gb: 5,
     package_period_days: 7,
@@ -81,4 +82,17 @@ test("requires a daily amount for daily_limit_reduced, even when internet_unlimi
     excluded: 1,
     duplicatesRemoved: 0,
   });
+});
+
+
+test("excludes products without positive stock or a valid price", () => {
+  const result = filterCatalogProducts([
+    validProduct,
+    { ...validProduct, id: "out-of-stock", quantity: 0 },
+    { ...validProduct, id: "missing-stock", quantity: null },
+    { ...validProduct, id: "no-price", price: null },
+  ]);
+  assert.deepEqual(result.products, [validProduct]);
+  assert.equal(result.excluded, 3);
+  assert.equal(result.duplicatesRemoved, 0);
 });

@@ -67,6 +67,7 @@ export async function getProduct(id: string) {
  */
 export async function loadAllEsimProducts(
   fetchPage: (params: Record<string, string>) => Promise<unknown>,
+  pageDelayMs = 500,
 ) {
   const allEsimItems: unknown[] = [];
   const seenCursors = new Set<string>();
@@ -74,7 +75,14 @@ export async function loadAllEsimProducts(
   let pages = 0;
 
   do {
+    // FoxReload's documented catalogue contract requires the eSIM root
+    // category and returns an opaque nextCursor. Keep requests sequential
+    // and paced to avoid triggering supplier rate limits.
+    if (pages > 0 && pageDelayMs > 0) {
+      await new Promise(resolve => setTimeout(resolve, pageDelayMs));
+    }
     const params: Record<string, string> = {
+      category_id_or_slug: "esim",
       includeDescendants: "true",
       limit: "200",
     };
@@ -109,7 +117,7 @@ export async function loadAllEsimProducts(
 // Serve it for up to 24 hours during upstream failures and suppress retries
 // during cooldown, respecting FoxReload Retry-After when supplied.
 const getCachedAllEsimProducts = createAsyncStaleTtlCache(
-  () => loadAllEsimProducts((params) => request("/api/products/", params)),
+  () => loadAllEsimProducts((params) => request("/api/products/", params), 500),
   5 * 60_000,
   { errorTtlMs: 60_000, maxStaleMs: 24 * 60 * 60_000 },
 );
