@@ -15,6 +15,7 @@ const services: CatalogServices = {
 test("admin API rejects unauthenticated requests before querying admin data", async () => {
   const app = createApp(services, { logger: false });
   app.register(adminRoutes);
+  app.register(adminCommerceRoutes);
   try {
     const protectedUrls = ["/api/admin/me", "/api/admin/overview", "/api/admin/orders", "/api/admin/payments", "/api/admin/users", "/api/admin/esims", "/api/admin/webhooks/foxreload", "/api/admin/webhooks/pally", "/api/admin/catalog", "/api/admin/finance", "/api/admin/audit-log", "/api/admin/catalog/pricing-drafts", "/api/admin/support/tickets", "/api/admin/promos", "/api/admin/integrations/database-check", "/api/admin/integrations/foxreload-check", "/api/admin/payments/test/pally-status", "/api/admin/orders/test/foxreload-status"];
     for (const url of protectedUrls) {
