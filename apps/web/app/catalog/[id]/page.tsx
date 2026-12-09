@@ -31,6 +31,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const attrs = p.attributes;
   const info = countryInfo(attrs.country_code);
   const days = Number(attrs.package_period_days);
+  const hasDays = Number.isFinite(days) && days > 0;
   const unlim = isUnlimited(attrs);
   const dailyLimit = isDailyLimitReduced(attrs);
   const description = typeof p.description === "string" ? descriptionToText(p.description) : "";
@@ -45,24 +46,45 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     <>
       <Header />
       <main className={`productPage ${styles.detailEnhancement}`}>
-        <Link href="/catalog" className="backLink">← Назад в каталог</Link>
+        <div className={styles.detailTopline}>
+          <Link href="/catalog" className="backLink">← Назад в каталог</Link>
+          <span>Каталог eSIM <span aria-hidden="true">/</span> {info.name}</span>
+        </div>
+        <section className={styles.detailIntro}>
+          <div className={styles.detailIntroCountry}>
+            <CountryFlag code={attrs.country_code} size={62} />
+            <div>
+              <span className={styles.detailEyebrow}>ТУРИСТИЧЕСКАЯ eSIM</span>
+              <h1>{info.name}</h1>
+              <p>{coverageLabel} · цифровая SIM-карта для поездки</p>
+            </div>
+          </div>
+          <div className={styles.detailIntroPill}>Подробности тарифа</div>
+        </section>
         <div className="productDetail">
           <article className="productDetailMain">
-            <div className={styles.detailEyebrow}>ТАРИФ ТУРИСТИЧЕСКОЙ eSIM</div>
-            <div className="productDetailCountry">
-              <CountryFlag code={attrs.country_code} size={52} />
-              <h1>{info.name}</h1>
+            <div className={styles.detailSectionHeading}>
+              <span>Ваш тариф</span>
+              <h2>{p.name}</h2>
+              <p>Основные параметры предложения</p>
             </div>
-            <p className="productDetailName">{p.name}</p>
             <div className="productSpecGrid">
-              {trafficLabel(attrs) && <div className="productSpec"><span>Интернет</span><strong>{trafficLabel(attrs)}</strong></div>}
-              {days != null && <div className="productSpec"><span>Срок действия</span><strong>{days} {daysWord(days)}</strong></div>}
-              {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>Тип тарифа</span><strong>{dailyLimit ? "Ежедневный лимит" : unlim ? "Безлимитный" : "Фиксированный объём"}</strong></div>}
-              {attrs.country_code && <div className="productSpec"><span>География действия</span><strong>{coverageLabel}</strong></div>}
-              {attrs.country_code && <div className="productSpec"><span>Коды покрытия</span><strong>{coverageCodes.join(", ")}</strong></div>}
+              {trafficLabel(attrs) && <div className="productSpec"><span>◉ Интернет</span><strong>{trafficLabel(attrs)}</strong></div>}
+              {hasDays && <div className="productSpec"><span>◷ Срок действия</span><strong>{days} {daysWord(days)}</strong></div>}
+              {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>◇ Тип тарифа</span><strong>{dailyLimit ? "Ежедневный лимит" : unlim ? "Безлимитный" : "Фиксированный объём"}</strong></div>}
+              {attrs.country_code && <div className="productSpec"><span>⌖ География действия</span><strong>{coverageLabel}</strong></div>}
             </div>
-            {attrs.internet_description && <div className="productDescription">{attrs.internet_description}</div>}
-            {description && <div className="productDescription">{description}</div>}
+            {attrs.internet_description && <div className="productDescription"><strong>Особенности интернета</strong><p>{attrs.internet_description}</p></div>}
+            {description && <div className="productDescription"><strong>Описание тарифа</strong><p>{description}</p></div>}
+            <div className={styles.detailBeforeTrip}>
+              <strong>Перед поездкой</strong>
+              <ul>
+                <li>Проверьте, поддерживает ли ваша модель смартфона eSIM.</li>
+                <li>Убедитесь, что устройство не заблокировано оператором.</li>
+                <li>Перед установкой ознакомьтесь с условиями активации конкретного тарифа.</li>
+              </ul>
+              <p>Покрытие и параметры тарифа зависят от страны и условий поставщика.</p>
+            </div>
           </article>
           <PurchasePanel productId={p.id} price={price} />
         </div>
