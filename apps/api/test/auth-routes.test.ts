@@ -20,6 +20,8 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   const ownerPassword = "OwnerChosenPass456";
   let userId: string | undefined;
   let orderId: string | undefined;
+  let otherUserId: string | undefined;
+  let otherOrderId: string | undefined;
   const previousEsimKey = process.env.ESIM_ENCRYPTION_KEY;
   const testEsimKey = "a".repeat(64);
   process.env.ESIM_ENCRYPTION_KEY = testEsimKey;
@@ -218,6 +220,40 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(fullyPaidEsims.json().items.length, 1);
     assert.deepEqual(fullyPaidEsims.json().items[0].activationCodes, ["LPA:1$test$activation"]);
 
+    const otherUser = await prisma.user.create({
+      data: { email: "auth-route-other-" + suffix + "@example.com", name: "Other User", passwordHash: "test-password-hash" },
+    });
+    otherUserId = otherUser.id;
+    const otherOrder = await prisma.order.create({
+      data: {
+        userId: otherUser.id,
+        status: "completed",
+        total: "100.00",
+        productId: "other-test-esim-product",
+        productName: "Other Test eSIM",
+        quantity: 1,
+        fulfillmentStatus: "DELIVERED",
+      },
+    });
+    otherOrderId = otherOrder.id;
+    await prisma.payment.create({
+      data: { orderId: otherOrder.id, provider: "PALLY", status: "PAID", amount: "100.00", currency: "RUB" },
+    });
+    const otherSecret = "LPA:1$other$private-activation";
+    const otherEncrypted = encryptEsimSecret({ activationCodes: [otherSecret], iccid: "8901000000000000001" }, testEsimKey);
+    await prisma.esim.create({
+      data: {
+        orderId: otherOrder.id, userId: otherUser.id, remoteItemId: "other-test-remote-item-" + suffix,
+        encryptedPayload: otherEncrypted.ciphertext, encryptionIv: otherEncrypted.iv, encryptionAuthTag: otherEncrypted.authTag, status: "active",
+      },
+    });
+
+    const ownerOrdersOnly = await app.inject({ method: "GET", url: "/api/account/orders", headers: { cookie } });
+    assert.deepEqual(ownerOrdersOnly.json().items.map((item: { id: string }) => item.id), [order.id]);
+    const ownerEsimsOnly = await app.inject({ method: "GET", url: "/api/account/esims", headers: { cookie } });
+    assert.deepEqual(ownerEsimsOnly.json().items.map((item: { activationCodes: string[] }) => item.activationCodes), [["LPA:1$test$activation"]]);
+    assert.equal(JSON.stringify(ownerEsimsOnly.json()).includes(otherSecret), false);
+
     for (const refundStatus of ["REFUND_REVIEW", "REFUNDED"]) {
       await prisma.payment.update({ where: { id: payment.id }, data: { status: refundStatus } });
       const hiddenAfterRefund = await app.inject({ method: "GET", url: "/api/account/esims", headers: { cookie } });
@@ -334,12 +370,20 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       await prisma.payment.deleteMany({ where: { orderId } });
       await prisma.order.deleteMany({ where: { id: orderId } });
     }
+    if (otherOrderId) {
+      await prisma.esim.deleteMany({ where: { orderId: otherOrderId } });
+      await prisma.order.deleteMany({ where: { id: otherOrderId } });
+    }
     if (previousEsimKey === undefined) delete process.env.ESIM_ENCRYPTION_KEY;
     else process.env.ESIM_ENCRYPTION_KEY = previousEsimKey;
     if (userId) {
       await prisma.passwordResetToken.deleteMany({ where: { userId } });
       await prisma.session.deleteMany({ where: { userId } });
       await prisma.user.deleteMany({ where: { id: userId } });
+    }
+    if (otherUserId) {
+      await prisma.session.deleteMany({ where: { userId: otherUserId } });
+      await prisma.user.deleteMany({ where: { id: otherUserId } });
     }
   }
 });

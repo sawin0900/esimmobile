@@ -22,6 +22,13 @@ test("rejects cross-origin browser mutations before route handlers", async () =>
     });
     assert.equal(rejected.statusCode, 403);
 
+    const cookieMutationWithoutOrigin = await app.inject({
+      method: "POST",
+      url: "/__test/mutation",
+      headers: { cookie: "esim_session=test-session" },
+    });
+    assert.equal(cookieMutationWithoutOrigin.statusCode, 403);
+
     const accepted = await app.inject({
       method: "POST",
       url: "/__test/mutation",
