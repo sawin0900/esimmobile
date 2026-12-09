@@ -606,7 +606,7 @@ export function createApp(
       },
       getRefundStatus: getPallyRefundStatus,
       markRefund: async (paymentId, refundAmount) => prisma.$transaction(async tx => {
-        const payment = await tx.payment.findUnique({ where: { id: paymentId } });
+        const payment = await tx.payment.findUnique({ where: { id: paymentId }, include: { order: { select: { fulfillmentStatus: true } } } });
         if (!payment) throw new Error("Pally payment not found");
         const currentStatus = payment.status;
         if (currentStatus === "REFUNDED") return "ALREADY_PROCESSED" as const;
@@ -626,6 +626,8 @@ export function createApp(
           throw new Error("Pally payment changed during refund processing");
         }
         await tx.order.update({ where: { id: payment.orderId }, data: { status: fullRefund ? "refunded" : "payment_review" } });
+        // A refunded order with an already-delivered eSIM needs an explicit manual supplier/revocation review.
+        if (fullRefund && payment.order.fulfillmentStatus === "DELIVERED") return "REFUND_REVIEW" as const;
         return nextStatus;
       }),
     };
