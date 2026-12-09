@@ -10,7 +10,7 @@ Scope: the GitHub `main` branch, API routes, FoxReload and Pally integrations, w
 - Browser session tokens are now stored as SHA-256 hashes. Existing plaintext session rows are upgraded to hashes on the first authenticated request, and logout accepts both formats during the transition.
 - Auth and profile request handlers now reject malformed bodies and bound email, name, password and reset-token lengths.
 - Supplier categories, full catalog, product details and search results now use short-lived TTL caches with concurrent-request coalescing. Public search and product-detail requests have per-IP rate limits.
-- CI now runs `pnpm audit --audit-level=moderate` in addition to the existing clean-PostgreSQL migration, schema-parity, API/web tests, and workspace build. The first dependency scan found six advisories (four high, two moderate). Overrides now pin PostCSS 8.5.34, deepmerge-ts 8.0.2 and effect 3.22.1; the lockfile was regenerated in GitHub Actions and the high/critical audit passed. The stricter moderate-level audit is running.
+- CI now runs `pnpm audit --audit-level=moderate` in addition to the existing clean-PostgreSQL migration, schema-parity, API/web tests, and workspace build. The first dependency scan found six advisories (four high, two moderate). Overrides now pin PostCSS 8.5.34, deepmerge-ts 8.0.2 and effect 3.22.1; the lockfile was regenerated in GitHub Actions. The moderate-and-higher audit now passes with no remaining advisories at those severities.
 - CodeQL and Dependabot automation were added. CodeQL uses the JavaScript/TypeScript security-extended query suite. Dependabot checks the pnpm workspace and GitHub Actions weekly.
 
 ## Integration review
@@ -49,7 +49,7 @@ Scope: the GitHub `main` branch, API routes, FoxReload and Pally integrations, w
 - CodeQL workflow is enabled and its first scan completed successfully on the initial security-automation commit. A successful workflow run is not, by itself, proof that the repository has zero alerts; review the repository Security / Code scanning alerts page.
 - Dependabot GitHub Actions update job completed successfully.
 - The first npm/pnpm Dependabot update job failed because pnpm's minimum-release-age policy rejected recently published dependency versions (the log explicitly identifies `nodemailer`). This is a release-age/install-policy conflict, not evidence of a reported CVE. Re-run after the affected releases pass the configured age window; do not disable the release-age protection just to force an update.
-- The CI workflow now includes a moderate-and-higher dependency audit. The patched lockfile passed the high/critical threshold; the stricter moderate threshold must pass on the current commit before calling dependency remediation complete.
+- The CI run on commit `af769a5` passed the moderate-and-higher dependency audit, fresh PostgreSQL migrations, schema parity, API tests, web tests and all workspace builds. CodeQL also completed successfully on that commit. The CI and lockfile-sync workflows now support an explicit CI dispatch after a bot-generated lockfile commit.
 
 ## Safety boundary
 
