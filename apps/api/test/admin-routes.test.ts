@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createApp, type CatalogServices } from "../src/app";
 import { adminRoutes } from "../src/routes/admin";
+import { adminCommerceRoutes } from "../src/routes/admin-commerce";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -22,6 +23,8 @@ test("admin API rejects unauthenticated requests before querying admin data", as
     }
     const writeResponse = await app.inject({ method: "PUT", url: "/api/admin/catalog/test-product/pricing-draft", payload: { productName: "Test", supplierPrice: 10, markupPercent: 20 } });
     assert.equal(writeResponse.statusCode, 401);
+    const publicInvalidTicket = await app.inject({ method: "POST", url: "/api/support/tickets", payload: { email: "bad", subject: "Help", message: "This message is long enough" } });
+    assert.equal(publicInvalidTicket.statusCode, 400);
     const promoWrite = await app.inject({ method: "POST", url: "/api/admin/promos", payload: { code: "TEST10", discountType: "PERCENT", discountValue: 10 } });
     assert.equal(promoWrite.statusCode, 401);
     const ticketWrite = await app.inject({ method: "PATCH", url: "/api/admin/support/tickets/test", payload: { status: "RESOLVED" } });
