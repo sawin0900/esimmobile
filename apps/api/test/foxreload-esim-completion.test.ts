@@ -27,6 +27,7 @@ function fixture(overrides: Partial<EsimCompletionDependencies> = {}) {
     claimEvent: async () => true,
     getLocalOrder: async () => ({
       id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1, status: "paid", paymentStatus: "PAID",
+      orderTotal: "100.00", paymentAmount: "100.00",
       foxReloadOrderId: "remote-order-1", fulfillmentStatus: "SUPPLIER_PAID",
     }),
     getSupplierOrder: async () => remote,
@@ -55,6 +56,7 @@ test("rejects completion events not linked to a confirmed paid local order", asy
   const f = fixture({
     getLocalOrder: async () => ({
       id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1, status: "awaiting_payment", paymentStatus: "PENDING",
+      orderTotal: "100.00", paymentAmount: "0.00",
       foxReloadOrderId: "remote-order-1", fulfillmentStatus: "SUPPLIER_PAID",
     }),
   });
@@ -95,6 +97,7 @@ test("rejects completion data until supplier payment is recorded locally", async
   const f = fixture({
     getLocalOrder: async () => ({
       id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1, status: "paid", paymentStatus: "PAID",
+      orderTotal: "100.00", paymentAmount: "100.00",
       foxReloadOrderId: "remote-order-1", fulfillmentStatus: "PAYING",
     }),
   });
@@ -120,10 +123,33 @@ test("rejects a completed supplier order with a different quantity", async () =>
   const f = fixture({
     getLocalOrder: async () => ({
       id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 2,
-      status: "paid", paymentStatus: "PAID", foxReloadOrderId: "remote-order-1",
-      fulfillmentStatus: "SUPPLIER_PAID",
+      status: "paid", paymentStatus: "PAID", orderTotal: "100.00", paymentAmount: "100.00",
+      foxReloadOrderId: "remote-order-1", fulfillmentStatus: "SUPPLIER_PAID",
     }),
   });
+  const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
+  assert.deepEqual(result, { state: "REVIEW" });
+  assert.equal(f.calls.some(call => call === "save"), false);
+});
+
+
+test("does not deliver eSIM when a confirmed payment is less than the full order total", async () => {
+  const f = fixture({ getLocalOrder: async () => ({
+    id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1,
+    status: "paid", paymentStatus: "PAID", orderTotal: "100.00", paymentAmount: "99.99",
+    foxReloadOrderId: "remote-order-1", fulfillmentStatus: "SUPPLIER_PAID",
+  }) });
+  const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
+  assert.deepEqual(result, { state: "REVIEW" });
+  assert.equal(f.calls.some(call => call === "save"), false);
+});
+
+test("does not deliver eSIM when payment is greater than the exact order total", async () => {
+  const f = fixture({ getLocalOrder: async () => ({
+    id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1,
+    status: "paid", paymentStatus: "PAID", orderTotal: "100.00", paymentAmount: "100.01",
+    foxReloadOrderId: "remote-order-1", fulfillmentStatus: "SUPPLIER_PAID",
+  }) });
   const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
   assert.deepEqual(result, { state: "REVIEW" });
   assert.equal(f.calls.some(call => call === "save"), false);
