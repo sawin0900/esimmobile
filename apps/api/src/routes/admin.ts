@@ -316,8 +316,8 @@ export async function adminRoutes(app: FastifyInstance) {
       : new Date(to.getTime() - 29 * 24 * 60 * 60 * 1000);
     const from = new Date(Math.max(requestedFrom.getTime(), to.getTime() - 89 * 24 * 60 * 60 * 1000));
     if (from > to) return reply.code(400).send({ error: "Некорректный диапазон дат" });
-    const payments = await prisma.payment.findMany({
-      where: { status: "PAID", paidAt: { gte: from, lte: to } },
+    const [totalPaidCount, payments] = await Promise.all([\n      prisma.payment.count({ where: { status: "PAID", currency: "RUB", paidAt: { gte: from, lte: to } } }),\n      prisma.payment.findMany({
+      where: { status: "PAID", currency: "RUB", paidAt: { gte: from, lte: to } },
       select: { amount: true, currency: true, paidAt: true, order: { select: { total: true, supplierCost: true } } },
       orderBy: { paidAt: "asc" },
       take: 10000,
@@ -344,7 +344,7 @@ export async function adminRoutes(app: FastifyInstance) {
       from: from.toISOString(),
       to: to.toISOString(),
       currency: "RUB",
-      paidCount: payments.length,
+      paidCount: totalPaidCount,\n      truncated: totalPaidCount > payments.length,
       revenue: revenue.toFixed(2),
       supplierCost: supplierCost.toFixed(2),
       grossProfitEstimate: (revenue - supplierCost).toFixed(2),
