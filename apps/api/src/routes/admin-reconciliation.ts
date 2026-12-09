@@ -123,3 +123,91 @@ export async function adminReconciliationRoutes(app: FastifyInstance) {
     };
   });
 }
+
+
+const REVIEW_KINDS = ["PALLY_PAYMENT", "PALLY_CALLBACK", "FOXRELOAD_WEBHOOK", "FULFILLMENT"] as const;
+const REVIEW_DECISIONS = ["CONFIRMED_RESOLVED", "NEEDS_PROVIDER_CHECK", "NO_ACTION"] as const;
+
+export async function adminReconciliationReviewRoutes(app: FastifyInstance) {
+  app.get("/api/admin/reconciliation/reviews", async (request, reply) => {
+    const actor = await requireAdmin(request, reply);
+    if (!actor) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const sourceKind = typeof query.sourceKind === "string" ? query.sourceKind : "";
+    const sourceId = typeof query.sourceId === "string" ? query.sourceId : "";
+    if (!REVIEW_KINDS.includes(sourceKind as typeof REVIEW_KINDS[number]) || !sourceId || sourceId.length > 200) {
+      return reply.code(400).send({ error: "Укажите корректный тип и ID случая" });
+    }
+    const items = await prisma.reconciliationReview.findMany({
+      where: { sourceKind, sourceId },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { id: true, sourceStatus: true, decision: true, notes: true, actorEmail: true, createdAt: true },
+    });
+    return { items: items.map(item => ({ ...item, createdAt: item.createdAt.toISOString() })) };
+  });
+
+  app.post("/api/admin/reconciliation/reviews", async (request, reply) => {
+    const actor = await requireAdmin(request, reply);
+    if (!actor) return;
+    const body = request.body && typeof request.body === "object" && !Array.isArray(request.body)
+      ? request.body as Record<string, unknown> : {};
+    const sourceKind = typeof body.sourceKind === "string" ? body.sourceKind : "";
+    const sourceId = typeof body.sourceId === "string" ? body.sourceId.trim() : "";
+    const decision = typeof body.decision === "string" ? body.decision : "";
+    const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+    if (!REVIEW_KINDS.includes(sourceKind as typeof REVIEW_KINDS[number]) ||
+        !sourceId || sourceId.length > 200 ||
+        !REVIEW_DECISIONS.includes(decision as typeof REVIEW_DECISIONS[number]) ||
+        notes.length < 5 || notes.length > 2000 ||
+        body.confirmation !== "CONFIRM REVIEW") {
+      return reply.code(400).send({ error: "Проверьте тип случая, решение, заметку и подтверждение CONFIRM REVIEW" });
+    }
+
+    let sourceStatus: string | null = null;
+    switch (sourceKind) {
+      case "PALLY_PAYMENT": {
+        const source = await prisma.payment.findUnique({ where: { id: sourceId }, select: { status: true } });
+        sourceStatus = source?.status ?? null;
+        break;
+      }
+      case "PALLY_CALLBACK": {
+        const source = await prisma.pallyWebhookEvent.findUnique({ where: { id: sourceId }, select: { verificationStatus: true } });
+        sourceStatus = source?.verificationStatus ?? null;
+        break;
+      }
+      case "FOXRELOAD_WEBHOOK": {
+        const source = await prisma.foxReloadWebhookEvent.findUnique({ where: { id: sourceId }, select: { status: true } });
+        sourceStatus = source?.status ?? null;
+        break;
+      }
+      case "FULFILLMENT": {
+        const source = await prisma.order.findUnique({ where: { id: sourceId }, select: { fulfillmentStatus: true } });
+        sourceStatus = source?.fulfillmentStatus ?? null;
+        break;
+      }
+    }
+    if (!sourceStatus) return reply.code(404).send({ error: "Исходный случай не найден" });
+
+    const saved = await prisma.$transaction(async tx => {
+      const review = await tx.reconciliationReview.create({
+        data: { sourceKind, sourceId, sourceStatus, decision, notes, actorEmail: actor.email },
+      });
+      await tx.adminAuditLog.create({
+        data: {
+          actorEmail: actor.email,
+          action: "RECONCILIATION_REVIEW_RECORDED",
+          entityType: "RECONCILIATION_REVIEW",
+          entityId: review.id,
+          details: { sourceKind, sourceId, sourceStatus, decision },
+        },
+      });
+      return review;
+    });
+    return reply.code(201).send({
+      item: { ...saved, createdAt: saved.createdAt.toISOString() },
+      immutable: true,
+      operationalActionsTriggered: false,
+    });
+  });
+}
