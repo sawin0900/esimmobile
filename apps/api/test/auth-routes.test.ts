@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createApp, type CatalogServices } from "../src/app";
 import { authRoutes } from "../src/routes/auth";
-import { prisma } from "../src/lib/auth";
+import { hashToken, prisma } from "../src/lib/auth";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -20,12 +20,16 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   let userId: string | undefined;
   let verificationToken = "";
   let resetEmailStarted = false;
+  let resetEmailToken = "";
+  let resetEmailCount = 0;
   let releaseResetEmail: (() => void) | undefined;
   const app = createApp(services, { logger: false });
   app.register(authRoutes, {
     sendVerificationEmail: async (_to, token) => { verificationToken = token; },
-    sendPasswordResetEmail: async () => {
+    sendPasswordResetEmail: async (_to, token) => {
       resetEmailStarted = true;
+      resetEmailCount += 1;
+      resetEmailToken = token;
       await new Promise<void>(resolve => { releaseResetEmail = resolve; });
     },
   });
@@ -200,8 +204,80 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(forgotExisting.statusCode, 200);
     assert.deepEqual(forgotExisting.json(), forgotUnknown.json());
     assert.equal(resetEmailStarted, true);
+    assert.equal(resetEmailCount, 1);
+    assert.match(resetEmailToken, /^[a-f0-9]{64}$/);
+
+    const firstResetRecord = await prisma.passwordResetToken.findUnique({
+      where: { tokenHash: hashToken(resetEmailToken) },
+    });
+    assert.ok(firstResetRecord);
+    assert.ok(firstResetRecord.expiresAt.getTime() > Date.now());
+
+    // A request from another IP must not invalidate or replace the mailbox owner's active link.
+    const repeatedForgot = await app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      remoteAddress: "198.51.100.47",
+      payload: { email },
+    });
+    assert.equal(repeatedForgot.statusCode, 200);
+    assert.equal(resetEmailCount, 1);
+    assert.equal(
+      await prisma.passwordResetToken.findUnique({ where: { id: firstResetRecord.id } }) !== null,
+      true,
+    );
+
+    const expiredToken = "a".repeat(64);
+    const expiredRecord = await prisma.passwordResetToken.create({
+      data: {
+        tokenHash: hashToken(expiredToken),
+        userId: user.id,
+        expiresAt: new Date(Date.now() - 1000),
+      },
+    });
+    const expiredReset = await app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      remoteAddress: "198.51.100.48",
+      payload: { token: expiredToken, password: "NewOwnerPass789" },
+    });
+    assert.equal(expiredReset.statusCode, 400);
+    await prisma.passwordResetToken.delete({ where: { id: expiredRecord.id } });
+
     // The test mailer deliberately remains pending: the HTTP response must not wait for SMTP.
     releaseResetEmail?.();
+
+    const successfulReset = await app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      remoteAddress: "198.51.100.49",
+      payload: { token: resetEmailToken, password: "NewOwnerPass789" },
+    });
+    assert.equal(successfulReset.statusCode, 200);
+    assert.deepEqual(successfulReset.json(), { ok: true });
+
+    const reusedReset = await app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      remoteAddress: "198.51.100.50",
+      payload: { token: resetEmailToken, password: ownerPassword },
+    });
+    assert.equal(reusedReset.statusCode, 400);
+
+    const revokedSession = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie },
+    });
+    assert.equal(revokedSession.statusCode, 401);
+
+    const loginWithNewPassword = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress: "198.51.100.51",
+      payload: { email, password: "NewOwnerPass789" },
+    });
+    assert.equal(loginWithNewPassword.statusCode, 200);
 
     const invalidReset = await app.inject({
       method: "POST",
