@@ -92,3 +92,25 @@ test("acknowledges a signed non-success callback without checking or changing pa
   assert.deepEqual(result, { accepted: true, reason: "non_success_status" });
   assert.deepEqual(calls, { lookup: 0, status: 0, paid: 0 });
 });
+
+
+test("does not reopen terminal Pally payment states after a delayed success callback", async () => {
+  for (const status of ["REFUNDED", "REFUND_REVIEW", "FAILED", "EXPIRED", "CANCELLED"]) {
+    const { deps, calls } = dependencies({
+      getPaymentByOrderId: async () => ({
+        id: "payment-1",
+        orderId: "order-1",
+        amount: "123.45",
+        currency: "RUB",
+        pallyBillId: "bill-1",
+        status,
+        pallyTransactionId: null,
+      }),
+    });
+    const result = await confirmPallyPostback(signed({
+      OutSum: "123.45", InvId: "order-1", Status: "SUCCESS", TrsId: "late-transaction", CurrencyIn: "RUB",
+    }), deps);
+    assert.deepEqual(result, { accepted: false, reason: "payment_state_not_payable" }, status);
+    assert.deepEqual(calls, { lookup: 1, status: 0, paid: 0 }, status);
+  }
+});
