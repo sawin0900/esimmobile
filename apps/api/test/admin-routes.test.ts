@@ -15,7 +15,7 @@ test("admin API rejects unauthenticated requests before querying admin data", as
   const app = createApp(services, { logger: false });
   app.register(adminRoutes);
   try {
-    for (const url of ["/api/admin/me", "/api/admin/overview", "/api/admin/orders", "/api/admin/payments", "/api/admin/users", "/api/admin/webhooks/foxreload", "/api/admin/webhooks/pally", "/api/admin/catalog"]) {
+    for (const url of ["/api/admin/me", "/api/admin/overview", "/api/admin/orders", "/api/admin/payments", "/api/admin/users", "/api/admin/esims", "/api/admin/webhooks/foxreload", "/api/admin/webhooks/pally", "/api/admin/catalog"]) {
       const response = await app.inject({ method: "GET", url });
       assert.equal(response.statusCode, 401, url);
     }
