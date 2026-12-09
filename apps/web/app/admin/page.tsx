@@ -64,6 +64,7 @@ function PallyWebhookList() {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.error || "Не удалось загрузить события Pally");
         setItems(Array.isArray(body.items) ? body.items : []);
+        setTotal(Number(body.total) || 0);
       })
       .catch(reason => setError(reason instanceof Error ? reason.message : "Ошибка загрузки"));
   }, []);
