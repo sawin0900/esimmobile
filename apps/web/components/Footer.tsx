@@ -15,6 +15,8 @@ export default function Footer() {
           <strong>Сервис</strong>
           <Link href="/catalog">Каталог eSIM</Link>
           <Link href="/compatible-devices-esim">Совместимость устройств</Link>
+          <Link href="/how-to-install-esim">Как установить eSIM</Link>
+          <Link href="/faq">Частые вопросы</Link>
           <Link href="/#how">Как выбрать тариф</Link>
           <Link href="/account">Личный кабинет</Link>
         </div>
