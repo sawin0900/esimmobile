@@ -13,7 +13,42 @@ export type EnotPaymentRecord = {
 export type EnotWebhookDependencies = {
   verifySignature(payload: unknown, signature: unknown): boolean;
   getPaymentByOrderId(orderId: string): Promise<EnotPaymentRecord | null>;
-  markPaid(paymentId: string, input: { credited: string | null; payTime: Date }): Promise<void>;
+  markPaid(paymentId: string, input: { credited: string | null; payTime: string | null }): Promise<void>;
+  markFailed(paymentId: string, status: "FAILED" | "EXPIRED"): Promise<void>;
+  markRefund(paymentId: string, refundAmount: string | null): Promise<void>;
+};
+
+function field(value: unknown): string {
+  return typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
+}
+
+function amount(value: unknown): string | null {
+  const raw = field(value);
+  if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) return null;
+  const [whole, fraction = ""] = raw.split(".");
+  return whole + "." + fraction.padEnd(2, "0");
+}
+
+function parsePayTime(value: unknown): string | null {
+  const raw = field(value);
+  return raw ? raw.slice(0, 64) : null;
+}
+port { verifyEnotWebhookSignature } from "../services/enot";
+
+export type EnotPaymentRecord = {
+  id: string;
+  orderId: string;
+  provider: string;
+  amount: string;
+  currency: string;
+  invoiceId: string | null;
+  status: string;
+};
+
+export type EnotWebhookDependencies = {
+  verifySignature(payload: unknown, signature: unknown): boolean;
+  getPaymentByOrderId(orderId: string): Promise<EnotPaymentRecord | null>;
+  markPaid(paymentId: string, input: { credited: string | null; payTime: string | null }): Promise<void>;
   markFailed(paymentId: string, status: "FAILED" | "EXPIRED"): Promise<void>;
   markRefund(paymentId: string, refundAmount: string | null): Promise<void>;
 };
