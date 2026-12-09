@@ -30,6 +30,17 @@ function statusCode(error: unknown, fallback: number): number {
   return typeof value === "number" && value >= 400 && value <= 599 ? value : fallback;
 }
 
+type PallyWebhookRecord = {
+  id: string;
+  orderId: string | null;
+  transactionId: string | null;
+  callbackStatus: string | null;
+  verificationStatus: string;
+  reason: string;
+  processedAt: Date;
+  payload: Record<string, string>;
+};
+
 type FoxReloadWebhookRecord = {
   id: string;
   type: "order.completed";
@@ -49,6 +60,7 @@ export function createApp(
   options: {
     logger?: boolean;
     persistFoxReloadWebhookEvent?: (data: FoxReloadWebhookRecord) => Promise<unknown>;
+    persistPallyWebhookEvent?: (data: PallyWebhookRecord) => Promise<unknown>;
     pallyWebhook?: PallyWebhookDependencies;
     pallyCheckout?: CheckoutDependencies;
   } = {},
@@ -269,11 +281,37 @@ export function createApp(
     };
     try {
       const result = await confirmPallyPostback(fields, dependencies);
+      const safePayload: Record<string, string> = {};
+      for (const key of ["OutSum", "InvId", "Status", "TrsId", "CurrencyIn", "PaymentMethod"]) {
+        const value = fields[key];
+        if (typeof value === "string" && value.length <= 256) safePayload[key] = value;
+      }
+      const signature = typeof fields.SignatureValue === "string" ? fields.SignatureValue : "";
+      const eventId = crypto.createHash("sha256").update(JSON.stringify({ safePayload, signature })).digest("hex");
+      const record: PallyWebhookRecord = {
+        id: eventId,
+        orderId: safePayload.InvId || null,
+        transactionId: safePayload.TrsId || null,
+        callbackStatus: safePayload.Status || null,
+        verificationStatus: result.accepted ? (result.reason === "paid" ? "VERIFIED_PAID" : "ACKNOWLEDGED") : "REJECTED",
+        reason: result.reason,
+        processedAt: new Date(),
+        payload: safePayload,
+      };
+      if (options.persistPallyWebhookEvent) {
+        await options.persistPallyWebhookEvent(record);
+      } else {
+        try {
+          await prisma.pallyWebhookEvent.create({ data: record });
+        } catch (persistError) {
+          if (!(persistError && typeof persistError === "object" && "code" in persistError && persistError.code === "P2002")) throw persistError;
+        }
+      }
       if (result.accepted) return reply.code(200).send({ received: true, result: result.reason });
       const code = result.reason === "invalid_signature" ? 401 : 409;
       return reply.code(code).send({ error: result.reason });
     } catch (error) {
-      req.log.error({ err: error }, "Failed to confirm Pally postback");
+      req.log.error({ err: error }, "Failed to confirm or record Pally postback");
       return reply.code(503).send({ error: "Could not confirm payment" });
     }
   });
