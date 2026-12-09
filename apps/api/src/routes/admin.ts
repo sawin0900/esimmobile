@@ -238,7 +238,7 @@ export async function adminRoutes(app: FastifyInstance) {
         checkedAt: new Date().toISOString(),
       };
     } catch (error) {
-      request.log.error({ err: error, paymentId: payment.id }, "Admin Pally status check failed");
+      request.log.error({ err: error, paymentId: id }, "Admin Pally status check failed");
       return reply.code(502).send({ error: "Не удалось получить статус платежа от Pally" });
     }
   });
