@@ -74,6 +74,12 @@ The public contacts page accepts support requests with a reply email, subject, o
 Admins can create unique uppercase promo-code drafts with percentage or fixed-RUB discounts, optional usage limits and validity dates. Drafts can be paused or returned to draft. They are deliberately not accepted by checkout and do not alter order totals; redemption, usage counting and activation require a separate reviewed checkout implementation.
 
 
+## Reconciliation queue
+
+The read-only reconciliation queue combines uncertain Pally bill creation/payment states, rejected or failed Pally callbacks, failed/review/stale FoxReload webhook events, and fulfillment records in review/error states. It shows only operational identifiers and sanitized reason text; provider payloads, signatures, payment URLs and eSIM activation secrets are not exposed.
+
+The queue is an investigation aid, not a repair tool. It does not retry payments, create or pay supplier orders, replay callbacks, or trigger fulfillment. Cases must be checked against the provider and internal order history before any separately reviewed manual action.
+
 ## Customer account management
 
 The admin user directory links to a customer detail page with profile metadata, the latest 100 orders, payment states and eSIM profile metadata. Activation secrets, password hashes, sessions and password-reset tokens are never returned. There is no separate subscription model in the current database, so subscription history is explicitly unavailable rather than inferred.
