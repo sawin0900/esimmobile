@@ -170,7 +170,11 @@ test("login rate limit returns 429 after ten requests from one IP", async () => 
       payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
     });
     assert.equal(limited.statusCode, 429);
-    assert.deepEqual(limited.json(), { error: "Слишком много попыток" });
+    assert.deepEqual(limited.json(), {
+      statusCode: 429,
+      error: "Too Many Requests",
+      message: "Слишком много попыток",
+    });
   } finally {
     await app.close();
   }
