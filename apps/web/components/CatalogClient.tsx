@@ -164,8 +164,13 @@ export default function CatalogClient({
 
   return (
     <>
-      <div className="filterPanel">
-        <div className="filterPanelTitle"><strong>Фильтры</strong>{hasFilters && <button type="button" onClick={reset}>Сбросить</button>}</div>
+      <details className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
+        <summary className="filterPanelTitle">
+          <strong>Фильтры</strong>
+          <span className="filterPanelHint">Настроить параметры</span>
+        </summary>
+        <div className="filterPanelContent">
+        {hasFilters && <button className="filterResetButton" type="button" onClick={reset}>Сбросить фильтры</button>}
         <input
           value={q}
           onChange={e => setQ(e.target.value)}
@@ -225,7 +230,8 @@ export default function CatalogClient({
             <input type="number" placeholder="До" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} />
           </div>
         </div>
-      </div>
+        </div>
+      </details>
       <div>
         {loadStatus === "loading" && (
           <div className="catalogLoading" role="status" aria-live="polite">
