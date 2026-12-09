@@ -90,33 +90,50 @@ export default function PaymentProviders() {
         {!loading && data && (
           <>
             <div className="adminProviderGrid">
-              {data.providers.map(provider => (
-                <article className="adminProviderCard" key={provider.id}>
-                  <div className="adminProviderHeading">
-                    <div><span className="adminEyebrow">ПЛАТЁЖНЫЙ ПРОВАЙДЕР</span><h3>{provider.name}</h3></div>
-                    <span className={"adminProviderStatus " + (provider.configured ? "isReady" : "isMissing")}>{provider.configured ? "Настроен" : "Не настроен"}</span>
-                  </div>
-                  <div className="adminStates">
-                    <div className="adminStateLine"><span className={"adminDot " + (provider.configured ? "isReady" : "")} /><div><strong>Конфигурация API</strong><small>Проверено наличие обязательных параметров, без раскрытия секретов</small></div><b>{provider.configured ? "Есть" : "Нет"}</b></div>
-                    <div className="adminStateLine"><span className={"adminDot " + (provider.webhookConfigured ? "isReady" : "")} /><div><strong>Webhook</strong><small>Наличие серверного ключа проверки уведомлений</small></div><b>{provider.webhookConfigured ? "Настроен" : "Не настроен"}</b></div>
-                    <div className="adminStateLine"><span className={"adminDot " + (provider.checkoutEnabled ? "isReady" : "")} /><div><strong>Глобальный checkout</strong><small>Отдельный серверный защитный флаг</small></div><b>{provider.checkoutEnabled ? "Разрешён" : "Заблокирован"}</b></div>
-                  </div>
-                  <label className="adminProviderToggle">
-                    <input
-                      type="checkbox"
-                      checked={provider.enabled}
-                      disabled={!provider.canEnable || busy !== null}
-                      onChange={event => void setEnabled(provider, event.target.checked)}
-                    />
-                    <span><strong>Разрешить провайдер</strong><small>{provider.enabled ? "Провайдер разрешён в настройках" : "Провайдер отключён"}</small></span>
-                  </label>
-                  {provider.blockedReason && <p className="adminProviderWarning">{provider.blockedReason}</p>}
-                  <p className="adminProviderEffective">{provider.effective
-                    ? "Провайдер разрешён и глобальный checkout открыт."
-                    : "Новые платежи заблокированы. Переключатель провайдера не включает реальные платежи."}</p>
-                  <p className="adminMuted">Текущий режим: {provider.effective ? "Активен" : "Безопасная блокировка"}</p>
-                </article>
-              ))}
+              {data.providers.map(provider => {
+                const blocked = !provider.canEnable && !provider.enabled;
+                const blockedMessageId = "provider-blocked-" + provider.id;
+                return (
+                  <article className="adminProviderCard" key={provider.id}>
+                    <div className="adminProviderHeading">
+                      <div><span className="adminEyebrow">ПЛАТЁЖНЫЙ ПРОВАЙДЕР</span><h3>{provider.name}</h3></div>
+                      <span className={"adminProviderStatus " + (provider.configured ? "isReady" : "isMissing")}>{provider.configured ? "Настроен" : "Не настроен"}</span>
+                    </div>
+                    <div className="adminStates">
+                      <div className="adminStateLine"><span className={"adminDot " + (provider.configured ? "isReady" : "")} /><div><strong>Конфигурация API</strong><small>Проверено наличие обязательных параметров, без раскрытия секретов</small></div><b>{provider.configured ? "Есть" : "Нет"}</b></div>
+                      <div className="adminStateLine"><span className={"adminDot " + (provider.webhookConfigured ? "isReady" : "")} /><div><strong>Webhook</strong><small>Наличие серверного ключа проверки уведомлений</small></div><b>{provider.webhookConfigured ? "Настроен" : "Не настроен"}</b></div>
+                      <div className="adminStateLine"><span className={"adminDot " + (provider.checkoutEnabled ? "isReady" : "")} /><div><strong>Глобальный checkout</strong><small>Отдельный серверный защитный флаг</small></div><b>{provider.checkoutEnabled ? "Разрешён" : "Заблокирован"}</b></div>
+                    </div>
+                    <label className="adminProviderToggle">
+                      <input
+                        type="checkbox"
+                        checked={provider.enabled}
+                        disabled={blocked || busy !== null}
+                        aria-describedby={provider.blockedReason ? blockedMessageId : undefined}
+                        title={blocked ? provider.blockedReason ?? "Сначала настройте провайдера." : undefined}
+                        onChange={event => void setEnabled(provider, event.target.checked)}
+                      />
+                      <span>
+                        <strong>Разрешить провайдер для будущего checkout</strong>
+                        <small>{provider.enabled
+                          ? "Провайдер разрешён в настройках"
+                          : blocked
+                            ? "Недоступно до настройки обязательных параметров"
+                            : "Провайдер отключён"}</small>
+                      </span>
+                    </label>
+                    {provider.blockedReason && (
+                      <p id={blockedMessageId} className="adminProviderWarning" role="note">
+                        {provider.blockedReason}{blocked ? " Переключатель станет доступен после настройки." : ""}
+                      </p>
+                    )}
+                    <p className="adminProviderEffective">{provider.effective
+                      ? "Провайдер разрешён и глобальный checkout открыт."
+                      : "Новые платежи заблокированы. Переключатель провайдера не включает реальные платежи."}</p>
+                    <p className="adminMuted">Текущий режим: {provider.effective ? "Активен" : "Безопасная блокировка"}</p>
+                  </article>
+                );
+              })}
             </div>
             <p className="adminFootnote">{data.note} Последнее изменение: {formatDate(data.updatedAt)}{data.updatedByEmail ? " · " + data.updatedByEmail : ""}</p>
           </>
