@@ -15,7 +15,7 @@ export type EnotWebhookDependencies = {
   getPaymentByOrderId(orderId: string): Promise<EnotPaymentRecord | null>;
   markPaid(paymentId: string, input: { credited: string | null; payTime: string | null }): Promise<void>;
   markFailed(paymentId: string, status: "FAILED" | "EXPIRED"): Promise<void>;
-  markRefund(paymentId: string, refundAmount: string | null): Promise<void>;
+  markRefund(paymentId: string, refundAmount: string | null): Promise<"REFUNDED" | "REFUND_REVIEW" | "ALREADY_PROCESSED">;
 };
 
 function field(value: unknown): string {
@@ -81,10 +81,12 @@ export async function confirmEnotWebhook(
   }
 
   if (status === "refund" && type === 2 && code === 20) {
-    if (payment.status === "REFUNDED") return { accepted: true, reason: "already_refunded" };
-    if (payment.status !== "PAID") return { accepted: false, reason: "refund_without_paid_payment" };
-    await deps.markRefund(payment.id, amount(payload.refund_amount));
-    return { accepted: true, reason: "refund_received" };
+    if (!["PAID", "REFUNDED", "REFUND_REVIEW"].includes(payment.status)) {
+      return { accepted: false, reason: "refund_without_paid_payment" };
+    }
+    const result = await deps.markRefund(payment.id, amount(payload.refund_amount));
+    return { accepted: true, reason: result === "REFUNDED" ? "refund_received" :
+      result === "ALREADY_PROCESSED" ? "already_refunded" : "refund_review" };
   }
 
   if (status === "expired" && type === 1 && code === 31) {
