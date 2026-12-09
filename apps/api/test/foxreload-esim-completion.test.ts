@@ -154,3 +154,17 @@ test("does not deliver eSIM when payment is greater than the exact order total",
   assert.deepEqual(result, { state: "REVIEW" });
   assert.equal(f.calls.some(call => call === "save"), false);
 });
+
+
+test("allows a safe retry after eSIM delivery committed but event acknowledgement did not", async () => {
+  const f = fixture({
+    getLocalOrder: async () => ({
+      id: "local-order-1", userId: "user-1", productId: "product-esim-1", quantity: 1,
+      status: "completed", paymentStatus: "PAID", orderTotal: "100.00", paymentAmount: "100.00",
+      foxReloadOrderId: "remote-order-1", fulfillmentStatus: "DELIVERED",
+    }),
+  });
+  const result = await processFoxReloadEsimCompletion("event-1", f.deps, key);
+  assert.deepEqual(result, { state: "PROCESSED", count: 1 });
+  assert.equal(f.calls[0], "save");
+});
