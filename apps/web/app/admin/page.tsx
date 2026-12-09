@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import EnotPaymentSettings from "./enot-payment-settings";
 
-type Tab = "overview" | "orders" | "payments" | "users" | "esims" | "catalog" | "finance" | "audit" | "webhooks" | "integrations";
+type Tab = "overview" | "orders" | "payments" | "users" | "esims" | "catalog" | "finance" | "audit" | "webhooks" | "integrations" | "enot";
 type Row = Record<string, any>;
 
 const tabs: { id: Tab; label: string }[] = [
@@ -17,6 +18,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "audit", label: "Журнал действий" },
   { id: "webhooks", label: "Вебхуки" },
   { id: "integrations", label: "Интеграции" },
+  { id: "enot", label: "Оплата ENOT" },
 ];
 
 const labels: Record<string, string> = {
@@ -316,6 +318,7 @@ export default function AdminPage() {
         {!loading && !error && tab === "audit" && data && <section className="adminPanel"><h2>Неизменяемый журнал действий администраторов</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Администратор</th><th>Действие</th><th>Объект</th><th>Детали</th></tr></thead><tbody>{(data.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.actorEmail}</td><td>{statusLabel(row.action)}</td><td>{row.entityType} · {row.entityId || "—"}</td><td><code>{JSON.stringify(row.details)}</code></td></tr>)}</tbody></table></div></section>}
         {!loading && !error && tab === "webhooks" && <><section className="adminPanel"><h2>События FoxReload</h2><div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Event ID</th><th>Тип</th><th>Заказ поставщика</th><th>Статус</th><th>Ошибка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.id}</td><td>{row.type}</td><td>{row.remoteOrderId || "—"}</td><td>{statusLabel(row.status)}</td><td>{row.lastError || "—"}</td></tr>)}</tbody></table></div></section><section className="adminPanel"><h2>События Pally</h2><PallyWebhookList /></section></>}
 
+        {!loading && !error && tab === "enot" && <EnotPaymentSettings />}
         {!loading && !error && tab === "integrations" && data && <section className="adminPanel"><h2>Состояние конфигурации</h2><p className="adminPanelIntro">Показываем только наличие настроек. Секреты и API-ключи не раскрываются. Это не сетевой тест сервисов.</p><div className="adminStates">
           <StateLine label="FoxReload API" configured={!!data.integrations?.foxreload?.configured} detail="API-ключ присутствует" />
           <StateLine label="FoxReload webhook" configured={!!data.integrations?.foxreload?.webhookSecretConfigured} detail="HMAC secret задан в окружении" />
