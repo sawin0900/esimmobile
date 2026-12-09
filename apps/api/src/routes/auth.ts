@@ -266,39 +266,45 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (user) {
-      await prisma.passwordResetToken.deleteMany({
-        where: { userId: user.id, usedAt: null },
+      const now = new Date();
+      const activeToken = await prisma.passwordResetToken.findFirst({
+        where: { userId: user.id, usedAt: null, expiresAt: { gt: now } },
+        select: { id: true },
       });
 
-      const raw = randomToken();
-      const tokenRecord = await prisma.passwordResetToken.create({
-        data: {
-          tokenHash: hashToken(raw),
-          userId: user.id,
-          expiresAt: new Date(Date.now() + 3600000),
-        },
-      });
+      // Keep an already-issued link valid. Repeated requests must not let
+      // someone who knows the address invalidate the mailbox owner's email.
+      if (!activeToken) {
+        const raw = randomToken();
+        const tokenRecord = await prisma.passwordResetToken.create({
+          data: {
+            tokenHash: hashToken(raw),
+            userId: user.id,
+            expiresAt: new Date(now.getTime() + 3600000),
+          },
+        });
 
-      void (async () => {
-        try {
-          await (options.sendPasswordResetEmail || sendPasswordResetEmail)(user.email, raw);
-        } catch (error) {
+        void (async () => {
           try {
-            await prisma.passwordResetToken.deleteMany({
-              where: { id: tokenRecord.id },
-            });
-          } catch (cleanupError) {
+            await (options.sendPasswordResetEmail || sendPasswordResetEmail)(user.email, raw);
+          } catch (error) {
+            try {
+              await prisma.passwordResetToken.deleteMany({
+                where: { id: tokenRecord.id },
+              });
+            } catch (cleanupError) {
+              app.log.error(
+                { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", resetTokenId: tokenRecord.id },
+                "Failed to clean up password reset token after email delivery failure",
+              );
+            }
             app.log.error(
-              { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", resetTokenId: tokenRecord.id },
-              "Failed to clean up password reset token after email delivery failure",
+              { errorName: error instanceof Error ? error.name : "UnknownError" },
+              "Password reset email delivery failed",
             );
           }
-          app.log.error(
-            { errorName: error instanceof Error ? error.name : "UnknownError" },
-            "Password reset email delivery failed",
-          );
-        }
-      })();
+        })();
+      }
     }
 
     return { ok: true, message: genericMessage };
@@ -353,6 +359,12 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
 
         await tx.session.deleteMany({
           where: { userId: rec.userId },
+        });
+
+        // Invalidate any other links issued concurrently; once one reset
+        // succeeds, no older email may be used to change the password again.
+        await tx.passwordResetToken.deleteMany({
+          where: { userId: rec.userId, id: { not: rec.id }, usedAt: null },
         });
       });
     } catch (error) {
