@@ -137,6 +137,13 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [catalogCountry, setCatalogCountry] = useState("");
+  const [catalogMinGb, setCatalogMinGb] = useState("");
+  const [catalogMinPrice, setCatalogMinPrice] = useState("");
+  const [catalogMaxPrice, setCatalogMaxPrice] = useState("");
+  const [catalogValidity, setCatalogValidity] = useState("");
+  const [catalogOnlyDrafts, setCatalogOnlyDrafts] = useState(false);
 
   const request = useCallback(async (url: string) => {
     const response = await fetch(url, { credentials: "include", cache: "no-store" });
@@ -171,7 +178,14 @@ export default function AdminPage() {
       payments: "/api/admin/payments?page=" + page + "&limit=50",
       users: "/api/admin/users?page=" + page + "&limit=50" + (search ? "&q=" + encodeURIComponent(search) : ""),
       esims: "/api/admin/esims?page=" + page + "&limit=50",
-      catalog: "/api/admin/catalog",
+      catalog: "/api/admin/catalog?page=" + page + "&limit=50" +
+        "&q=" + encodeURIComponent(catalogSearch) +
+        "&country=" + encodeURIComponent(catalogCountry) +
+        "&minGb=" + encodeURIComponent(catalogMinGb) +
+        "&minPrice=" + encodeURIComponent(catalogMinPrice) +
+        "&maxPrice=" + encodeURIComponent(catalogMaxPrice) +
+        "&validity=" + encodeURIComponent(catalogValidity) +
+        "&onlyDrafts=" + String(catalogOnlyDrafts),
       finance: "/api/admin/finance",
       audit: "/api/admin/audit-log?page=" + page + "&limit=50",
       webhooks: "/api/admin/webhooks/foxreload?page=" + page + "&limit=50",
@@ -182,7 +196,7 @@ export default function AdminPage() {
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Ошибка загрузки."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [admin, tab, request, refreshKey, search, page]);
+  }, [admin, tab, request, refreshKey, search, page, catalogSearch, catalogCountry, catalogMinGb, catalogMinPrice, catalogMaxPrice, catalogValidity, catalogOnlyDrafts]);
 
   const refresh = () => setRefreshKey(value => value + 1);
   useEffect(() => { setPage(1); }, [tab]);
@@ -240,7 +254,34 @@ export default function AdminPage() {
 
         {!loading && !error && tab === "esims" && <section className="adminPanel"><h2>Выданные профили eSIM</h2><p className="adminPanelIntro">Показываем только метаданные профиля. Ключи активации и зашифрованные данные не раскрываются в админ-таблице.</p><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Профиль ID</th><th>Покупатель</th><th>Заказ</th><th>Товар</th><th>FoxReload Item</th><th>Статус</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.id}</td><td>{row.order?.user?.email || "—"}</td><td>{row.orderId || "—"}</td><td>{row.order?.productName || "—"}</td><td>{row.remoteItemId || "—"}</td><td>{statusLabel(row.status)}</td></tr>)}</tbody></table></div></section>}
 
-        {!loading && !error && tab === "catalog" && <section className="adminPanel"><div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Проверка каталога и подготовка черновиков розничных цен. Публикация цен пока отключена.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> товаров <span>получено: {data?.fetched ?? 0}</span><span>дубликатов: {data?.duplicatesRemoved ?? 0}</span></div></div><div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>ID FoxReload</th><th>Закупка</th><th>Текущая цена</th><th>Параметры</th><th>Черновик цены</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.id}</td><td>{money(row.supplierPrice)}</td><td>{money(row.price)}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td><td><CatalogPricingEditor row={row} onSaved={refresh} /></td></tr>)}</tbody></table></div><p className="adminFootnote">Исключено при проверке: {data?.excluded ?? 0}. Никакие заказы и списания не выполнялись.</p></section>}
+        {!loading && !error && tab === "catalog" && <div className="adminCatalogWorkspace">
+          <div className="adminMetrics">
+            <Metric label="Товаров в каталоге" value={data?.catalogTotal ?? 0} detail="После проверки и удаления дублей" />
+            <Metric label="Найдено по фильтрам" value={data?.total ?? 0} detail="Показываем по 50 товаров на странице" />
+            <Metric label="Черновики цен" value={data?.draftsCount ?? 0} detail="Не опубликованы на сайте" />
+            <Metric label="Получено от FoxReload" value={data?.fetched ?? 0} />
+            <Metric label="Исключено" value={data?.excluded ?? 0} />
+            <Metric label="Удалено дублей" value={data?.duplicatesRemoved ?? 0} />
+          </div>
+          <section className="adminPanel adminCatalogControl">
+            <div className="adminPanelHeading"><div><h2>Поиск и фильтры</h2><p>Фильтрация выполняется на сервере по общему кешированному снимку FoxReload.</p></div><button type="button" onClick={() => { setCatalogSearch(""); setCatalogCountry(""); setCatalogMinGb(""); setCatalogMinPrice(""); setCatalogMaxPrice(""); setCatalogValidity(""); setCatalogOnlyDrafts(false); setPage(1); }}>Сбросить</button></div>
+            <div className="adminCatalogFilters">
+              <label>Поиск по названию или ID<input value={catalogSearch} onChange={event => { setCatalogSearch(event.target.value); setPage(1); }} placeholder="Например, Turkey или product_…" /></label>
+              <label>Страна<select value={catalogCountry} onChange={event => { setCatalogCountry(event.target.value); setPage(1); }}><option value="">Все страны</option>{(data?.countryOptions || []).map((item: Row) => <option key={item.value} value={item.value}>{item.label} ({item.value})</option>)}</select></label>
+              <label>Интернет от, ГБ<input type="number" min="0" value={catalogMinGb} onChange={event => { setCatalogMinGb(event.target.value); setPage(1); }} placeholder="Любой" /></label>
+              <label>Цена от, ₽<input type="number" min="0" value={catalogMinPrice} onChange={event => { setCatalogMinPrice(event.target.value); setPage(1); }} placeholder="Любая" /></label>
+              <label>Цена до, ₽<input type="number" min="0" value={catalogMaxPrice} onChange={event => { setCatalogMaxPrice(event.target.value); setPage(1); }} placeholder="Любая" /></label>
+              <label>Срок действия, дней<input type="number" min="1" value={catalogValidity} onChange={event => { setCatalogValidity(event.target.value); setPage(1); }} placeholder="Любой" /></label>
+              <label className="adminCatalogCheckbox"><input type="checkbox" checked={catalogOnlyDrafts} onChange={event => { setCatalogOnlyDrafts(event.target.checked); setPage(1); }} />Только товары с черновиками цен</label>
+            </div>
+          </section>
+          <section className="adminPanel">
+            <div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Закупочная цена и розничная цена для предварительного просмотра. Сохранение наценки создаёт только черновик.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> найдено</div></div>
+            <div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>Страна</th><th>ID FoxReload</th><th>Интернет / срок</th><th>Закупка</th><th>Текущая розница</th><th>Черновик цены</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.attributes?.country_name || row.attributes?.countryName || row.attributes?.country || row.attributes?.country_code || "—"}</td><td>{row.id}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : row.attributes?.validity_days ? row.attributes.validity_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td><td>{money(row.supplierPrice)}</td><td>{money(row.price)}</td><td><CatalogPricingEditor row={row} onSaved={refresh} /></td></tr>)}</tbody></table></div>
+            <Pager page={page} total={data?.total ?? 0} limit={50} onChange={setPage} />
+            <p className="adminFootnote">{data?.note} Приём платежей, закупки и автоматическая выдача eSIM остаются отключёнными.</p>
+          </section>
+        </div>}
 
         {!loading && !error && tab === "finance" && data && <><div className="adminMetrics"><Metric label="Оплачено транзакций" value={data.paidCount ?? 0} /><Metric label="Выручка" value={money(data.revenue)} /><Metric label="Выручка с подтверждённой себестоимостью" value={money(data.revenueWithCostSnapshot)} /><Metric label="Себестоимость по снимкам" value={money(data.supplierCost)} /><Metric label="Валовая прибыль (оценка)" value={money(data.grossProfitEstimate)} /><Metric label="Без снимка себестоимости" value={data.missingCostCount ?? 0} /><Metric label="Комиссии Pally" value="Нет данных" detail="Нужно сверять с отчётом провайдера" /></div><section className="adminPanel"><h2>Динамика оплаченных платежей</h2><p className="adminPanelIntro">Период: {date(data.from)} — {date(data.to)}. Максимум 90 дней.</p><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Платежей</th><th>Выручка</th><th>Себестоимость</th><th>Валовая прибыль</th><th>Без себестоимости</th></tr></thead><tbody>{(data.days || []).map((row: Row) => <tr key={row.date}><td>{row.date}</td><td>{row.paidCount}</td><td>{money(row.revenue)}</td><td>{money(row.supplierCost)}</td><td>{money(row.grossProfitEstimate)}</td><td>{row.missingCostCount}</td></tr>)}</tbody></table></div><p className="adminFootnote">{data.note}</p></section></>}
         {!loading && !error && tab === "audit" && data && <section className="adminPanel"><h2>Неизменяемый журнал действий администраторов</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Администратор</th><th>Действие</th><th>Объект</th><th>Детали</th></tr></thead><tbody>{(data.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.actorEmail}</td><td>{statusLabel(row.action)}</td><td>{row.entityType} · {row.entityId || "—"}</td><td><code>{JSON.stringify(row.details)}</code></td></tr>)}</tbody></table></div></section>}
