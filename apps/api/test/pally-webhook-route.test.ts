@@ -48,3 +48,39 @@ test("Pally webhook stores a sanitized verification record after checking a sign
     await app.close();
   }
 });
+
+test("Pally webhook records transient status lookup failures for admin review", async () => {
+  const token = "admin-panel-test-pally-token";
+  const stored: any[] = [];
+  const app = createApp(services, {
+    logger: false,
+    pallyWebhook: {
+      apiToken: token,
+      getPaymentByOrderId: async orderId => ({
+        id: "payment-1", orderId, amount: "123.45", currency: "RUB",
+        pallyBillId: "bill-1", status: "PENDING", pallyTransactionId: null,
+      }),
+      getPaymentStatus: async () => { throw new Error("provider unavailable"); },
+      markPaid: async () => undefined,
+    },
+    persistPallyWebhookEvent: async event => { stored.push(event); },
+  });
+  const fields: Record<string, string> = {
+    OutSum: "123.45", InvId: "order-1", Status: "SUCCESS", TrsId: "transaction-2", CurrencyIn: "RUB",
+  };
+  fields.SignatureValue = crypto.createHash("md5").update(`${fields.OutSum}:${fields.InvId}:${token}`).digest("hex").toUpperCase();
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/webhooks/pally",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      payload: new URLSearchParams(fields).toString(),
+    });
+    assert.equal(response.statusCode, 503);
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].verificationStatus, "PROCESSING_ERROR");
+    assert.equal(stored[0].reason, "Error");
+  } finally {
+    await app.close();
+  }
+});
