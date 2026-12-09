@@ -31,7 +31,7 @@ export default function LoginPage() {
           <div className="authCard">
             <span className="sectionKicker">Личный кабинет</span>
             <h1>Вход в личный кабинет</h1>
-            <p className="authLead">Войдите, чтобы открыть личный кабинет. Заказы и управление eSIM пока недоступны.</p>
+            <p className="authLead">Войдите, чтобы открыть личный кабинет. После регистрации сначала подтвердите адрес электронной почты. Заказы и управление eSIM пока недоступны.</p>
             <form onSubmit={submit} className="authForm">
               {err && <p className="authError">{err}</p>}
               <label>Электронная почта<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>

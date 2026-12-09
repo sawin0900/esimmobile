@@ -1,10 +1,14 @@
 import { FastifyInstance } from "fastify";
+import rateLimitPlugin from "@fastify/rate-limit";
 import { decryptStoredEsim } from "../lib/foxreload-esim-completion";
 import { prisma, hashPassword, verifyPassword, randomToken, hashToken, createSession, findSession, deleteSession, rateLimit } from "../lib/auth";
-import { sendPasswordResetEmail } from "../lib/mailer";
+import { sendPasswordResetEmail, sendEmailVerificationEmail } from "../lib/mailer";
 
 const COOKIE = "esim_session";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
+const EMAIL_VERIFICATION_TTL = 24 * 60 * 60 * 1000;
+
+type AuthRouteOptions = { sendVerificationEmail?: typeof sendEmailVerificationEmail };
 
 function cookieOpts(maxAge?: number) {
   return {
@@ -24,7 +28,15 @@ async function getUser(req: any) {
   return session.user;
 }
 
-export async function authRoutes(app: FastifyInstance) {
+export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions = {}) {
+  await app.register(rateLimitPlugin, {
+    global: false,
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      error: "Too Many Requests",
+      message: "Слишком много попыток",
+    }),
+  });
   app.post("/api/auth/register", async (req, reply) => {
     const ip = req.ip || "unknown";
     if (!rateLimit(`reg:${ip}`, 5, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
@@ -42,18 +54,104 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: "Пароль: минимум 8 символов, буквы и цифры" });
     if (password !== password2) return reply.code(400).send({ error: "Пароли не совпадают" });
     if (!agree) return reply.code(400).send({ error: "Необходимо согласие с документами" });
-    const exists = await prisma.user.findUnique({ where: { email } });
-    if (exists) return reply.code(409).send({ error: "Пользователь с таким email уже существует" });
+    const genericMessage = "Если адрес можно зарегистрировать, инструкция по подтверждению будет отправлена на эту почту.";
     const passwordHash = await hashPassword(password);
-    const user = await prisma.user.create({ data: { email, name: name || null, passwordHash, agreedAt: new Date() } });
-    const token = await createSession(user.id, new Date(Date.now() + WEEK));
-    reply.setCookie(COOKIE, token, cookieOpts());
-    return { ok: true, user: { id: user.id, email: user.email, name: user.name } };
+    const exists = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (exists) return reply.code(202).send({ ok: true, message: genericMessage });
+
+    const now = new Date();
+    await prisma.pendingRegistration.deleteMany({ where: { expiresAt: { lte: now } } });
+    const existingPending = await prisma.pendingRegistration.findUnique({ where: { email } });
+    if (existingPending) {
+      return reply.code(202).send({ ok: true, message: genericMessage });
+    }
+
+    const rawToken = randomToken();
+    const expiresAt = new Date(now.getTime() + EMAIL_VERIFICATION_TTL);
+    let pending: { id: string };
+    try {
+      pending = await prisma.pendingRegistration.create({
+        data: { email, name: name || null, passwordHash, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt },
+      });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+        return reply.code(202).send({ ok: true, message: genericMessage });
+      }
+      throw error;
+    }
+
+    void (async () => {
+      try {
+        await (options.sendVerificationEmail || sendEmailVerificationEmail)(email, rawToken);
+      } catch (error) {
+        try {
+          await prisma.pendingRegistration.deleteMany({ where: { id: pending.id } });
+        } catch (cleanupError) {
+          app.log.error(
+            { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", pendingRegistrationId: pending.id },
+            "Failed to clean up pending registration after email delivery failure",
+          );
+        }
+        app.log.error(
+          { errorName: error instanceof Error ? error.name : "UnknownError", pendingRegistrationId: pending.id },
+          "Email verification delivery failed",
+        );
+      }
+    })();
+    return reply.code(202).send({ ok: true, message: genericMessage });
   });
 
-  app.post("/api/auth/login", async (req, reply) => {
+  app.post("/api/auth/verify-email", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`login:${ip}`, 10, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
+    if (!rateLimit(`verify-email:${ip}`, 10, 300000)) {
+      return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
+    }
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
+    const token = String(body.token || "");
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
+      return reply.code(400).send({ error: "Ссылка недействительна или срок её действия истёк" });
+    }
+    const now = new Date();
+    const tokenHash = hashToken(token);
+    const pending = await prisma.pendingRegistration.findUnique({ where: { tokenHash } });
+    if (!pending || pending.usedAt || pending.expiresAt <= now) {
+      return reply.code(400).send({ error: "Ссылка недействительна или срок её действия истёк" });
+    }
+
+    try {
+      await prisma.$transaction(async tx => {
+        const claimed = await tx.pendingRegistration.updateMany({
+          where: { id: pending.id, usedAt: null, expiresAt: { gt: now } },
+          data: { usedAt: now },
+        });
+        if (claimed.count !== 1) throw new Error("EMAIL_VERIFICATION_TOKEN_ALREADY_USED");
+
+        await tx.user.create({
+          data: {
+            email: pending.email,
+            name: pending.name,
+            passwordHash: pending.passwordHash,
+            agreedAt: pending.agreedAt,
+            emailVerifiedAt: now,
+          },
+        });
+        await tx.pendingRegistration.delete({ where: { id: pending.id } });
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === "EMAIL_VERIFICATION_TOKEN_ALREADY_USED") {
+        return reply.code(400).send({ error: "Ссылка недействительна или уже использована" });
+      }
+      if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+        return reply.code(400).send({ error: "Ссылка недействительна или уже использована" });
+      }
+      throw error;
+    }
+    return { ok: true, message: "Электронная почта подтверждена. Теперь можно войти." };
+  });
+
+  app.post("/api/auth/login", {
+    config: { rateLimit: { max: 10, timeWindow: 60000 } },
+  }, async (req, reply) => {
     const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as any;
     const email = String(b.email || "").trim().toLowerCase();
     const password = String(b.password || "");
@@ -61,8 +159,8 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: "Некорректная длина данных" });
     }
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !(await verifyPassword(password, user.passwordHash)))
-      return reply.code(401).send({ error: "Неверный email или пароль" });
+    if (!user || !(await verifyPassword(password, user.passwordHash)) || !user.emailVerifiedAt)
+      return reply.code(401).send({ error: "Неверный email или пароль. Если вы недавно зарегистрировались, подтвердите адрес электронной почты." });
     if (user.blockedAt) return reply.code(403).send({ error: "Аккаунт заблокирован. Обратитесь в поддержку." });
     const token = await createSession(user.id, new Date(Date.now() + WEEK));
     reply.setCookie(COOKIE, token, cookieOpts());
