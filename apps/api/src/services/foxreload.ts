@@ -1,4 +1,5 @@
 import { extractCatalogItems } from "../lib/catalog";
+import { createAsyncTtlCache } from "../lib/async-cache";
 
 const BASE = process.env.FOXRELOAD_BASE_URL || "https://public-api.foxreload.com";
 const KEY = process.env.FOXRELOAD_API_KEY || "";
@@ -102,8 +103,15 @@ export async function loadAllEsimProducts(
   return { items: allEsimItems, fetched: allEsimItems.length, pages };
 }
 
+// Share one successful supplier-catalog snapshot across public and admin routes.
+// The five-minute TTL avoids repeated full pagination requests and reduces 429 responses.
+const getCachedAllEsimProducts = createAsyncTtlCache(
+  () => loadAllEsimProducts((params) => request("/api/products/", params)),
+  5 * 60_000,
+);
+
 export async function getAllEsimProducts() {
-  return loadAllEsimProducts((params) => request("/api/products/", params));
+  return getCachedAllEsimProducts();
 }
 
 
