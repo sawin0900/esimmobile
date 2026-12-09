@@ -221,7 +221,7 @@ export default function AdminPage() {
           <StateLine label="SMTP" configured={!!data.integrations?.email?.smtpConfigured} detail="Почтовые параметры заданы" />
           <StateLine label="Шифрование eSIM" configured={!!data.integrations?.esimEncryption?.configured} detail="32-байтовый ключ AES-256-GCM задан" />
           <StateLine label="Fulfillment worker" configured={!!data.integrations?.fulfillmentWorker?.tokenConfigured} detail="Токен внутреннего worker задан; запуск не выполняется" />
-        </div></section>}
+        </div><div className="adminDiagnosticChecks"><strong>Проверки доступности (только чтение)</strong><RemoteStatusButton url="/api/admin/integrations/database-check" label="Проверить PostgreSQL" /><RemoteStatusButton url="/api/admin/integrations/foxreload-check" label="Проверить FoxReload API" /><small>Pally проверяется безопасным запросом статуса конкретного счёта в разделе «Платежи». Счета и заказы не создаются.</small></div></section>}
         {!loading && !error && ["orders", "payments", "users", "esims", "webhooks"].includes(tab) && data && <Pager page={page} total={data.total ?? 0} limit={50} onChange={setPage} />}
         <footer className="adminFooter">eSIM Mobile Admin · безопасный режим просмотра · без реальных платежей и закупок</footer>
       </section>
