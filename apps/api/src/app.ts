@@ -611,7 +611,8 @@ export function createApp(
         const currentStatus = payment.status;
         if (currentStatus === "REFUNDED" || currentStatus === "REFUND_REVIEW") return "ALREADY_PROCESSED" as const;
         if (currentStatus !== "PAID") throw new Error("Pally payment is not refundable in its current state");
-        const fullRefund = Math.round(Number(refundAmount) * 100) >= Math.round(Number(payment.amount.toString()) * 100);
+        const toCents = (value: string) => { const [whole, fraction = ""] = value.split("."); return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0")); };
+        const fullRefund = toCents(refundAmount) >= toCents(payment.amount.toString());
         const nextStatus = fullRefund ? "REFUNDED" : "REFUND_REVIEW";
         const updated = await tx.payment.updateMany({
           where: { id: paymentId, provider: "PALLY", status: "PAID" },
