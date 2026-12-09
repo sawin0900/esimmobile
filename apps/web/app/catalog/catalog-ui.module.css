@@ -503,3 +503,25 @@
 .detailEnhancement .productSpec strong{font-size:13px}
 .detailBeforeTrip{padding:15px}
 }
+
+
+/* Explicit global selectors for legacy product-page classes */
+.detailEnhancement :global(.productDetail){display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start}
+.detailEnhancement :global(.productDetailMain){border:1px solid #e8e5f7;border-radius:22px;padding:28px;background:linear-gradient(155deg,#fff,#fcfbff);box-shadow:0 12px 30px rgba(43,39,93,.045)}
+.detailEnhancement :global(.productSpecGrid){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.detailEnhancement :global(.productSpec){min-width:0;min-height:92px;border:1px solid #eeebf8;border-radius:16px;padding:17px;background:linear-gradient(145deg,#faf9ff,#f7f9ff)}
+.detailEnhancement :global(.productSpec span){color:#77748f;font-size:11px;font-weight:750}
+.detailEnhancement :global(.productSpec strong){display:block;color:#2d2a49;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.detailEnhancement :global(.productDescription){margin-top:16px;border:1px solid #eeebf7;border-radius:16px;padding:17px 19px;color:#626078;background:#fbfaff;font-size:13px;line-height:1.75}
+.detailEnhancement :global(.productDescription strong){display:block;margin-bottom:6px;color:#34304f;font-size:13px}
+.detailEnhancement :global(.productDescription p){margin:0}
+.detailEnhancement :global(.productBuyCard){position:sticky;top:22px;height:max-content;border:1px solid #e8e5f7;border-radius:22px;padding:25px;background:linear-gradient(180deg,#fff,#fbfaff);box-shadow:0 16px 36px rgba(49,51,96,.07)}
+.detailEnhancement :global(.productBuyPrice){color:#272440;font-size:39px;font-weight:900}
+.detailEnhancement :global(.productBuyNote){line-height:1.65}
+@media(max-width:900px){.detailEnhancement :global(.productDetail){grid-template-columns:minmax(0,1fr)}.detailEnhancement :global(.productBuyCard){position:static}}
+@media(max-width:600px){
+.detailEnhancement :global(.productDetailMain){padding:20px;border-radius:19px}
+.detailEnhancement :global(.productSpecGrid){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.detailEnhancement :global(.productSpec){min-height:80px;padding:13px}
+.detailEnhancement :global(.productSpec strong){font-size:13px}
+}
