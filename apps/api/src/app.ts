@@ -418,7 +418,7 @@ export function createApp(
           const payment = await tx.payment.findUnique({ where: { id: paymentId } });
           if (!payment) return;
           const updated = await tx.payment.updateMany({
-            where: { id: paymentId, provider: "ENOT", status: { not: "PAID" } },
+            where: { id: paymentId, provider: "ENOT", status: { in: ["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"] } },
             data: { status },
           });
           if (updated.count > 0) await tx.order.update({ where: { id: payment.orderId }, data: { status: "cancelled" } });
