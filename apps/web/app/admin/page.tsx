@@ -58,17 +58,24 @@ function StateLine({ label, configured, detail }: { label: string; configured: b
 function PallyWebhookList() {
   const [items, setItems] = useState<Row[]>([]);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   useEffect(() => {
-    fetch("/api/admin/webhooks/pally?limit=50", { credentials: "include", cache: "no-store" })
+    let active = true;
+    fetch("/api/admin/webhooks/pally?page=" + page + "&limit=50", { credentials: "include", cache: "no-store" })
       .then(async response => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.error || "Не удалось загрузить события Pally");
-        setItems(Array.isArray(body.items) ? body.items : []);
-        setTotal(Number(body.total) || 0);
+        if (active) {
+          setItems(Array.isArray(body.items) ? body.items : []);
+          setTotal(Number(body.total) || 0);
+          setError("");
+        }
       })
-      .catch(reason => setError(reason instanceof Error ? reason.message : "Ошибка загрузки"));
-  }, []);
-  return <>{error && <p className="adminErrorText">{error}</p>}<div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Заказ</th><th>Транзакция</th><th>Статус callback</th><th>Проверка</th><th>Результат</th></tr></thead><tbody>{items.map(row => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.orderId || "—"}</td><td>{row.transactionId || "—"}</td><td>{row.callbackStatus || "—"}</td><td>{statusLabel(row.verificationStatus)}</td><td>{row.reason}</td></tr>)}</tbody></table></div></>;
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Ошибка загрузки"); });
+    return () => { active = false; };
+  }, [page]);
+  return <>{error && <p className="adminErrorText">{error}</p>}<div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Заказ</th><th>Транзакция</th><th>Статус callback</th><th>Проверка</th><th>Результат</th></tr></thead><tbody>{items.map(row => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.orderId || "—"}</td><td>{row.transactionId || "—"}</td><td>{row.callbackStatus || "—"}</td><td>{statusLabel(row.verificationStatus)}</td><td>{row.reason}</td></tr>)}</tbody></table></div><Pager page={page} total={total} limit={50} onChange={setPage} /></>;
 }
 
 export default function AdminPage() {
