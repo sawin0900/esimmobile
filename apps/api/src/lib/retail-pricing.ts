@@ -141,7 +141,7 @@ export function calculatePaymentAwarePrice(
   usdtRubRate = 0,
 ): PaymentAwarePrice {
   const raw = typeof supplierPrice === "number" ? String(supplierPrice) : supplierPrice.trim();
-  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(raw) || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 200) {
+  if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 200) {
     throw new Error("Invalid payment-aware pricing input");
   }
   const cost = Number(raw);
