@@ -69,7 +69,7 @@ test("records expiry and failure only for the documented payment event type and 
   assert.equal((await confirmEnotWebhook({ ...payload, status: "expired", type: 1, code: 20 }, "valid", unsupported.deps)).accepted, false);
   assert.equal(unsupported.calls.failed, 0);
   const failed = setup();
-  assert.deepEqual(await confirmEnotWebhook({ ...payload, status: "fail", type: 1 }, "valid", failed.deps), { accepted: true, reason: "failed" });
+  assert.deepEqual(await confirmEnotWebhook({ ...payload, status: "fail", type: 1, code: 32 }, "valid", failed.deps), { accepted: true, reason: "failed" });
   assert.equal(failed.calls.failed, 1);
 });
 
