@@ -3,6 +3,7 @@ import test from "node:test";
 import { createApp, type CatalogServices } from "../src/app";
 import { authRoutes } from "../src/routes/auth";
 import { hashToken, prisma } from "../src/lib/auth";
+import { encryptEsimSecret } from "../src/lib/esim-secrets";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -18,6 +19,10 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   const attackerPassword = "AttackerPass123";
   const ownerPassword = "OwnerChosenPass456";
   let userId: string | undefined;
+  let orderId: string | undefined;
+  const previousEsimKey = process.env.ESIM_ENCRYPTION_KEY;
+  const testEsimKey = "a".repeat(64);
+  process.env.ESIM_ENCRYPTION_KEY = testEsimKey;
   let verificationToken = "";
   let resetEmailStarted = false;
   let resetEmailToken = "";
@@ -180,10 +185,38 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(profile.json().email, email);
     assert.equal(profile.headers["cache-control"], "no-store, private");
 
-    const esims = await app.inject({ method: "GET", url: "/api/account/esims", headers: { cookie } });
-    assert.equal(esims.statusCode, 200);
-    assert.deepEqual(esims.json(), { items: [] });
-    assert.equal(esims.headers["cache-control"], "no-store, private");
+    const order = await prisma.order.create({
+      data: {
+        userId: user.id,
+        status: "completed",
+        total: "100.00",
+        productId: "test-esim-product",
+        productName: "Test eSIM",
+        quantity: 1,
+        fulfillmentStatus: "DELIVERED",
+      },
+    });
+    orderId = order.id;
+    const payment = await prisma.payment.create({
+      data: { orderId: order.id, provider: "PALLY", status: "PAID", amount: "99.99", currency: "RUB" },
+    });
+    const encrypted = encryptEsimSecret({ activationCodes: ["LPA:1$test$activation"], iccid: "8901000000000000000" }, testEsimKey);
+    await prisma.esim.create({
+      data: {
+        orderId: order.id, userId: user.id, remoteItemId: "test-remote-item-" + suffix,
+        encryptedPayload: encrypted.ciphertext, encryptionIv: encrypted.iv, encryptionAuthTag: encrypted.authTag, status: "active",
+      },
+    });
+    const hiddenUnderpayment = await app.inject({ method: "GET", url: "/api/account/esims", headers: { cookie } });
+    assert.equal(hiddenUnderpayment.statusCode, 200);
+    assert.deepEqual(hiddenUnderpayment.json(), { items: [] });
+    assert.equal(hiddenUnderpayment.headers["cache-control"], "no-store, private");
+
+    await prisma.payment.update({ where: { id: payment.id }, data: { amount: "100.00" } });
+    const fullyPaidEsims = await app.inject({ method: "GET", url: "/api/account/esims", headers: { cookie } });
+    assert.equal(fullyPaidEsims.statusCode, 200);
+    assert.equal(fullyPaidEsims.json().items.length, 1);
+    assert.deepEqual(fullyPaidEsims.json().items[0].activationCodes, ["LPA:1$test$activation"]);
 
     const forgotMessage = "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.";
     const forgotUnknown = await app.inject({
@@ -289,6 +322,13 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   } finally {
     await app.close();
     await prisma.pendingRegistration.deleteMany({ where: { email } });
+    if (orderId) {
+      await prisma.esim.deleteMany({ where: { orderId } });
+      await prisma.payment.deleteMany({ where: { orderId } });
+      await prisma.order.deleteMany({ where: { id: orderId } });
+    }
+    if (previousEsimKey === undefined) delete process.env.ESIM_ENCRYPTION_KEY;
+    else process.env.ESIM_ENCRYPTION_KEY = previousEsimKey;
     if (userId) {
       await prisma.passwordResetToken.deleteMany({ where: { userId } });
       await prisma.session.deleteMany({ where: { userId } });
