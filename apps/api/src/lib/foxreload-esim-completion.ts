@@ -3,6 +3,8 @@ import { decryptEsimSecret, encryptEsimSecret, extractEsimDeliveries, type FoxRe
 type LocalOrder = {
   id: string;
   userId: string;
+  productId: string | null;
+  quantity: number;
   status: string;
   paymentStatus: string;
   foxReloadOrderId: string | null;
@@ -71,6 +73,12 @@ export async function processFoxReloadEsimCompletion(
       return { state: "NOT_READY" };
     }
     const deliveries = extractEsimDeliveries(remote);
+    const deliveredQuantity = deliveries.reduce((total, delivery) => total + delivery.quantity, 0);
+    if (!order.productId || deliveries.some(delivery => delivery.productId !== order.productId) ||
+        deliveredQuantity !== order.quantity) {
+      await deps.markEventFailed(eventId, "Supplier product or quantity does not match the paid order");
+      return { state: "REVIEW" };
+    }
     const encrypted = deliveries.map(delivery => {
       const secret = encryptEsimSecret({
         activationCodes: delivery.activationCodes,
