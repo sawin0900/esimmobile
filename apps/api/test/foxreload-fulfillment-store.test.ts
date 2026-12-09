@@ -11,7 +11,8 @@ function fakeDb() {
         return {
           id: "local-1", status: "paid", productId: "product-1", quantity: 1,
           foxReloadOrderId: null, fulfillmentStatus: "NOT_STARTED",
-          payment: { status: "PAID" },
+          total: { toString: () => "100.00" },
+          payment: { status: "PAID", amount: { toString: () => "100.00" } },
         };
       },
       updateMany: async (args: any) => {
@@ -29,6 +30,8 @@ test("loads fulfillment state together with the confirmed local payment", async 
   const store = createPrismaFulfillmentStore(db);
   const order = await store.getLocalOrder("local-1");
   assert.equal(order?.paymentStatus, "PAID");
+  assert.equal(order?.orderTotal, "100.00");
+  assert.equal(order?.paymentAmount, "100.00");
   assert.equal(order?.fulfillmentStatus, "NOT_STARTED");
   assert.equal(calls[0].args.include.payment, true);
 });
