@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 
 type Item = {
@@ -139,8 +139,8 @@ export default function ReconciliationPage() {
                     const key = item.kind + ":" + item.id;
                     const isOpen = activeKey === key;
                     return (
-                      <>
-                        <tr key={key}>
+                      <Fragment key={key}>
+                        <tr>
                           <td>{date(item.createdAt)}</td>
                           <td>{kindLabels[item.kind] || item.kind}</td>
                           <td>{item.status}</td>
@@ -184,7 +184,7 @@ export default function ReconciliationPage() {
                             </td>
                           </tr>
                         )}
-                      </>
+                      </Fragment>
                     );
                   })}
                   {!queue.items.length && <tr><td colSpan={9}>Случаев для сверки нет.</td></tr>}
