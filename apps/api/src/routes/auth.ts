@@ -98,6 +98,68 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     return reply.code(202).send({ ok: true, message: genericMessage });
   });
 
+  app.post("/api/auth/resend-verification", async (req, reply) => {
+    const ip = req.ip || "unknown";
+    if (!rateLimit(`resend-verification:${ip}`, 3, 300000)) {
+      return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
+    }
+
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
+    const email = String(body.email || "").trim().toLowerCase();
+    if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return reply.code(400).send({ error: "Некорректный email" });
+    }
+
+    const genericMessage = "Если для этого адреса доступно подтверждение, инструкция будет отправлена повторно.";
+    const now = new Date();
+    const cooldownBefore = new Date(now.getTime() - 60000);
+    const pending = await prisma.pendingRegistration.findUnique({ where: { email } });
+    if (!pending || pending.expiresAt <= now || pending.usedAt) {
+      return reply.code(202).send({ ok: true, message: genericMessage });
+    }
+
+    const rawToken = randomToken();
+    const tokenHash = hashToken(rawToken);
+    const claimed = await prisma.pendingRegistration.updateMany({
+      where: {
+        id: pending.id,
+        usedAt: null,
+        expiresAt: { gt: now },
+        createdAt: { lte: cooldownBefore },
+      },
+      data: {
+        tokenHash,
+        expiresAt: new Date(now.getTime() + EMAIL_VERIFICATION_TTL),
+        createdAt: now,
+      },
+    });
+
+    if (claimed.count === 1) {
+      void (async () => {
+        try {
+          await (options.sendVerificationEmail || sendEmailVerificationEmail)(email, rawToken);
+        } catch (error) {
+          try {
+            await prisma.pendingRegistration.deleteMany({
+              where: { id: pending.id, tokenHash },
+            });
+          } catch (cleanupError) {
+            app.log.error(
+              { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", pendingRegistrationId: pending.id },
+              "Failed to clean up pending registration after resend delivery failure",
+            );
+          }
+          app.log.error(
+            { errorName: error instanceof Error ? error.name : "UnknownError", pendingRegistrationId: pending.id },
+            "Email verification resend delivery failed",
+          );
+        }
+      })();
+    }
+
+    return reply.code(202).send({ ok: true, message: genericMessage });
+  });
+
   app.post("/api/auth/verify-email", async (req, reply) => {
     const ip = req.ip || "unknown";
     if (!rateLimit(`verify-email:${ip}`, 10, 300000)) {
