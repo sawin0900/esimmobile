@@ -46,6 +46,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     if (password !== password2) return reply.code(400).send({ error: "Пароли не совпадают" });
     if (!agree) return reply.code(400).send({ error: "Необходимо согласие с документами" });
     const genericMessage = "Если адрес можно зарегистрировать, инструкция по подтверждению будет отправлена на эту почту.";
+    const passwordHash = await hashPassword(password);
     const exists = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (exists) return reply.code(202).send({ ok: true, message: genericMessage });
 
@@ -55,7 +56,6 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
       return reply.code(202).send({ ok: true, message: genericMessage });
     }
 
-    const passwordHash = await hashPassword(password);
     const rawToken = randomToken();
     const expiresAt = new Date(now.getTime() + EMAIL_VERIFICATION_TTL);
     let pending;
@@ -80,6 +80,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     try {
       await (options.sendVerificationEmail || sendEmailVerificationEmail)(email, rawToken);
     } catch (error) {
+      await prisma.pendingRegistration.deleteMany({ where: { id: pending.id } });
       app.log.error(
         { errorName: error instanceof Error ? error.name : "UnknownError", pendingRegistrationId: pending.id },
         "Email verification delivery failed",
