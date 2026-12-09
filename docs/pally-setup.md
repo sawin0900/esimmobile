@@ -20,6 +20,18 @@ The Pally API client and a server-side checkout endpoint are implemented. Checko
 
 The bill request carries the local order ID, amount, shop ID, currency, payment method and success/fail/result URLs. The client enforces HTTPS return URLs.
 
+## Refund postbacks
+
+- Configure the separate Pally Refund URL as `https://esimmobile.ru/api/webhooks/pally/refund` only after this receiver is deployed and tested.
+- The refund callback is form-urlencoded and includes `Id`, `Amount`, `Currency`, `Status`, `InvId`, `BillId`, `PaymentId`, and `SignatureValue`.
+- Verify `UPPERCASE(MD5(Amount + ":" + Currency + ":" + BillId + ":" + PaymentId + ":" + Id + ":" + API_TOKEN))` using constant-time comparison.
+- `order_id` is optional in Pally refund creation. If `InvId` is absent from the callback, correlate the payment by the stored unique `BillId`; if `InvId` is present, require it to match the local order.
+- A signed `SUCCESS` callback is not sufficient: fetch `GET /refund/status?id=<refund_id>` and require `success=true`, `status=SUCCESS`, matching refund ID, payment entity ID, amount and currency.
+- A confirmed full refund moves a paid payment to `REFUNDED` and its order to `refunded`. A partial refund moves it to `REFUND_REVIEW` and the order to `payment_review`; multiple/ambiguous partial refunds require manual provider reconciliation.
+- Failed refunds are acknowledged without changing payment state. Non-final or unverifiable callbacks are rejected for provider retry/review.
+- The order status change prevents a queued but not-yet-started order from being picked up by the fulfillment worker. This integration does not revoke eSIM profiles already delivered; those cases require manual support/provider review.
+- Full and partial refund creation endpoints are account-gated by Pally support. The application does not issue refunds automatically; API methods are documented for future, explicitly authorized admin workflows only.
+
 ## Fulfilment security rules
 
 - Browser redirects to Success URL or Fail URL are not proof of payment.

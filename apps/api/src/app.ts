@@ -9,7 +9,7 @@ import { createPrismaFulfillmentStore } from "./lib/foxreload-fulfillment-store"
 import { normalizeFoxReloadCreatedOrder, normalizeFoxReloadOrderResponse, normalizeFoxReloadOrderDetails } from "./lib/foxreload-order-adapter";
 import { processFoxReloadEsimCompletion } from "./lib/foxreload-esim-completion";
 import { createPrismaEsimCompletionStore } from "./lib/foxreload-esim-completion-store";
-import { createPallyBill, getPallyPaymentStatus, isPallyConfigured } from "./services/pally";
+import { createPallyBill, getPallyPaymentStatus, getPallyRefundStatus, isPallyConfigured } from "./services/pally";
 import { createEnotInvoice, getEnotPaymentTariffs, isEnotConfigured, isEnotWebhookConfigured, verifyEnotWebhook } from "./services/enot";
 import { createEnotCheckout, type EnotCheckoutDependencies } from "./lib/enot-checkout";
 import { confirmEnotWebhook, type EnotWebhookDependencies } from "./lib/enot-webhook";
@@ -18,6 +18,7 @@ import { serializeEnotSignaturePayload } from "./services/enot";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
 import { applyRetailPricing } from "./lib/retail-pricing";
 import { confirmPallyPostback, type PallyWebhookDependencies } from "./lib/pally-webhook";
+import { confirmPallyRefundPostback, type PallyRefundWebhookDependencies } from "./lib/pally-refund-webhook";
 import { extractCatalogItems, filterCatalogProducts, isValidCatalogProduct } from "./lib/catalog";
 import { createAsyncKeyedTtlCache, createAsyncTtlCache } from "./lib/async-cache";
 import { isAllowedRequestOrigin } from "./lib/request-origin";
@@ -89,6 +90,7 @@ export function createApp(
     persistFoxReloadWebhookEvent?: (data: FoxReloadWebhookRecord) => Promise<unknown>;
     persistPallyWebhookEvent?: (data: PallyWebhookRecord) => Promise<unknown>;
     pallyWebhook?: PallyWebhookDependencies;
+    pallyRefundWebhook?: PallyRefundWebhookDependencies;
     pallyCheckout?: CheckoutDependencies;
     enotWebhook?: EnotWebhookDependencies;
     enotCheckout?: EnotCheckoutDependencies;
@@ -582,6 +584,102 @@ export function createApp(
       }
       req.log.error({ err: error }, "Failed to confirm or record Pally postback");
       return reply.code(503).send({ error: "Could not confirm payment" });
+    }
+  });
+
+  app.post("/api/webhooks/pally/refund", async (req, reply) => {
+    const deps = options.pallyRefundWebhook;
+    if (!deps && !process.env.PALLY_API_TOKEN) {
+      return reply.code(503).send({ error: "Pally refund webhook receiver is not configured" });
+    }
+    const fields = req.body as Record<string, unknown>;
+    if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+      return reply.code(400).send({ error: "Invalid Pally refund postback" });
+    }
+    const dependencies: PallyRefundWebhookDependencies = deps || {
+      apiToken: process.env.PALLY_API_TOKEN || "",
+      getPaymentByOrderId: async orderId => {
+        const payment = await prisma.payment.findUnique({ where: { orderId } });
+        if (!payment) return null;
+        return { id: payment.id, orderId: payment.orderId, amount: payment.amount.toString(),
+          currency: payment.currency, pallyBillId: payment.pallyBillId, status: payment.status };
+      },
+      getPaymentByBillId: async billId => {
+        const payment = await prisma.payment.findUnique({ where: { pallyBillId: billId } });
+        if (!payment) return null;
+        return { id: payment.id, orderId: payment.orderId, amount: payment.amount.toString(),
+          currency: payment.currency, pallyBillId: payment.pallyBillId, status: payment.status };
+      },
+      getRefundStatus: getPallyRefundStatus,
+      markRefund: async (paymentId, refundAmount) => prisma.$transaction(async tx => {
+        const payment = await tx.payment.findUnique({ where: { id: paymentId }, include: { order: { select: { fulfillmentStatus: true } } } });
+        if (!payment) throw new Error("Pally payment not found");
+        const currentStatus = payment.status;
+        if (currentStatus === "REFUNDED") return "ALREADY_PROCESSED" as const;
+        if (currentStatus === "REFUND_REVIEW") return "REFUND_REVIEW" as const;
+        if (currentStatus !== "PAID") throw new Error("Pally payment is not refundable in its current state");
+        const toCents = (value: string) => { const [whole, fraction = ""] = value.split("."); return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0")); };
+        const fullRefund = toCents(refundAmount) >= toCents(payment.amount.toString());
+        const nextStatus = fullRefund ? "REFUNDED" : "REFUND_REVIEW";
+        const updated = await tx.payment.updateMany({
+          where: { id: paymentId, provider: "PALLY", status: "PAID" },
+          data: { status: nextStatus },
+        });
+        if (updated.count === 0) {
+          const latest = await tx.payment.findUnique({ where: { id: paymentId } });
+          if (latest?.status === "REFUNDED") return "ALREADY_PROCESSED" as const;
+          if (latest?.status === "REFUND_REVIEW") return "REFUND_REVIEW" as const;
+          throw new Error("Pally payment changed during refund processing");
+        }
+        await tx.order.update({ where: { id: payment.orderId }, data: { status: fullRefund ? "refunded" : "payment_review" } });
+        // A refunded order with an already-delivered eSIM needs an explicit manual supplier/revocation review.
+        if (fullRefund && payment.order.fulfillmentStatus === "DELIVERED") return "REFUND_REVIEW" as const;
+        return nextStatus;
+      }),
+    };
+    const safePayload: Record<string, string> = {};
+    for (const key of ["Id", "Amount", "Currency", "Status", "InvId", "BillId", "PaymentId"]) {
+      const value = fields[key];
+      if (typeof value === "string" && value.length <= 256) safePayload[key] = value;
+    }
+    const signature = typeof fields.SignatureValue === "string" ? fields.SignatureValue : "";
+    const eventId = crypto.createHash("sha256").update(JSON.stringify({ type: "refund", safePayload, signature })).digest("hex");
+    try {
+      const result = await confirmPallyRefundPostback(fields, dependencies);
+      const record: PallyWebhookRecord = {
+        id: eventId,
+        orderId: safePayload.InvId || null,
+        transactionId: safePayload.Id || null,
+        callbackStatus: safePayload.Status || null,
+        verificationStatus: result.accepted ?
+          (result.reason === "refunded" || result.reason === "already_processed" ? "VERIFIED_REFUND" :
+            result.reason === "refund_review" ? "REFUND_REVIEW" : "ACKNOWLEDGED") : "REJECTED",
+        reason: result.reason,
+        processedAt: new Date(),
+        payload: safePayload,
+      };
+      if (options.persistPallyWebhookEvent) await options.persistPallyWebhookEvent(record);
+      else {
+        try { await prisma.pallyWebhookEvent.create({ data: record }); }
+        catch (error) { if (!(error && typeof error === "object" && "code" in error && error.code === "P2002")) throw error; }
+      }
+      if (result.accepted) return reply.code(200).send({ received: true, result: result.reason });
+      return reply.code(result.reason === "invalid_signature" ? 401 : 409).send({ error: result.reason });
+    } catch (error) {
+      const record: PallyWebhookRecord = {
+        id: eventId, orderId: safePayload.InvId || null, transactionId: safePayload.Id || null,
+        callbackStatus: safePayload.Status || null, verificationStatus: "PROCESSING_ERROR",
+        reason: error instanceof Error ? error.name : "UNKNOWN_ERROR", processedAt: new Date(), payload: safePayload,
+      };
+      try {
+        if (options.persistPallyWebhookEvent) await options.persistPallyWebhookEvent(record);
+        else {
+          try { await prisma.pallyWebhookEvent.create({ data: record }); }
+          catch (persistError) { if (!(persistError && typeof persistError === "object" && "code" in persistError && persistError.code === "P2002")) throw persistError; }
+        }
+      } catch (persistError) { req.log.error({ err: persistError }, "Failed to persist Pally refund processing error"); }
+      req.log.error({ err: error }, "Failed to verify or apply Pally refund postback");
+      return reply.code(503).send({ error: "Could not confirm refund" });
     }
   });
 

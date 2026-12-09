@@ -80,6 +80,21 @@ test("checks payment status using the bill ID", async () => {
   assert.equal(calls[0], "https://pal24.pro/api/v1/bill/status?id=bill-123");
 });
 
+test("checks refund status using the refund ID", async () => {
+  const calls: string[] = [];
+  const client = createPallyClient({
+    apiToken: "test-pally-token", shopId: "shop-123",
+    fetchImpl: async url => {
+      calls.push(String(url));
+      return new Response(JSON.stringify({ id: "refund-123", status: "SUCCESS", success: true }), {
+        status: 200, headers: { "content-type": "application/json" },
+      });
+    },
+  });
+  await client.getRefundStatus("refund-123");
+  assert.equal(calls[0], "https://pal24.pro/api/v1/refund/status?id=refund-123");
+});
+
 test("rejects unconfigured Pally and invalid or non-HTTPS bill inputs before network calls", async () => {
   let calls = 0;
   const unconfigured = createPallyClient({ fetchImpl: async () => {
