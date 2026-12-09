@@ -438,7 +438,15 @@ export async function adminRoutes(app: FastifyInstance) {
       const raw = await foxreload.getAllEsimProducts();
       const all = extractCatalogItems(raw);
       const filtered = filterCatalogProducts(all);
-      const items = filtered.products.map(product => applyRetailPricing(product));
+      const [drafts, pricedItems] = await Promise.all([
+        prisma.catalogPricingDraft.findMany({ select: { productId: true, markupPercent: true, retailPrice: true, status: true, updatedAt: true } }),
+        Promise.resolve(filtered.products.map(product => ({ ...applyRetailPricing(product), supplierPrice: String(product.price) }))),
+      ]);
+      const draftByProduct = new Map(drafts.map(draft => [draft.productId, draft]));
+      const items = pricedItems.map(product => {
+        const draft = draftByProduct.get(product.id);
+        return { ...product, pricingDraft: draft ? { markupPercent: draft.markupPercent.toString(), retailPrice: draft.retailPrice.toString(), status: draft.status, updatedAt: draft.updatedAt } : null };
+      });
       return {
         items,
         total: items.length,
