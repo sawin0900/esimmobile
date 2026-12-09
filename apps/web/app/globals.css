@@ -846,3 +846,23 @@ button, input, select { font: inherit; }
 .adminPriceEditor button:disabled { opacity:.5; cursor:wait; }
 .adminPriceEditor > small { grid-column:1 / -1; }
 .adminPanel code { display:block; max-width:360px; overflow-wrap:anywhere; white-space:normal; color:#66627c; font-size:10px; }
+
+
+/* Customer support form */
+.supportFormPanel{margin:36px 0;padding:28px;border:1px solid var(--border,#e5e7eb);border-radius:20px;background:var(--card,#fff)}
+.supportFormPanel h2{margin:0 0 8px;font-size:1.45rem}
+.supportFormPanel>p{color:var(--muted,#667085);line-height:1.6}
+.supportFormPanel form{display:grid;gap:14px;max-width:680px}
+.supportFormPanel label,.adminSupportTicket label,.adminPromoForm label{display:grid;gap:7px;font-weight:600}
+.supportFormPanel input,.supportFormPanel textarea,.adminSupportTicket textarea,.adminPromoForm input,.adminPromoForm select{width:100%;padding:11px 13px;border:1px solid var(--border,#d0d5dd);border-radius:10px;background:var(--background,#fff);color:inherit;font:inherit}
+.supportFormPanel button,.adminSupportActions button,.adminSupportActions a,.adminPromoForm button{width:max-content;padding:10px 16px;border:0;border-radius:10px;background:#6558d3;color:#fff;font-weight:650;text-decoration:none;cursor:pointer}
+.supportFormPanel button:disabled,.adminPromoForm button:disabled{opacity:.55;cursor:wait}
+.adminSupportTicket{padding:20px 0;border-top:1px solid var(--border,#e5e7eb);display:grid;gap:12px}
+.adminSupportTicket>div:first-child{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.adminSupportTicket>div:first-child span,.adminSupportTicket>small{color:var(--muted,#667085);font-size:.88rem}
+.adminSupportTicket p{white-space:pre-wrap;line-height:1.6}
+.adminSupportActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.adminSupportActions select{padding:9px;border:1px solid var(--border,#d0d5dd);border-radius:9px;background:var(--background,#fff);color:inherit}
+.adminPromoForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end}
+.adminPromoForm button{min-height:44px}
+@media(max-width:700px){.supportFormPanel{padding:18px}.adminPromoForm{grid-template-columns:1fr}}
