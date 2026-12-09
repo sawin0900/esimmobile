@@ -28,9 +28,9 @@ A browser redirect, callback body alone, or a FoxReload webhook is not proof of 
 - If the supplier order ID cannot be saved, payment is not attempted.
 - Atomic compare-and-set operations are required for both claims; a process-local lock is not sufficient across multiple API instances.
 
-## Not yet enabled
+## Current operational state
 
-The coordinator is not connected to production persistence or the Pally callback. No feature flag is enabled, no supplier order is created, and no supplier balance is debited by this code path. A PostgreSQL-backed store and migration now persist the fulfillment state and implement atomic compare-and-set claims for creation and supplier payment. The coordinator is still not wired into the Pally callback or a background worker. A restart during CREATING or PAYING is deliberately parked for reconciliation; automatic supplier payment retries are not allowed. Before production wiring, add a reconciliation worker based on FoxReload's documented order/payment status fields and test its behavior against the provider's exact response schema.
+The PostgreSQL-backed fulfillment store, Pally callback queueing, protected worker endpoint and eSIM completion processor are implemented in `main`. A verified Pally SUCCESS callback marks the local payment/order paid and queues fulfillment in one database transaction. The protected worker can create/pay the FoxReload order and process persisted `order.completed` events. However, the worker is intentionally not scheduled or invoked in production. No live supplier purchase or balance debit has been performed as part of this source audit. Ambiguous create/payment states are parked for manual reconciliation; the system must not blindly retry a balance-impacting request. All automated tests use mocks, not live supplier transactions.
 
 ## Activation data
 
@@ -59,7 +59,7 @@ A protected worker endpoint is available at:
 
 `POST /api/internal/fulfillment/run`
 
-It requires `Authorization: Bearer <FULFILLMENT_WORKER_TOKEN>`. Configure a long random token and a 32-byte hexadecimal `ESIM_ENCRYPTION_KEY`; the worker refuses to start if encryption is not configured. Schedule this endpoint from a trusted server-side cron/scheduler (for example, once per minute). Do not call it from the public browser.
+It requires `Authorization: Bearer <FULFILLMENT_WORKER_TOKEN>`. Configure a long random token and a 32-byte hexadecimal `ESIM_ENCRYPTION_KEY`; the worker refuses to start if encryption is not configured. Do not schedule or invoke this endpoint yet. Only after separate owner approval, deployment of the reviewed `main` commit, database migration/backup checks, encryption-key and worker-token configuration, and an agreed controlled test may it be scheduled from a trusted server-side scheduler. Never call it from the public browser.
 
 Each worker run:
 1. Claims up to 10 confirmed-paid queued orders using database compare-and-set.
