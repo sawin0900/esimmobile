@@ -58,6 +58,7 @@ export async function adminRoutes(app: FastifyInstance) {
       recentPayments,
       failedWebhooks,
       pendingWebhooks,
+      rejectedPallyWebhooks,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.order.count(),
@@ -77,13 +78,14 @@ export async function adminRoutes(app: FastifyInstance) {
       }),
       prisma.foxReloadWebhookEvent.count({ where: { status: { in: ["FAILED", "REVIEW"] } } }),
       prisma.foxReloadWebhookEvent.count({ where: { status: { in: ["RECEIVED", "PROCESSING"] } } }),
+      prisma.pallyWebhookEvent.count({ where: { verificationStatus: "REJECTED" } }),
     ]);
     return {
       totals: { users, orders, payments, esims, paidAmount: paid._sum.amount?.toString() ?? "0" },
       orderStatuses: orderStatuses.map(x => ({ status: x.status, count: x._count._all })),
       paymentStatuses: paymentStatuses.map(x => ({ status: x.status, count: x._count._all })),
       fulfillmentStatuses: fulfillmentStatuses.map(x => ({ status: x.fulfillmentStatus, count: x._count._all })),
-      webhookEvents: { failed: failedWebhooks, pending: pendingWebhooks },
+      webhookEvents: { foxreload: { failed: failedWebhooks, pending: pendingWebhooks }, pally: { rejected: rejectedPallyWebhooks } },
       recentOrders: recentOrders.map(x => ({ ...x, total: x.total?.toString() ?? null })),
       recentPayments: recentPayments.map(x => ({ ...x, amount: x.amount.toString() })),
       integrations: {
