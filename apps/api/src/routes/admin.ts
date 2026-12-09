@@ -477,7 +477,7 @@ export async function adminRoutes(app: FastifyInstance) {
           markupTier: recommendation.tier,
           markupTierLabel: recommendation.label,
           recommendedRetailPrice,
-          recommendedProfit: recommendedRetailPrice - Number(product.supplierPrice),
+          recommendedProfit: recommendedRetailPrice - Number(product.supplierPrice),\n          paymentAwareRecommendation,
           pricingDraft: draft ? { markupPercent: draft.markupPercent.toString(), retailPrice: draft.retailPrice.toString(), status: draft.status, updatedAt: draft.updatedAt } : null,
         };
       });
