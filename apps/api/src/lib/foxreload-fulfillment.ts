@@ -48,7 +48,7 @@ export async function fulfillPaidOrder(
   // A PAID flag alone is insufficient: the recorded provider payment must cover
   // the complete server-calculated order total before any supplier order is created.
   const toCents = (value: string | null) => {
-    if (value === null || !/^\\d+(?:\\.\\d{1,2})?$/.test(value.trim())) return null;
+    if (value === null || !/^\d+(?:\.\d{1,2})?$/.test(value.trim())) return null;
     const [whole, fraction = ""] = value.trim().split(".");
     return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
   };
