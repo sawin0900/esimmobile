@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rateLimit } from "../src/lib/auth";
+import { hashToken, rateLimit } from "../src/lib/auth";
 
 test("rate limit allows exactly the configured number of requests per key", () => {
   const key = `test:rate-limit:boundary:${crypto.randomUUID()}`;
@@ -28,4 +28,14 @@ test("rate limit starts a new window after the previous window expires", async (
   await new Promise((resolve) => setTimeout(resolve, 15));
 
   assert.equal(rateLimit(key, 1, 5), true);
+});
+
+test("hashed email rate-limit keys share a counter across different client IPs", () => {
+  const email = `reset-target-${crypto.randomUUID()}@example.com`;
+  const emailKey = `forgot-email:${hashToken(email.trim().toLowerCase())}`;
+
+  assert.equal(rateLimit(emailKey, 3, 900_000), true);
+  assert.equal(rateLimit(emailKey, 3, 900_000), true);
+  assert.equal(rateLimit(emailKey, 3, 900_000), true);
+  assert.equal(rateLimit(emailKey, 3, 900_000), false);
 });
