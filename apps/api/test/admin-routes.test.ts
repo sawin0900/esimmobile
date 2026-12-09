@@ -4,7 +4,7 @@ import { createApp, type CatalogServices } from "../src/app";
 import { adminRoutes } from "../src/routes/admin";
 import { adminCommerceRoutes } from "../src/routes/admin-commerce";
 import { adminUserRoutes } from "../src/routes/admin-users";
-import { adminReconciliationRoutes } from "../src/routes/admin-reconciliation";
+import { adminReconciliationRoutes, adminReconciliationReviewRoutes } from "../src/routes/admin-reconciliation";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -20,6 +20,7 @@ test("admin API rejects unauthenticated requests before querying admin data", as
   app.register(adminCommerceRoutes);
   app.register(adminUserRoutes);
   app.register(adminReconciliationRoutes);
+  app.register(adminReconciliationReviewRoutes);
   try {
     const protectedUrls = ["/api/admin/me", "/api/admin/overview", "/api/admin/orders", "/api/admin/payments", "/api/admin/users", "/api/admin/users/test", "/api/admin/esims", "/api/admin/webhooks/foxreload", "/api/admin/webhooks/pally", "/api/admin/catalog", "/api/admin/finance", "/api/admin/audit-log", "/api/admin/catalog/pricing-drafts", "/api/admin/support/tickets", "/api/admin/promos", "/api/admin/integrations/database-check", "/api/admin/integrations/foxreload-check", "/api/admin/payments/test/pally-status", "/api/admin/orders/test/foxreload-status", "/api/admin/reconciliation", "/api/admin/reconciliation/reviews?sourceKind=FULFILLMENT&sourceId=test"];
     for (const url of protectedUrls) {
