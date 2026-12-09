@@ -8,6 +8,8 @@ import { descriptionToText } from "@/lib/catalog-description.mjs";
 import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
 import { isDailyLimitReduced } from "@/lib/product-usage.mjs";
 import PurchasePanel from "@/components/PurchasePanel";
+import { getCountryCodes } from "@/lib/catalog-country.mjs";
+import styles from "../catalog-ui.module.css";
 
 async function getProduct(id: string) {
   try {
@@ -32,14 +34,21 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const unlim = isUnlimited(attrs);
   const dailyLimit = isDailyLimitReduced(attrs);
   const description = typeof p.description === "string" ? descriptionToText(p.description) : "";
+  const coverageCodes = getCountryCodes(attrs.country_code);
+  const coverageLabel = String(attrs.country_code || "").toUpperCase() === "EU"
+    ? "Европейский регион"
+    : coverageCodes.length > 1
+      ? `${coverageCodes.length} стран`
+      : "Одна страна";
 
   return (
     <>
       <Header />
-      <main className="productPage">
+      <main className={`productPage ${styles.detailEnhancement}`}>
         <Link href="/catalog" className="backLink">← Назад в каталог</Link>
         <div className="productDetail">
           <article className="productDetailMain">
+            <div className={styles.detailEyebrow}>ТАРИФ ТУРИСТИЧЕСКОЙ eSIM</div>
             <div className="productDetailCountry">
               <CountryFlag code={attrs.country_code} size={52} />
               <h1>{info.name}</h1>
@@ -49,7 +58,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               {trafficLabel(attrs) && <div className="productSpec"><span>Интернет</span><strong>{trafficLabel(attrs)}</strong></div>}
               {days != null && <div className="productSpec"><span>Срок действия</span><strong>{days} {daysWord(days)}</strong></div>}
               {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>Тип тарифа</span><strong>{dailyLimit ? "Ежедневный лимит" : unlim ? "Безлимитный" : "Фиксированный объём"}</strong></div>}
-              {attrs.country_code && <div className="productSpec"><span>Код покрытия</span><strong>{attrs.country_code}</strong></div>}
+              {attrs.country_code && <div className="productSpec"><span>География действия</span><strong>{coverageLabel}</strong></div>}
+              {attrs.country_code && <div className="productSpec"><span>Коды покрытия</span><strong>{coverageCodes.join(", ")}</strong></div>}
             </div>
             {attrs.internet_description && <div className="productDescription">{attrs.internet_description}</div>}
             {description && <div className="productDescription">{description}</div>}
