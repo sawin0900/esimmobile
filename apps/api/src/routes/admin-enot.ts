@@ -33,7 +33,7 @@ function publicMethod(tariff: Record<string, unknown>, enabled: string[]) {
     maxAmount: tariff.max_sum ?? null,
     shopPercent: tariff.shop_percent ?? null,
     userPercent: tariff.user_percent ?? null,
-    enabled: enabled.includes(service),
+    enabled: enabled.includes(service) && tariff.status === "enabled" && tariff.currency === "RUB",
   };
 }
 
