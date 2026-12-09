@@ -89,3 +89,8 @@ An interrupted run may also leave a `.tmp-prisma-<pid>-<token>` directory.
 After confirming no generation process is running, inspect a specific leftover
 directory before removing it. Do not use a wildcard for deletion, and do not
 remove it if it contains unexpected files.
+
+
+## Admin panel
+
+The read-only admin control center is available at `/admin` for server-allowlisted accounts. See [docs/admin-panel.md](docs/admin-panel.md) for access setup, visible data, and the safety boundary.

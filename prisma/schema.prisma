@@ -45,6 +45,8 @@ model Order {
   user              User     @relation(fields: [userId], references: [id])
   status            String   @default("pending")
   total             Decimal?
+  supplierCost      Decimal? @db.Decimal(12, 2)
+  retailMarkupPercent Decimal? @db.Decimal(5, 2)
   foxReloadOrderId  String?  @unique
   checkoutRequestId String?  @unique
   productId         String?
@@ -108,4 +110,20 @@ model FoxReloadWebhookEvent {
   lastError      String?
 
   @@index([status, receivedAt])
+}
+
+
+model PallyWebhookEvent {
+  id                 String   @id
+  orderId            String?
+  transactionId      String?
+  callbackStatus     String?
+  verificationStatus String   @default("RECEIVED")
+  reason             String?
+  receivedAt         DateTime @default(now())
+  processedAt        DateTime?
+  payload            Json
+
+  @@index([verificationStatus, receivedAt])
+  @@index([orderId, receivedAt])
 }

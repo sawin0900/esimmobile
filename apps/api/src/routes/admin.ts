@@ -1,0 +1,330 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { prisma, findSession } from "../lib/auth";
+import { isAdminEmail } from "../lib/admin-auth";
+import * as foxreload from "../services/foxreload";
+import { isPallyConfigured, getPallyPaymentStatus } from "../services/pally";
+import { applyRetailPricing } from "../lib/retail-pricing";
+import { extractCatalogItems, filterCatalogProducts } from "../lib/catalog";
+
+const COOKIE = "esim_session";
+
+async function requireAdmin(request: FastifyRequest, reply: FastifyReply) {
+  const token = (request as any).cookies?.[COOKIE];
+  if (!token) {
+    await reply.code(401).send({ error: "Не авторизован" });
+    return null;
+  }
+  const session = await findSession(token);
+  if (!session || session.expiresAt <= new Date()) {
+    await reply.code(401).send({ error: "Не авторизован" });
+    return null;
+  }
+  if (!isAdminEmail(session.user.email)) {
+    await reply.code(403).send({ error: "Недостаточно прав" });
+    return null;
+  }
+  reply.header("Cache-Control", "no-store, private");
+  return session.user;
+}
+
+function pagination(query: Record<string, unknown>) {
+  const pageValue = Number(query.page ?? 1);
+  const limitValue = Number(query.limit ?? 25);
+  const page = Number.isSafeInteger(pageValue) ? Math.min(100000, Math.max(1, pageValue)) : 1;
+  const limit = Number.isSafeInteger(limitValue) ? Math.min(100, Math.max(1, limitValue)) : 25;
+  return { page, limit, skip: (page - 1) * limit };
+}
+
+export async function adminRoutes(app: FastifyInstance) {
+  app.get("/api/admin/me", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    return { id: user.id, email: user.email, name: user.name, role: "ADMIN" };
+  });
+
+  app.get("/api/admin/overview", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const [
+      users,
+      orders,
+      payments,
+      esims,
+      paid,
+      paidOrderTotals,
+      paidOrdersWithoutCostSnapshot,
+      orderStatuses,
+      paymentStatuses,
+      fulfillmentStatuses,
+      recentOrders,
+      recentPayments,
+      failedWebhooks,
+      pendingWebhooks,
+      rejectedPallyWebhooks,
+    ] = await Promise.all([
+      prisma.user.count(),
+      prisma.order.count(),
+      prisma.payment.count(),
+      prisma.esim.count(),
+      prisma.payment.aggregate({ where: { status: "PAID" }, _sum: { amount: true } }),
+      prisma.order.aggregate({ where: { payment: { is: { status: "PAID" } }, supplierCost: { not: null } }, _sum: { total: true, supplierCost: true } }),
+      prisma.order.count({ where: { payment: { is: { status: "PAID" } }, supplierCost: null } }),
+      prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.payment.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.order.groupBy({ by: ["fulfillmentStatus"], _count: { _all: true } }),
+      prisma.order.findMany({
+        take: 8, orderBy: { createdAt: "desc" },
+        select: { id: true, status: true, total: true, productName: true, createdAt: true, user: { select: { email: true } }, payment: { select: { status: true } } },
+      }),
+      prisma.payment.findMany({
+        take: 8, orderBy: { createdAt: "desc" },
+        select: { id: true, status: true, amount: true, currency: true, createdAt: true, order: { select: { id: true, productName: true, user: { select: { email: true } } } } },
+      }),
+      prisma.foxReloadWebhookEvent.count({ where: { status: { in: ["FAILED", "REVIEW"] } } }),
+      prisma.foxReloadWebhookEvent.count({ where: { status: { in: ["RECEIVED", "PROCESSING"] } } }),
+      prisma.pallyWebhookEvent.count({ where: { verificationStatus: { in: ["REJECTED", "PROCESSING_ERROR"] } } }),
+    ]);
+    return {
+      totals: {
+        users, orders, payments, esims,
+        paidAmount: paid._sum.amount?.toString() ?? "0",
+        supplierCostEstimate: paidOrderTotals._sum.supplierCost?.toString() ?? "0",
+        grossProfitEstimate: paidOrderTotals._sum.total && paidOrderTotals._sum.supplierCost
+          ? paidOrderTotals._sum.total.minus(paidOrderTotals._sum.supplierCost).toFixed(2)
+          : "0.00",
+        paidOrdersWithoutCostSnapshot,
+      },
+      orderStatuses: orderStatuses.map(x => ({ status: x.status, count: x._count._all })),
+      paymentStatuses: paymentStatuses.map(x => ({ status: x.status, count: x._count._all })),
+      fulfillmentStatuses: fulfillmentStatuses.map(x => ({ status: x.fulfillmentStatus, count: x._count._all })),
+      webhookEvents: { foxreload: { failed: failedWebhooks, pending: pendingWebhooks }, pally: { rejected: rejectedPallyWebhooks } },
+      recentOrders: recentOrders.map(x => ({ ...x, total: x.total?.toString() ?? null })),
+      recentPayments: recentPayments.map(x => ({ ...x, amount: x.amount.toString() })),
+      integrations: {
+        foxreload: { configured: foxreload.isConfigured(), webhookSecretConfigured: Boolean(process.env.FOXRELOAD_WEBHOOK_SECRET) },
+        pally: { configured: isPallyConfigured(), checkoutEnabled: process.env.PALLY_CHECKOUT_ENABLED === "true", webhookTokenConfigured: Boolean(process.env.PALLY_API_TOKEN) },
+        email: { smtpConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) },
+        esimEncryption: { configured: /^[a-f0-9]{64}$/i.test(process.env.ESIM_ENCRYPTION_KEY || "") },
+        fulfillmentWorker: { tokenConfigured: Boolean(process.env.FULFILLMENT_WORKER_TOKEN) },
+      },
+    };
+  });
+
+  app.get("/api/admin/orders", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const status = typeof query.status === "string" && query.status.length <= 40 ? query.status : undefined;
+    const where = status ? { status } : {};
+    const [total, items] = await Promise.all([
+      prisma.order.count({ where }),
+      prisma.order.findMany({
+        where, skip, take: limit, orderBy: { createdAt: "desc" },
+        select: {
+          id: true, status: true, total: true, supplierCost: true, retailMarkupPercent: true, productId: true, productName: true, quantity: true,
+          foxReloadOrderId: true, fulfillmentStatus: true, fulfillmentError: true, fulfillmentUpdatedAt: true, createdAt: true,
+          user: { select: { id: true, email: true, name: true } },
+          payment: { select: { id: true, provider: true, status: true, amount: true, currency: true, pallyBillId: true, pallyTransactionId: true, paidAt: true } },
+          _count: { select: { esims: true } },
+        },
+      }),
+    ]);
+    return { items: items.map(x => ({ ...x, total: x.total?.toString() ?? null, supplierCost: x.supplierCost?.toString() ?? null, retailMarkupPercent: x.retailMarkupPercent?.toString() ?? null, payment: x.payment ? { ...x.payment, amount: x.payment.amount.toString() } : null })), page, limit, total };
+  });
+
+  app.get("/api/admin/payments", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const status = typeof query.status === "string" && query.status.length <= 40 ? query.status : undefined;
+    const where = status ? { status } : {};
+    const [total, items] = await Promise.all([
+      prisma.payment.count({ where }),
+      prisma.payment.findMany({
+        where, skip, take: limit, orderBy: { createdAt: "desc" },
+        select: {
+          id: true, orderId: true, provider: true, status: true, amount: true, currency: true,
+          pallyBillId: true, pallyPaymentUrl: true, pallyTransactionId: true, paidAt: true, createdAt: true, updatedAt: true,
+          order: { select: { productName: true, user: { select: { email: true } } } },
+        },
+      }),
+    ]);
+    return { items: items.map(x => ({ ...x, amount: x.amount.toString() })), page, limit, total };
+  });
+
+  app.get("/api/admin/users", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const search = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
+    const where = search ? { OR: [{ email: { contains: search, mode: "insensitive" as const } }, { name: { contains: search, mode: "insensitive" as const } }] } : {};
+    const [total, items] = await Promise.all([
+      prisma.user.count({ where }),
+      prisma.user.findMany({
+        where, skip, take: limit, orderBy: { createdAt: "desc" },
+        select: { id: true, email: true, name: true, createdAt: true, agreedAt: true, _count: { select: { orders: true } } },
+      }),
+    ]);
+    return { items, page, limit, total };
+  });
+
+  app.get("/api/admin/esims", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const [total, items] = await Promise.all([
+      prisma.esim.count(),
+      prisma.esim.findMany({
+        skip, take: limit, orderBy: { createdAt: "desc" },
+        select: {
+          id: true, orderId: true, remoteItemId: true, status: true, createdAt: true,
+          order: { select: { productName: true, user: { select: { email: true } } } },
+        },
+      }),
+    ]);
+    return { items, page, limit, total };
+  });
+
+  app.get("/api/admin/webhooks/foxreload", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const [total, items] = await Promise.all([
+      prisma.foxReloadWebhookEvent.count(),
+      prisma.foxReloadWebhookEvent.findMany({
+        skip, take: limit, orderBy: { receivedAt: "desc" },
+        select: { id: true, type: true, remoteOrderId: true, idempotencyKey: true, receivedAt: true, status: true, processedAt: true, processingStartedAt: true, lastError: true },
+      }),
+    ]);
+    return { items, page, limit, total };
+  });
+
+  app.get("/api/admin/webhooks/pally", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const [total, items] = await Promise.all([
+      prisma.pallyWebhookEvent.count(),
+      prisma.pallyWebhookEvent.findMany({
+        skip, take: limit, orderBy: { receivedAt: "desc" },
+        select: { id: true, orderId: true, transactionId: true, callbackStatus: true, verificationStatus: true, reason: true, receivedAt: true, processedAt: true, payload: true },
+      }),
+    ]);
+    return { items, page, limit, total };
+  });
+
+  app.get("/api/admin/integrations/database-check", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const started = Date.now();
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return { remoteStatus: "connected", checkedAt: new Date().toISOString(), latencyMs: Date.now() - started };
+    } catch (error) {
+      request.log.error({ err: error }, "Admin database connectivity check failed");
+      return reply.code(503).send({ error: "База данных не отвечает" });
+    }
+  });
+
+  app.get("/api/admin/integrations/foxreload-check", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    if (!foxreload.isConfigured()) return reply.code(503).send({ error: "FoxReload API is not configured" });
+    const started = Date.now();
+    try {
+      await foxreload.getCategories();
+      return { remoteStatus: "reachable", checkedAt: new Date().toISOString(), latencyMs: Date.now() - started };
+    } catch (error) {
+      request.log.error({ err: error }, "Admin FoxReload connectivity check failed");
+      return reply.code(502).send({ error: "FoxReload API не отвечает" });
+    }
+  });
+
+  app.get("/api/admin/payments/:id/pally-status", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    if (!isPallyConfigured()) return reply.code(503).send({ error: "Pally API is not configured" });
+    const id = (request.params as { id?: string }).id || "";
+    const payment = await prisma.payment.findUnique({ where: { id }, select: { pallyBillId: true, orderId: true, amount: true, currency: true } });
+    if (!payment) return reply.code(404).send({ error: "Платёж не найден" });
+    if (!payment.pallyBillId) return reply.code(409).send({ error: "У платежа нет Bill ID для проверки" });
+    try {
+      const result = await getPallyPaymentStatus(payment.pallyBillId);
+      const data = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : {};
+      const safe = (value: unknown) => typeof value === "string" || typeof value === "number" ? String(value).slice(0, 256) : null;
+      return {
+        localOrderId: payment.orderId,
+        expectedAmount: payment.amount.toString(),
+        expectedCurrency: payment.currency,
+        remoteStatus: safe(data.Status ?? data.status),
+        remoteOrderId: safe(data.InvId ?? data.order_id ?? data.orderId),
+        remoteAmount: safe(data.OutSum ?? data.amount),
+        remoteCurrency: safe(data.CurrencyIn ?? data.currency_in ?? data.currency),
+        checkedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      request.log.error({ err: error, paymentId: id }, "Admin Pally status check failed");
+      return reply.code(502).send({ error: "Не удалось получить статус платежа от Pally" });
+    }
+  });
+
+  app.get("/api/admin/orders/:id/foxreload-status", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    if (!foxreload.isConfigured()) return reply.code(503).send({ error: "FoxReload API is not configured" });
+    const id = (request.params as { id?: string }).id || "";
+    const order = await prisma.order.findUnique({ where: { id }, select: { foxReloadOrderId: true, productId: true, quantity: true } });
+    if (!order) return reply.code(404).send({ error: "Заказ не найден" });
+    if (!order.foxReloadOrderId) return reply.code(409).send({ error: "Заказ ещё не имеет ID заказа FoxReload" });
+    try {
+      const result = await foxreload.getOrder(order.foxReloadOrderId);
+      const data = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : {};
+      const safe = (value: unknown) => typeof value === "string" || typeof value === "number" ? String(value).slice(0, 256) : null;
+      const remoteItems = Array.isArray(data.items) ? data.items.slice(0, 20).map(item => {
+        const row = item && typeof item === "object" && !Array.isArray(item) ? item as Record<string, unknown> : {};
+        return { id: safe(row.id), itemId: safe(row.itemId ?? row.item_id), status: safe(row.status), quantity: safe(row.quantity) };
+      }) : [];
+      return {
+        localOrderId: id,
+        supplierOrderId: order.foxReloadOrderId,
+        remoteStatus: safe(data.status),
+        remoteCreatedAt: safe(data.createdAt ?? data.created_at),
+        remoteUpdatedAt: safe(data.updatedAt ?? data.updated_at),
+        items: remoteItems,
+        checkedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      request.log.error({ err: error, orderId: id }, "Admin FoxReload status check failed");
+      return reply.code(502).send({ error: "Не удалось получить статус заказа от FoxReload" });
+    }
+  });
+
+  app.get("/api/admin/catalog", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    try {
+      const raw = await foxreload.getAllEsimProducts();
+      const all = extractCatalogItems(raw);
+      const filtered = filterCatalogProducts(all);
+      const items = filtered.products.map(product => applyRetailPricing(product));
+      return {
+        items,
+        total: items.length,
+        fetched: all.length,
+        excluded: filtered.excluded,
+        duplicatesRemoved: filtered.duplicatesRemoved,
+        providerConfigured: foxreload.isConfigured(),
+        note: "Только чтение каталога поставщика. Заказы и списания не выполняются.",
+      };
+    } catch (error) {
+      request.log.error({ err: error }, "Admin catalog inspection failed");
+      return reply.code(503).send({ error: "Не удалось получить каталог поставщика" });
+    }
+  });
+}

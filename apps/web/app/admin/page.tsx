@@ -1,0 +1,230 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+
+type Tab = "overview" | "orders" | "payments" | "users" | "esims" | "catalog" | "webhooks" | "integrations";
+type Row = Record<string, any>;
+
+const tabs: { id: Tab; label: string }[] = [
+  { id: "overview", label: "Обзор" },
+  { id: "orders", label: "Заказы" },
+  { id: "payments", label: "Платежи" },
+  { id: "users", label: "Пользователи" },
+  { id: "esims", label: "Профили eSIM" },
+  { id: "catalog", label: "Каталог FoxReload" },
+  { id: "webhooks", label: "Вебхуки" },
+  { id: "integrations", label: "Интеграции" },
+];
+
+const labels: Record<string, string> = {
+  awaiting_payment: "Ожидает оплаты", payment_review: "Проверка оплаты", paid: "Оплачен",
+  processing: "В обработке", completed: "Завершён", failed: "Ошибка", cancelled: "Отменён",
+  CREATING: "Создаётся", PENDING: "Ожидает", PAID: "Оплачен", FAIL: "Ошибка",
+  BILL_CREATE_UNKNOWN: "Нужна сверка", NOT_STARTED: "Не начато", QUEUED: "В очереди",
+  IN_PROGRESS: "В работе", COMPLETED: "Завершено", REVIEW: "Ручная проверка",
+  RECEIVED: "Получено", PROCESSING: "Обработка", FAILED: "Ошибка", PROCESSING_ERROR: "Ошибка проверки", REJECTED: "Отклонено", VERIFIED_PAID: "Оплата подтверждена", ACKNOWLEDGED: "Принято",
+};
+
+function statusLabel(value: unknown) {
+  const key = String(value ?? "—");
+  return labels[key] || key;
+}
+
+function money(value: unknown, currency = "RUB") {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount) : "—";
+}
+
+function date(value: unknown) {
+  if (!value) return "—";
+  const parsed = new Date(String(value));
+  return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("ru-RU");
+}
+
+function Metric({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
+  return <article className="adminMetric"><span>{label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</article>;
+}
+
+function Pager({ page, total, limit, onChange }: { page: number; total: number; limit: number; onChange: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / limit));
+  return <div className="adminPager"><span>Всего: {total} · Страница {page} из {pages}</span><div><button disabled={page <= 1} onClick={() => onChange(page - 1)}>Назад</button><button disabled={page >= pages} onClick={() => onChange(page + 1)}>Далее</button></div></div>;
+}
+
+function StateLine({ label, configured, detail }: { label: string; configured: boolean; detail: string }) {
+  return <div className="adminStateLine"><span className={configured ? "adminDot isReady" : "adminDot"} /><div><strong>{label}</strong><small>{detail}</small></div><b>{configured ? "Настроено" : "Не настроено"}</b></div>;
+}
+
+function RemoteStatusButton({ url, label }: { url: string; label: string }) {
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<Row | null>(null);
+  const [error, setError] = useState("");
+  async function check() {
+    setLoading(true);
+    setError("");
+    setResult(null);
+    try {
+      const response = await fetch(url, { credentials: "include", cache: "no-store" });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || "Проверка не удалась");
+      setResult(body);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Ошибка проверки");
+    } finally {
+      setLoading(false);
+    }
+  }
+  return <div className="adminRemoteCheck"><button type="button" onClick={check} disabled={loading}>{loading ? "Проверяем…" : label}</button>{result && <small>{result.remoteStatus || "Ответ получен"} · {date(result.checkedAt)}</small>}{error && <small className="adminErrorText">{error}</small>}</div>;
+}
+
+function PallyWebhookList() {
+  const [items, setItems] = useState<Row[]>([]);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/webhooks/pally?page=" + page + "&limit=50", { credentials: "include", cache: "no-store" })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || "Не удалось загрузить события Pally");
+        if (active) {
+          setItems(Array.isArray(body.items) ? body.items : []);
+          setTotal(Number(body.total) || 0);
+          setError("");
+        }
+      })
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Ошибка загрузки"); });
+    return () => { active = false; };
+  }, [page]);
+  return <>{error && <p className="adminErrorText">{error}</p>}<div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Заказ</th><th>Транзакция</th><th>Статус callback</th><th>Проверка</th><th>Результат</th></tr></thead><tbody>{items.map(row => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.orderId || "—"}</td><td>{row.transactionId || "—"}</td><td>{row.callbackStatus || "—"}</td><td>{statusLabel(row.verificationStatus)}</td><td>{row.reason}</td></tr>)}</tbody></table></div><Pager page={page} total={total} limit={50} onChange={setPage} /></>;
+}
+
+export default function AdminPage() {
+  const [tab, setTab] = useState<Tab>("overview");
+  const [admin, setAdmin] = useState<Row | null>(null);
+  const [data, setData] = useState<Row | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const request = useCallback(async (url: string) => {
+    const response = await fetch(url, { credentials: "include", cache: "no-store" });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 401) throw new Error("Сначала войдите в аккаунт администратора.");
+      if (response.status === 403) throw new Error("Доступ запрещён. Email аккаунта отсутствует в серверном ADMIN_EMAILS.");
+      throw new Error(body.error || "Не удалось загрузить данные.");
+    }
+    return body;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    request("/api/admin/me")
+      .then(result => { if (active) setAdmin(result); })
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Нет доступа."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [request]);
+
+  useEffect(() => {
+    if (!admin) return;
+    let active = true;
+    setLoading(true);
+    setError("");
+    const url: Record<Tab, string> = {
+      overview: "/api/admin/overview",
+      orders: "/api/admin/orders?page=" + page + "&limit=50",
+      payments: "/api/admin/payments?page=" + page + "&limit=50",
+      users: "/api/admin/users?page=" + page + "&limit=50" + (search ? "&q=" + encodeURIComponent(search) : ""),
+      esims: "/api/admin/esims?page=" + page + "&limit=50",
+      catalog: "/api/admin/catalog",
+      webhooks: "/api/admin/webhooks/foxreload?page=" + page + "&limit=50",
+      integrations: "/api/admin/overview",
+    };
+    request(url[tab])
+      .then(result => { if (active) setData(result); })
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Ошибка загрузки."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [admin, tab, request, refreshKey, search, page]);
+
+  const refresh = () => setRefreshKey(value => value + 1);
+  useEffect(() => { setPage(1); }, [tab]);
+
+  return (
+    <main className="adminPage">
+      <aside className="adminSidebar">
+        <Link href="/" className="adminBrand"><span>eSIM</span> MOBILE <small>CONTROL CENTER</small></Link>
+        <div className="adminSideCaption">УПРАВЛЕНИЕ</div>
+        <nav className="adminNav" aria-label="Разделы админ-панели">
+          {tabs.map(item => <button key={item.id} className={tab === item.id ? "isActive" : ""} onClick={() => setTab(item.id)}>{item.label}</button>)}
+        </nav>
+        <div className="adminSideBottom"><span>Режим просмотра</span><small>Платежи и закупки не запускаются из панели</small><Link href="/">← На сайт</Link></div>
+      </aside>
+
+      <section className="adminMain">
+        <header className="adminTopbar">
+          <div><span className="adminEyebrow">ESIM MOBILE / ADMIN</span><h1>{tabs.find(item => item.id === tab)?.label}</h1></div>
+          <div className="adminTopActions">{admin && <span>{admin.email}</span>}<button onClick={refresh} disabled={loading}>Обновить данные</button></div>
+        </header>
+
+        {error && <div className="adminAlert" role="alert">{error}{error.includes("войдите") && <Link href="/login">Войти</Link>}</div>}
+        {loading && <div className="adminLoading">Загружаем данные…</div>}
+
+        {!loading && !error && tab === "overview" && data && (
+          <>
+            <div className="adminMetrics">
+              <Metric label="Пользователи" value={data.totals?.users ?? 0} />
+              <Metric label="Всего заказов" value={data.totals?.orders ?? 0} />
+              <Metric label="Платежи" value={data.totals?.payments ?? 0} />
+              <Metric label="Выручка (оплачено)" value={money(data.totals?.paidAmount)} />
+              <Metric label="Себестоимость по снимкам" value={money(data.totals?.supplierCostEstimate)} />
+              <Metric label="Валовая прибыль до комиссий" value={money(data.totals?.grossProfitEstimate)} />
+              <Metric label="Заказы без себестоимости" value={data.totals?.paidOrdersWithoutCostSnapshot ?? 0} />
+              <Metric label="Профили eSIM" value={data.totals?.esims ?? 0} />
+              <Metric label="Вебхуки требуют внимания" value={(data.webhookEvents?.foxreload?.failed ?? 0) + (data.webhookEvents?.foxreload?.pending ?? 0) + (data.webhookEvents?.pally?.rejected ?? 0)} />
+            </div>
+            <div className="adminGridTwo">
+              <section className="adminPanel"><h2>Последние заказы</h2><div className="adminTableWrap"><table><thead><tr><th>Заказ</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>{(data.recentOrders || []).map((row: Row) => <tr key={row.id}><td>{row.id.slice(0, 10)}</td><td>{row.user?.email}</td><td>{row.productName || "eSIM"}</td><td>{money(row.total)}</td><td>{statusLabel(row.status)}</td></tr>)}</tbody></table></div></section>
+              <section className="adminPanel"><h2>Последние платежи</h2><div className="adminTableWrap"><table><thead><tr><th>Платёж</th><th>Покупатель</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>{(data.recentPayments || []).map((row: Row) => <tr key={row.id}><td>{row.id.slice(0, 10)}</td><td>{row.order?.user?.email}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td></tr>)}</tbody></table></div></section>
+            </div>
+            <div className="adminGridTwo">
+              <section className="adminPanel"><h2>Статусы заказов</h2>{(data.orderStatuses || []).map((row: Row) => <div className="adminCountLine" key={row.status}><span>{statusLabel(row.status)}</span><strong>{row.count}</strong></div>)}</section>
+              <section className="adminPanel"><h2>Выдача eSIM</h2>{(data.fulfillmentStatuses || []).map((row: Row) => <div className="adminCountLine" key={row.status}><span>{statusLabel(row.status)}</span><strong>{row.count}</strong></div>)}</section>
+            </div>
+          </>
+        )}
+
+        {!loading && !error && tab === "orders" && <section className="adminPanel"><h2>Заказы покупателей</h2><div className="adminTableWrap"><table><thead><tr><th>ID / дата</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Себестоимость</th><th>Маржа</th><th>Оплата</th><th>Выдача</th><th>FoxReload ID</th><th>Проверка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.id}<small>{date(row.createdAt)}</small></td><td>{row.user?.email}</td><td>{row.productName || row.productId} × {row.quantity}</td><td>{money(row.total)}</td><td>{row.supplierCost ? money(row.supplierCost) : "Нет снимка"}</td><td>{row.supplierCost && row.total ? money(Number(row.total) - Number(row.supplierCost)) : "—"}</td><td>{statusLabel(row.payment?.status || "—")}</td><td>{statusLabel(row.fulfillmentStatus)}{row.fulfillmentError && <small className="adminErrorText">{row.fulfillmentError}</small>}</td><td>{row.foxReloadOrderId || "—"}</td><td>{row.foxReloadOrderId ? <RemoteStatusButton url={"/api/admin/orders/" + encodeURIComponent(row.id) + "/foxreload-status"} label="Проверить" /> : "—"}</td></tr>)}</tbody></table></div></section>}
+
+        {!loading && !error && tab === "payments" && <section className="adminPanel"><h2>Платежи Pally</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Заказ</th><th>Сумма</th><th>Статус</th><th>Bill ID</th><th>Transaction ID</th><th>Проверка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.order?.user?.email}</td><td>{row.orderId}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td><td>{row.pallyBillId || "—"}</td><td>{row.pallyTransactionId || "—"}</td><td>{row.pallyBillId ? <RemoteStatusButton url={"/api/admin/payments/" + encodeURIComponent(row.id) + "/pally-status"} label="Проверить" /> : "—"}</td></tr>)}</tbody></table></div></section>}
+
+        {!loading && !error && tab === "users" && <section className="adminPanel"><div className="adminPanelHeading"><h2>Пользователи</h2><input value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Поиск по email или имени" /></div><div className="adminTableWrap"><table><thead><tr><th>Email</th><th>Имя</th><th>Регистрация</th><th>Согласие</th><th>Заказов</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.email}</td><td>{row.name || "—"}</td><td>{date(row.createdAt)}</td><td>{date(row.agreedAt)}</td><td>{row._count?.orders ?? 0}</td></tr>)}</tbody></table></div></section>}
+
+        {!loading && !error && tab === "esims" && <section className="adminPanel"><h2>Выданные профили eSIM</h2><p className="adminPanelIntro">Показываем только метаданные профиля. Ключи активации и зашифрованные данные не раскрываются в админ-таблице.</p><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Профиль ID</th><th>Покупатель</th><th>Заказ</th><th>Товар</th><th>FoxReload Item</th><th>Статус</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.id}</td><td>{row.order?.user?.email || "—"}</td><td>{row.orderId || "—"}</td><td>{row.order?.productName || "—"}</td><td>{row.remoteItemId || "—"}</td><td>{statusLabel(row.status)}</td></tr>)}</tbody></table></div></section>}
+
+        {!loading && !error && tab === "catalog" && <section className="adminPanel"><div className="adminPanelHeading"><div><h2>Каталог FoxReload</h2><p>Проверка текущего каталога поставщика. Только чтение.</p></div><div className="adminCatalogTotals"><b>{data?.total ?? 0}</b> товаров <span>получено: {data?.fetched ?? 0}</span><span>дубликатов: {data?.duplicatesRemoved ?? 0}</span></div></div><div className="adminTableWrap"><table><thead><tr><th>Товар</th><th>ID FoxReload</th><th>Цена продажи</th><th>Параметры</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.name || row.title || "eSIM"}</td><td>{row.id}</td><td>{money(row.price)}</td><td>{[row.attributes?.internet_gb ? row.attributes.internet_gb + " ГБ" : "", row.attributes?.package_period_days ? row.attributes.package_period_days + " дней" : ""].filter(Boolean).join(" / ") || "—"}</td></tr>)}</tbody></table></div><p className="adminFootnote">Исключено при проверке: {data?.excluded ?? 0}. Никакие заказы и списания не выполнялись.</p></section>}
+
+        {!loading && !error && tab === "webhooks" && <><section className="adminPanel"><h2>События FoxReload</h2><div className="adminTableWrap"><table><thead><tr><th>Получено</th><th>Event ID</th><th>Тип</th><th>Заказ поставщика</th><th>Статус</th><th>Ошибка</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.receivedAt)}</td><td>{row.id}</td><td>{row.type}</td><td>{row.remoteOrderId || "—"}</td><td>{statusLabel(row.status)}</td><td>{row.lastError || "—"}</td></tr>)}</tbody></table></div></section><section className="adminPanel"><h2>События Pally</h2><PallyWebhookList /></section></>}
+
+        {!loading && !error && tab === "integrations" && data && <section className="adminPanel"><h2>Состояние конфигурации</h2><p className="adminPanelIntro">Показываем только наличие настроек. Секреты и API-ключи не раскрываются. Это не сетевой тест сервисов.</p><div className="adminStates">
+          <StateLine label="FoxReload API" configured={!!data.integrations?.foxreload?.configured} detail="API-ключ присутствует" />
+          <StateLine label="FoxReload webhook" configured={!!data.integrations?.foxreload?.webhookSecretConfigured} detail="HMAC secret задан в окружении" />
+          <StateLine label="Pally API" configured={!!data.integrations?.pally?.configured} detail="Токен и Shop ID присутствуют" />
+          <StateLine label="Pally checkout" configured={!!data.integrations?.pally?.checkoutEnabled} detail="Переключатель оплаты выключен до отдельного допуска" />
+          <StateLine label="SMTP" configured={!!data.integrations?.email?.smtpConfigured} detail="Почтовые параметры заданы" />
+          <StateLine label="Шифрование eSIM" configured={!!data.integrations?.esimEncryption?.configured} detail="32-байтовый ключ AES-256-GCM задан" />
+          <StateLine label="Fulfillment worker" configured={!!data.integrations?.fulfillmentWorker?.tokenConfigured} detail="Токен внутреннего worker задан; запуск не выполняется" />
+        </div><div className="adminDiagnosticChecks"><strong>Проверки доступности (только чтение)</strong><RemoteStatusButton url="/api/admin/integrations/database-check" label="Проверить PostgreSQL" /><RemoteStatusButton url="/api/admin/integrations/foxreload-check" label="Проверить FoxReload API" /><small>Pally проверяется безопасным запросом статуса конкретного счёта в разделе «Платежи». Счета и заказы не создаются.</small></div></section>}
+        {!loading && !error && ["orders", "payments", "users", "esims", "webhooks"].includes(tab) && data && <Pager page={page} total={data.total ?? 0} limit={50} onChange={setPage} />}
+        <footer className="adminFooter">eSIM Mobile Admin · безопасный режим просмотра · без реальных платежей и закупок</footer>
+      </section>
+    </main>
+  );
+}
