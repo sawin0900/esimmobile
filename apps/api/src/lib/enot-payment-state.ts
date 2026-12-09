@@ -13,6 +13,28 @@ export function createEnotMarkPaidHandler(db: PrismaClient = prisma) {
     await db.$transaction(async tx => {
       const payment = await tx.payment.findUnique({ where: { id: paymentId } });
       if (!payment || payment.provider !== "ENOT") throw new Error("ENOT payment not found");
+
+      if (payment.status === "PAID") {
+        // Repair legacy paid orders that were never queued by the previous
+        // webhook handler. Never reset an order already being fulfilled or
+        // one with a supplier order ID.
+        await tx.order.updateMany({
+          where: {
+            id: payment.orderId,
+            status: "paid",
+            fulfillmentStatus: "NOT_STARTED",
+            foxReloadOrderId: null,
+            payment: { is: { status: "PAID" } },
+          },
+          data: {
+            fulfillmentStatus: "QUEUED",
+            fulfillmentError: null,
+            fulfillmentUpdatedAt: new Date(),
+          },
+        });
+        return;
+      }
+
       const commission = input.credited === null
         ? null
         : Math.max(0, Number(payment.amount.toString()) - Number(input.credited)).toFixed(2);
@@ -28,7 +50,23 @@ export function createEnotMarkPaidHandler(db: PrismaClient = prisma) {
       });
       if (updated.count === 0) {
         const current = await tx.payment.findUnique({ where: { id: paymentId } });
-        if (current?.status === "PAID") return;
+        if (current?.status === "PAID") {
+          await tx.order.updateMany({
+            where: {
+              id: payment.orderId,
+              status: "paid",
+              fulfillmentStatus: "NOT_STARTED",
+              foxReloadOrderId: null,
+              payment: { is: { status: "PAID" } },
+            },
+            data: {
+              fulfillmentStatus: "QUEUED",
+              fulfillmentError: null,
+              fulfillmentUpdatedAt: new Date(),
+            },
+          });
+          return;
+        }
         throw new Error("ENOT payment state changed during webhook processing");
       }
       await tx.order.update({
