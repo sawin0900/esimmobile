@@ -19,6 +19,9 @@ function setup(overrides: Partial<PallyRefundWebhookDependencies> = {}) {
     getPaymentByOrderId: async () => { calls.lookup++; return {
       id: "payment-1", orderId: "order-1", amount: "123.45", currency: "RUB", pallyBillId: "bill-1", status: "PAID",
     }; },
+    getPaymentByBillId: async () => { calls.lookup++; return {
+      id: "payment-1", orderId: "order-1", amount: "123.45", currency: "RUB", pallyBillId: "bill-1", status: "PAID",
+    }; },
     getRefundStatus: async () => { calls.remote++; return {
       id: "refund-1", status: "SUCCESS", amount: "123.45", currency: "RUB",
       entity_type: "payment", entity_id: "provider-payment-1", success: true,
@@ -59,6 +62,14 @@ test("rejects forged, malformed, mismatched and unconfirmed refund callbacks wit
   const { deps, calls } = setup({ getRefundStatus: async () => ({ id: "refund-1", status: "PROCESS", amount: "123.45", currency: "RUB", entity_type: "payment", entity_id: "provider-payment-1", success: true }) });
   assert.deepEqual(await confirmPallyRefundPostback(signed(), deps), { accepted: false, reason: "remote_refund_not_confirmed" });
   assert.equal(calls.update, 0);
+});
+
+test("correlates a refund by BillId when optional InvId is omitted", async () => {
+  const { deps, calls } = setup();
+  const fields = signed();
+  delete (fields as Partial<typeof fields>).InvId;
+  assert.deepEqual(await confirmPallyRefundPostback(fields, deps), { accepted: true, reason: "refunded" });
+  assert.deepEqual(calls, { lookup: 1, remote: 1, update: 1 });
 });
 
 test("acknowledges a signed failed refund without changing payment state", async () => {
