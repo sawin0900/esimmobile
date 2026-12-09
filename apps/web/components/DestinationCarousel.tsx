@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, WheelEvent } from "react";
+import CountryFlag from "@/components/CountryFlag";
 
 export type Destination = {
   name: string;
@@ -102,14 +103,8 @@ export default function DestinationCarousel({ destinations }: { destinations: De
             <img src={destination.image} alt={destination.name} draggable={false} />
             <div className="destinationOverlay" />
             <div className="destinationMeta">
-              <span
-                className="destinationFlag"
-                aria-label={destination.name}
-                style={{ display: "grid", placeItems: "center", fontSize: 17, lineHeight: 1, background: "rgba(255,255,255,.96)" }}
-              >
-                {destination.code === "EU"
-                  ? "🇪🇺"
-                  : String.fromCodePoint(...[...destination.code].map((letter) => letter.charCodeAt(0) + 127397))}
+              <span className="destinationFlag">
+                <CountryFlag code={destination.code} size={24} />
               </span>
               <strong>{destination.name}</strong>
             </div>

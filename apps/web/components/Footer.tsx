@@ -7,7 +7,7 @@ export default function Footer() {
         <div className="footerBrand">
           <Link href="/" className="brand brandFooter">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="footerLogo" src="/logo-esim-mobile.svg" alt="eSIM Mobile" />
+            <img className="footerLogo" src="/logo-esim-mobile.png" alt="eSIM Mobile" />
           </Link>
           <p>Каталог туристических eSIM. Сейчас доступен только для ознакомления.</p>
         </div>
