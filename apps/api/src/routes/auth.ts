@@ -1,8 +1,8 @@
 import { isFullPayment } from "../lib/full-payment";
 import { FastifyInstance } from "fastify";
-import rateLimitPlugin from "@fastify/rate-limit";
 import { decryptStoredEsim } from "../lib/foxreload-esim-completion";
-import { prisma, hashPassword, verifyPassword, randomToken, hashToken, createSession, findSession, deleteSession, rateLimit } from "../lib/auth";
+import { prisma, hashPassword, verifyPassword, randomToken, hashToken, createSession, findSession, deleteSession } from "../lib/auth";
+import { defaultRateLimitStore, enforceRateLimit, type RateLimitStore } from "../lib/rate-limit";
 import { sendPasswordResetEmail, sendEmailVerificationEmail } from "../lib/mailer";
 
 const COOKIE = "esim_session";
@@ -12,6 +12,7 @@ const EMAIL_VERIFICATION_TTL = 24 * 60 * 60 * 1000;
 type AuthRouteOptions = {
   sendVerificationEmail?: typeof sendEmailVerificationEmail;
   sendPasswordResetEmail?: typeof sendPasswordResetEmail;
+  rateLimitStore?: RateLimitStore;
 };
 
 function cookieOpts(maxAge?: number) {
@@ -33,17 +34,10 @@ async function getUser(req: any) {
 }
 
 export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions = {}) {
-  await app.register(rateLimitPlugin, {
-    global: false,
-    errorResponseBuilder: () => ({
-      statusCode: 429,
-      error: "Too Many Requests",
-      message: "Слишком много попыток",
-    }),
-  });
+  const rateLimitStore = options.rateLimitStore ?? defaultRateLimitStore;
   app.post("/api/auth/register", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`reg:${ip}`, 5, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `reg:${ip}`, 5, 60000)) return;
     const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as any;
     const email = String(b.email || "").trim().toLowerCase();
     const name = String(b.name || "").trim();
@@ -101,9 +95,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
 
   app.post("/api/auth/resend-verification", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`resend-verification:${ip}`, 3, 300000)) {
-      return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
-    }
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `resend-verification:${ip}`, 3, 300000, { error: "Слишком много попыток. Попробуйте позже." })) return;
 
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
     const email = String(body.email || "").trim().toLowerCase();
@@ -163,9 +155,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
 
   app.post("/api/auth/verify-email", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`verify-email:${ip}`, 10, 300000)) {
-      return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
-    }
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `verify-email:${ip}`, 10, 300000, { error: "Слишком много попыток. Попробуйте позже." })) return;
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
     const token = String(body.token || "");
     const password = String(body.password || "");
@@ -219,9 +209,13 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     return { ok: true, message: "Электронная почта подтверждена. Теперь можно войти." };
   });
 
-  app.post("/api/auth/login", {
-    config: { rateLimit: { max: 10, timeWindow: 60000 } },
-  }, async (req, reply) => {
+  app.post("/api/auth/login", async (req, reply) => {
+    const ip = req.ip || "unknown";
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `login:${ip}`, 10, 60000, {
+      statusCode: 429,
+      error: "Too Many Requests",
+      message: "Слишком много попыток",
+    })) return;
     const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as any;
     const email = String(b.email || "").trim().toLowerCase();
     const password = String(b.password || "");
@@ -253,9 +247,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
 
   app.post("/api/auth/forgot-password", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`forgot:${ip}`, 3, 300000)) {
-      return reply.code(429).send({ error: "Слишком много попыток" });
-    }
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `forgot:${ip}`, 3, 300000)) return;
 
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
     const email = String(body.email || "").trim().toLowerCase();
@@ -313,9 +305,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
 
   app.post("/api/auth/reset-password", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`reset:${ip}`, 10, 300000)) {
-      return reply.code(429).send({ error: "Слишком много попыток. Попробуйте позже." });
-    }
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `reset:${ip}`, 10, 300000, { error: "Слишком много попыток. Попробуйте позже." })) return;
 
     const b = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as any : {};
     const token = String(b.token || "");
