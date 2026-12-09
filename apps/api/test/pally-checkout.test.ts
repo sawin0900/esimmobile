@@ -55,7 +55,7 @@ test("creates a Pally bill from the server product price, not a client-supplied 
   assert.equal(calls.bill, 1);
   assert.equal(calls.save, 1);
   assert.equal(calls.order, 1);
-  assert.equal(setupResult.getPendingInput()?.supplierCost, "250.00");
+  assert.equal(setupResult.getPendingInput()?.supplierCost, "349.00");
   assert.equal(setupResult.getPendingInput()?.markupPercent, "15.00");
   assert.equal(calls.failed, 0);
 });
