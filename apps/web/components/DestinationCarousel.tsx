@@ -58,7 +58,7 @@ export default function DestinationCarousel({ destinations }: { destinations: De
     track.scrollLeft = drag.scrollLeft - distance;
   };
 
-  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = () => {
     dragRef.current.active = false;
   };
 
@@ -102,8 +102,15 @@ export default function DestinationCarousel({ destinations }: { destinations: De
             <img src={destination.image} alt={destination.name} draggable={false} />
             <div className="destinationOverlay" />
             <div className="destinationMeta">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="destinationFlag" src={`/flags/${destination.code}.svg`} alt="" draggable={false} />
+              <span
+                className="destinationFlag"
+                aria-label={destination.name}
+                style={{ display: "grid", placeItems: "center", fontSize: 17, lineHeight: 1, background: "rgba(255,255,255,.96)" }}
+              >
+                {destination.code === "EU"
+                  ? "🇪🇺"
+                  : String.fromCodePoint(...[...destination.code].map((letter) => letter.charCodeAt(0) + 127397))}
+              </span>
               <strong>{destination.name}</strong>
             </div>
           </Link>
