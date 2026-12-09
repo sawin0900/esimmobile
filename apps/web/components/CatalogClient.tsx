@@ -164,7 +164,7 @@ export default function CatalogClient({
 
   return (
     <>
-      <details className="filterPanel mobileFilterPanel">
+      <details className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
         <summary className="filterPanelTitle">
           <strong>Фильтры</strong>
           <span className="filterPanelHint">Настроить параметры</span>
