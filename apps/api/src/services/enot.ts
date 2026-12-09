@@ -9,7 +9,7 @@ function isRecord(value: unknown): value is JsonRecord {
 
 /** Matches ENOT's Python json.dumps(sort_keys=True, separators=(', ', ': '), ensure_ascii=False). */
 export function serializeEnotSignaturePayload(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
   if (Array.isArray(value)) return "[" + value.map(serializeEnotSignaturePayload).join(", ") + "]";
   const record = value as JsonRecord;
   return "{" + Object.keys(record).sort().map(key =>
