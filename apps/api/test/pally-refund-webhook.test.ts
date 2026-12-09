@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import test from "node:test";
-import { confirmPallyRefundPostback, type PallyRefundWebhookDependencies } from "../src/lib/pally-refund-webhook";
+import { classifyPallyRefundReplay, confirmPallyRefundPostback, type PallyRefundWebhookDependencies } from "../src/lib/pally-refund-webhook";
 
 const token = "test-pally-token";
 function signed(overrides: Record<string, string> = {}) {
@@ -87,4 +87,12 @@ test("does not allow a refund larger than the original payment", async () => {
 test("acknowledges duplicate refund delivery after idempotent state handling", async () => {
   const { deps } = setup({ markRefund: async () => "ALREADY_PROCESSED" });
   assert.deepEqual(await confirmPallyRefundPostback(signed(), deps), { accepted: true, reason: "already_processed" });
+});
+
+
+test("fails closed for a distinct refund racing with an already-completed refund", () => {
+  assert.equal(classifyPallyRefundReplay("REFUNDED", true), "ALREADY_PROCESSED");
+  assert.equal(classifyPallyRefundReplay("REFUNDED", false), "REFUND_REVIEW");
+  assert.equal(classifyPallyRefundReplay("REFUND_REVIEW", false), "REFUND_REVIEW");
+  assert.equal(classifyPallyRefundReplay("PAID", false), null);
 });

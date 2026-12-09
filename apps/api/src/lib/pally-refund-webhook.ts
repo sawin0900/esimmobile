@@ -81,3 +81,19 @@ export async function confirmPallyRefundPostback(
   return { accepted: true, reason: state === "ALREADY_PROCESSED" ? "already_processed" :
     state === "REFUNDED" ? "refunded" : "refund_review" };
 }
+
+
+/**
+ * Classifies a refund callback after the payment has already left PAID.
+ * A completed payment alone is not proof that this particular refund ID was handled.
+ */
+export function classifyPallyRefundReplay(
+  paymentStatus: string,
+  matchingRefundEventRecorded: boolean,
+): "ALREADY_PROCESSED" | "REFUND_REVIEW" | null {
+  if (paymentStatus === "REFUNDED") {
+    return matchingRefundEventRecorded ? "ALREADY_PROCESSED" : "REFUND_REVIEW";
+  }
+  if (paymentStatus === "REFUND_REVIEW") return "REFUND_REVIEW";
+  return null;
+}
