@@ -7,7 +7,7 @@ Scope: the GitHub `main` branch, API routes, FoxReload and Pally integrations, w
 - Fastify now trusts forwarded client addresses only from loopback proxies (`127.0.0.1` and `::1`). The API is bound to loopback and is reached through the local Next.js proxy. This prevents every visitor from being counted as the same loopback IP by the in-memory rate limiter. A regression test covers forwarded client IP handling.
 - eSIM completion now checks that the supplier-delivered product IDs and summed quantities exactly match the paid local order before saving activation data. Mismatch goes to manual review; no eSIM is delivered to the wrong order. Regression tests cover product and quantity mismatches.
 - Pally API requests now have a bounded 20-second timeout and return a gateway-timeout error instead of waiting indefinitely. A regression test covers the timeout.
-- CI now runs `pnpm audit --audit-level=high` in addition to the existing clean-PostgreSQL migration, schema-parity, API/web tests, and workspace build.
+- CI now runs `pnpm audit --audit-level=moderate` in addition to the existing clean-PostgreSQL migration, schema-parity, API/web tests, and workspace build. The first dependency scan found six advisories (four high, two moderate). Overrides now pin PostCSS 8.5.34, deepmerge-ts 8.0.2 and effect 3.22.1; the lockfile was regenerated in GitHub Actions and the high/critical audit passed. The stricter moderate-level audit is running.
 - CodeQL and Dependabot automation were added. CodeQL uses the JavaScript/TypeScript security-extended query suite. Dependabot checks the pnpm workspace and GitHub Actions weekly.
 
 ## Integration review
@@ -48,7 +48,7 @@ Scope: the GitHub `main` branch, API routes, FoxReload and Pally integrations, w
 - CodeQL workflow is enabled and its first scan completed successfully on the initial security-automation commit. A successful workflow run is not, by itself, proof that the repository has zero alerts; review the repository Security / Code scanning alerts page.
 - Dependabot GitHub Actions update job completed successfully.
 - The first npm/pnpm Dependabot update job failed because pnpm's minimum-release-age policy rejected recently published dependency versions (the log explicitly identifies `nodemailer`). This is a release-age/install-policy conflict, not evidence of a reported CVE. Re-run after the affected releases pass the configured age window; do not disable the release-age protection just to force an update.
-- The CI workflow now includes a high/critical dependency audit. Its result must be checked on the current commit before treating the audit as complete.
+- The CI workflow now includes a moderate-and-higher dependency audit. The patched lockfile passed the high/critical threshold; the stricter moderate threshold must pass on the current commit before calling dependency remediation complete.
 
 ## Safety boundary
 
