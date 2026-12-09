@@ -612,6 +612,8 @@ export function createApp(
       },
       getRefundStatus: getPallyRefundStatus,
       markRefund: async (paymentId, refundAmount, refundId) => prisma.$transaction(async tx => {
+        // Use the same row lock as eSIM finalization so refund and delivery cannot cross.
+        await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;
         const payment = await tx.payment.findUnique({ where: { id: paymentId }, include: { order: { select: { fulfillmentStatus: true } } } });
         if (!payment) throw new Error("Pally payment not found");
         const currentStatus = payment.status;
