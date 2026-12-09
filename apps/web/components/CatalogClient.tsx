@@ -160,23 +160,32 @@ export default function CatalogClient({
     setMinGb(""); setMaxGb(""); setMaxDays(""); setMinPrice(""); setMaxPrice("");
   };
 
-  const hasFilters = q || country || scope !== "all" || type !== "all" || minGb || maxGb || maxDays || minPrice || maxPrice || sort !== "price-asc";
+  const activeFilterCount = [
+    Boolean(q.trim()), Boolean(country), scope !== "all", type !== "all",
+    Boolean(minGb), Boolean(maxGb), Boolean(maxDays), Boolean(minPrice), Boolean(maxPrice),
+  ].filter(Boolean).length;
+  const hasFilters = activeFilterCount > 0 || sort !== "price-asc";
 
   return (
     <>
+      <div className={styles.catalogSearch}>
+        <span aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          placeholder="Куда вы отправляетесь?"
+          aria-label="Поиск страны или тарифа"
+        />
+        {q && <button type="button" onClick={() => setQ("")} aria-label="Очистить поиск">×</button>}
+      </div>
       <details className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
         <summary className="filterPanelTitle">
           <strong>Фильтры</strong>
-          <span className="filterPanelHint">Настроить параметры</span>
+          <span className="filterPanelHint">{activeFilterCount ? `${activeFilterCount} выбрано` : "Настроить параметры"}</span>
         </summary>
         <div className="filterPanelContent">
-        {hasFilters && <button className="filterResetButton" type="button" onClick={reset}>Сбросить фильтры</button>}
-        <input
-          value={q}
-          onChange={e => setQ(e.target.value)}
-          placeholder="Найти страну или тариф"
-          className="filterSearch"
-        />
+        {hasFilters && <button className="filterResetButton" type="button" onClick={reset}>Сбросить все параметры</button>}
         <div className="filterGroup">
           <label>Страна</label>
           <select value={country} onChange={e => setCountry(e.target.value)}>
@@ -270,13 +279,30 @@ export default function CatalogClient({
             ))}
           </div>
         )}
-        <div className="catalogResultsBar">
-          <div>
-            <strong className="catalogResultsTitle">Тарифы для вашей поездки</strong>
-            <p className="catalogCount">Подходящих тарифов: <strong>{filtered.length}</strong></p>
+        <div className={styles.catalogToolbar}>
+          <div className="catalogResultsBar">
+            <div>
+              <strong className="catalogResultsTitle">Тарифы для вашей поездки</strong>
+              <p className="catalogCount">Найдено: <strong>{filtered.length}</strong> из {uniqueProducts.length}</p>
+            </div>
+            <span className="catalogResultsMeta">{catalogMeta ? `${uniqueProducts.length} предложений в каталоге` : "Актуальные предложения"}</span>
           </div>
-          <span className="catalogResultsMeta">{catalogMeta ? `${uniqueProducts.length} предложений в каталоге` : "Актуальные предложения"}</span>
+          <label className={styles.catalogSort}>
+            <span>Сортировка</span>
+            <select value={sort} onChange={e => setSort(e.target.value as "price-asc" | "price-desc" | "gb-desc" | "days-desc")} aria-label="Сортировка тарифов">
+              <option value="price-asc">Сначала дешевле</option>
+              <option value="price-desc">Сначала дороже</option>
+              <option value="gb-desc">Больше интернета</option>
+              <option value="days-desc">Дольше действует</option>
+            </select>
+          </label>
         </div>
+        {hasFilters && (
+          <div className={styles.activeFilters} aria-live="polite">
+            <span>Параметры поиска: {activeFilterCount + (sort !== "price-asc" ? 1 : 0)}</span>
+            <button type="button" onClick={reset}>Сбросить</button>
+          </div>
+        )}
         {uniqueProducts.length === 0 ? (
           <div className="catalogEmpty" role="status">
             <h3>По вашему запросу ничего не найдено</h3>
