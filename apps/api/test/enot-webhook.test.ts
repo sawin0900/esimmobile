@@ -61,6 +61,15 @@ test("acknowledges an already-paid matching invoice without repeating fulfilment
   assert.equal(calls.paid, 0);
 });
 
+test("does not reopen refunded or failed payments when delayed success callbacks arrive", async () => {
+  const refunded = setup({
+    getPaymentByOrderId: async () => ({ id: "payment-1", orderId: "order-1", provider: "ENOT", amount: "100.00", currency: "RUB", invoiceId: "invoice-1", status: "REFUNDED" }),
+  });
+  const result = await confirmEnotWebhook(payload, "valid", refunded.deps);
+  assert.deepEqual(result, { accepted: false, reason: "payment_state_not_payable" });
+  assert.equal(refunded.calls.paid, 0);
+});
+
 test("records expiry and failure only for the documented payment event type and code", async () => {
   const expired = setup();
   assert.deepEqual(await confirmEnotWebhook({ ...payload, status: "expired", type: 1, code: 31 }, "valid", expired.deps), { accepted: true, reason: "expired" });
