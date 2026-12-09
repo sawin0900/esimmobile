@@ -90,3 +90,43 @@
   .detailEyebrow { font-size: 9px; }
   .detailEnhancement .productSpec { min-height: 70px; }
 }
+
+
+/* Mobile catalog usability */
+.filterPanelHint { display:none; }
+.filterResetButton { justify-self:start; border:0; padding:7px 0; color:#5b43df; background:transparent; font-size:12px; font-weight:800; cursor:pointer; }
+@media (max-width:820px) {
+  .mobileFilterPanel { position:relative; top:auto; padding:0; overflow:hidden; border-radius:16px; }
+  .mobileFilterPanel > .filterPanelTitle { min-height:54px; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:0 15px; cursor:pointer; list-style:none; }
+  .mobileFilterPanel > .filterPanelTitle::-webkit-details-marker { display:none; }
+  .mobileFilterPanel > .filterPanelTitle::after { content:"＋"; color:#6552d9; font-size:18px; }
+  .mobileFilterPanel[open] > .filterPanelTitle::after { content:"−"; }
+  .filterPanelHint { display:inline; margin-left:auto; color:#85849a; font-size:11px; font-weight:650; }
+  .mobileFilterPanel:not([open]) > .filterPanelContent { display:none; }
+  .filterPanelContent { display:grid; gap:2px; padding:0 15px 16px; border-top:1px solid #f0eff7; }
+  .filterPanelContent .filterGroup { margin-top:12px; }
+  .filterPanelContent .filterSearch { margin-top:14px; }
+  .filterResetButton { margin-top:10px; }
+  .popularCatalogLinks { margin-top:2px; padding:3px 0 7px; }
+  .popularCatalogLinks button { min-height:42px; }
+  .catalogResultsBar { margin-top:7px; }
+  .productCardModern { padding:17px; }
+  .productFooterModern a { min-height:44px; }
+}
+@media (max-width:480px) {
+  .catalogShell { padding:25px 14px 48px; }
+  .catalogHeader { margin-bottom:18px; }
+  .catalogHeader h1 { font-size:27px; line-height:1.12; letter-spacing:-1px; }
+  .catalogHeader p { font-size:13px; line-height:1.55; }
+  .productGrid { gap:12px; }
+  .productCardModern { min-height:0; padding:16px; border-radius:17px; }
+  .productCardModern .productCountry strong { font-size:14px; }
+  .productCardModern .productCountry span { font-size:10px; }
+  .productCardModern .productCountry .countryFlag { width:34px!important; height:34px!important; }
+  .productCardModern .productCardName { min-height:0; margin-top:12px; overflow-wrap:anywhere; }
+  .productCardModern .productOffer { margin-top:18px; }
+  .productCardModern .productOffer > strong { font-size:20px; }
+  .productCardModern .productFooterModern { align-items:center; gap:10px; }
+  .productCardModern .productFooterModern .productPrice { font-size:25px; }
+  .productCardModern .productFooterModern a { min-height:44px; padding:0 12px; white-space:nowrap; }
+}
