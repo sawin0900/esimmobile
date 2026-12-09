@@ -168,17 +168,6 @@ export default function CatalogClient({
 
   return (
     <>
-      <div className={styles.catalogSearch}>
-        <span aria-hidden="true">⌕</span>
-        <input
-          type="search"
-          value={q}
-          onChange={e => setQ(e.target.value)}
-          placeholder="Куда вы отправляетесь?"
-          aria-label="Поиск страны или тарифа"
-        />
-        {q && <button type="button" onClick={() => setQ("")} aria-label="Очистить поиск">×</button>}
-      </div>
       <details className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
         <summary className="filterPanelTitle">
           <strong>Фильтры</strong>
@@ -242,6 +231,17 @@ export default function CatalogClient({
         </div>
       </details>
       <div>
+      <div className={styles.catalogSearch}>
+        <span aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          placeholder="Куда вы отправляетесь?"
+          aria-label="Поиск страны или тарифа"
+        />
+        {q && <button type="button" onClick={() => setQ("")} aria-label="Очистить поиск">×</button>}
+      </div>
         {loadStatus === "loading" && (
           <div className="catalogLoading" role="status" aria-live="polite">
             <span className="catalogSpinner" aria-hidden="true" />

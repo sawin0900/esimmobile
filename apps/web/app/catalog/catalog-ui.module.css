@@ -306,3 +306,63 @@
   .catalogSort select { min-height:44px; }
   .activeFilters { justify-content:space-between; margin-bottom:10px; }
 }
+
+
+/* Catalog layout and readable product cards */
+@media (min-width: 821px) {
+  .catalogLayout {
+    grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 820px) {
+  .catalogLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .mobileCatalogEnhancement {
+    position: relative;
+    top: auto;
+    width: 100%;
+  }
+}
+.catalogSearch {
+  width: 100%;
+  min-width: 0;
+}
+.cardEnhancement {
+  min-width: 0;
+  min-height: 310px;
+}
+.cardEnhancement .productCardName {
+  min-height: 58px;
+  margin-top: 13px;
+  color: #55536f;
+  font-size: 12.5px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cardEnhancement .productOffer > strong {
+  overflow-wrap: anywhere;
+}
+.cardEnhancement .productFooterModern {
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  .cardEnhancement { min-height: 300px; }
+}
+@media (max-width: 820px) {
+  .cardEnhancement { min-height: 0; }
+}
+@media (max-width: 480px) {
+  .cardEnhancement .productCardName {
+    min-height: 0;
+    -webkit-line-clamp: 3;
+    font-size: 12px;
+  }
+}
