@@ -42,3 +42,39 @@ export function applyRetailPricing<T extends { price: string | number }>(
 ): Omit<T, "price"> & { price: number } {
   return { ...product, price: calculateRetailPrice(product.price, config) };
 }
+
+
+export type RecommendedMarkup = {
+  markupPercent: number;
+  tier: "small" | "medium" | "large" | "standard";
+  label: string;
+};
+
+/** Admin-only pricing recommendation; it does not change public catalogue prices. */
+export function getRecommendedMarkup(internetGb: unknown): RecommendedMarkup {
+  const gb = typeof internetGb === "number" || (typeof internetGb === "string" && internetGb.trim() !== "")
+    ? Number(internetGb)
+    : NaN;
+  if (!Number.isFinite(gb) || gb <= 0) {
+    return { markupPercent: 85, tier: "standard", label: "Стандартный тариф (объём не указан)" };
+  }
+  if (gb <= 3) return { markupPercent: 125, tier: "small", label: "Маленький пакет · до 3 ГБ" };
+  if (gb <= 10) return { markupPercent: 85, tier: "medium", label: "Средний пакет · 3–10 ГБ" };
+  return { markupPercent: 52.5, tier: "large", label: "Большой пакет · более 10 ГБ" };
+}
+
+/** Calculates an admin preview price only; the result is not published automatically. */
+export function calculateRecommendedRetailPrice(
+  supplierPrice: string | number,
+  markupPercent: number,
+): number {
+  const raw = typeof supplierPrice === "number" ? String(supplierPrice) : supplierPrice.trim();
+  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(raw) || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 200) {
+    throw new Error("Invalid recommended retail price input");
+  }
+  const supplierKopecks = Math.round(Number(raw) * 100);
+  if (!Number.isSafeInteger(supplierKopecks) || supplierKopecks <= 0) {
+    throw new Error("Invalid supplier price");
+  }
+  return Math.ceil(Math.ceil(supplierKopecks * (1 + markupPercent / 100)) / 100);
+}
