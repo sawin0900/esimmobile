@@ -50,7 +50,6 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply.code(400).send({ error: "Некорректный email" });
     if (!agree) return reply.code(400).send({ error: "Необходимо согласие с документами" });
     const genericMessage = "Если адрес можно зарегистрировать, инструкция по подтверждению будет отправлена на эту почту.";
-    const passwordHash = await hashPassword(password);
     const exists = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (exists) return reply.code(202).send({ ok: true, message: genericMessage });
 
