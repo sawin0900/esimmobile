@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import CountryFlag from "@/components/CountryFlag";
@@ -7,6 +7,8 @@ import { loadCatalog } from "@/lib/catalog-loader.mjs";
 import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
 import { getCountryCodes, productIncludesCountry } from "@/lib/catalog-country.mjs";
 import styles from "@/app/catalog/catalog-ui.module.css";
+
+const PAGE_SIZE = 24;
 
 export type Product = {
   id: string;
@@ -50,6 +52,7 @@ export default function CatalogClient({
   const [maxDays, setMaxDays] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [page, setPage] = useState(1);
 
   const retryLoading = async () => {
     setIsRetrying(true);
@@ -155,6 +158,13 @@ export default function CatalogClient({
     return list;
   }, [uniqueProducts, q, country, scope, type, sort, minGb, maxGb, maxDays, minPrice, maxPrice]);
 
+  useEffect(() => { setPage(1); }, [q, country, scope, type, sort, minGb, maxGb, maxDays, minPrice, maxPrice]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const visibleProducts = useMemo(() => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filtered, page]);
+
+  useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
+
   const reset = () => {
     setQ(""); setCountry(""); setScope("all"); setType("all"); setSort("price-asc");
     setMinGb(""); setMaxGb(""); setMaxDays(""); setMinPrice(""); setMaxPrice("");
@@ -174,7 +184,7 @@ export default function CatalogClient({
           <span className="filterPanelHint">{activeFilterCount ? `${activeFilterCount} выбрано` : "Настроить параметры"}</span>
         </summary>
         <div className="filterPanelContent">
-        {hasFilters && <button className="filterResetButton" type="button" onClick={reset}>Сбросить все параметры</button>}
+        {hasFilters && <button className={styles.filterResetButton} type="button" onClick={reset}>Сбросить все параметры</button>}
         <div className="filterGroup">
           <label>Страна</label>
           <select value={country} onChange={e => setCountry(e.target.value)}>
@@ -312,7 +322,7 @@ export default function CatalogClient({
           <div className="emptyState">По выбранным условиям тарифы не найдены</div>
         ) : (
           <div className="productGrid">
-          {filtered.map(p => {
+          {visibleProducts.map(p => {
             const info = countryInfo(p.attributes?.country_code);
             const days = Number(p.attributes.package_period_days);
             const price = formatPrice(p.price);
@@ -352,6 +362,18 @@ export default function CatalogClient({
             );
           })}
           </div>
+        )}
+        {filtered.length > PAGE_SIZE && (
+          <nav className={styles.catalogPagination} aria-label="Страницы каталога">
+            <span>Показано {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} из {filtered.length}</span>
+            <div>
+              <button type="button" onClick={() => setPage(1)} disabled={page === 1} aria-label="Первая страница">«</button>
+              <button type="button" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={page === 1}>Назад</button>
+              <strong>Страница {page} из {pageCount}</strong>
+              <button type="button" onClick={() => setPage(value => Math.min(pageCount, value + 1))} disabled={page === pageCount}>Далее</button>
+              <button type="button" onClick={() => setPage(pageCount)} disabled={page === pageCount} aria-label="Последняя страница">»</button>
+            </div>
+          </nav>
         )}
           </>
         )}
