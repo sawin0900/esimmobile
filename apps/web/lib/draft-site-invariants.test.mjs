@@ -65,3 +65,16 @@ test("header reflects the authenticated session instead of always showing login 
   assert.match(header, /Личный кабинет/);
   assert.match(header, /onClick=\{logout\}/);
 });
+
+
+test("FoxReload admin catalog is server-filtered and paginated", async () => {
+  const adminPage = await source("../app/admin/page.tsx");
+  const adminApi = await source("../../api/src/routes/admin.ts");
+  assert.match(adminPage, /\/api\/admin\/catalog\?page=/);
+  assert.match(adminPage, /catalogCountry/);
+  assert.match(adminPage, /catalogOnlyDrafts/);
+  assert.match(adminPage, /<Pager page={page} total={data\?\.total/);
+  assert.match(adminApi, /matching\.slice\(start, start \+ limit\)/);
+  assert.match(adminApi, /countryOptions/);
+  assert.match(adminApi, /getAllEsimProducts\(\)/);
+});
