@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createEnotMarkPaidHandler } from "../src/lib/enot-payment-state";
+import { createEnotMarkPaidHandler, createEnotMarkRefundHandler } from "../src/lib/enot-payment-state";
 
 function fakeDb(paymentOverrides: Record<string, unknown> = {}, updateCount = 1) {
   const calls: Array<{ method: string; args: any }> = [];
@@ -17,6 +17,7 @@ function fakeDb(paymentOverrides: Record<string, unknown> = {}, updateCount = 1)
       findUnique: async (args: any) => { calls.push({ method: "payment.findUnique", args }); return payment; },
       updateMany: async (args: any) => { calls.push({ method: "payment.updateMany", args }); return { count: updateCount }; },
     },
+    $queryRaw: async () => { calls.push({ method: "payment.lock", args: {} }); return []; },
     order: {
       update: async (args: any) => { calls.push({ method: "order.update", args }); return {}; },
       updateMany: async (args: any) => { calls.push({ method: "order.updateMany", args }); return { count: 1 }; },
@@ -77,4 +78,45 @@ test("already-paid ENOT order repair does not reset orders already in progress",
   const repair = calls.find(call => call.method === "order.updateMany");
   assert.equal(repair?.args.where.fulfillmentStatus, "NOT_STARTED");
   assert.equal(repair?.args.where.foxReloadOrderId, null);
+});
+
+
+test("ENOT full refund uses exact amount comparison and locks payment before state changes", async () => {
+  const { db, calls } = fakeDb({ status: "PAID", order: { fulfillmentStatus: "SUPPLIER_PAID" } });
+  const result = await createEnotMarkRefundHandler(db)("payment-1", "100.00");
+  assert.equal(result, "REFUNDED");
+  assert.equal(calls[0].method, "payment.lock");
+  const update = calls.find(call => call.method === "payment.updateMany");
+  assert.equal(update?.args.data.status, "REFUNDED");
+});
+
+test("ENOT partial refund is held for manual review", async () => {
+  const { db, calls } = fakeDb({ status: "PAID", order: { fulfillmentStatus: "SUPPLIER_PAID" } });
+  const result = await createEnotMarkRefundHandler(db)("payment-1", "50.00");
+  assert.equal(result, "REFUND_REVIEW");
+  const update = calls.find(call => call.method === "payment.updateMany");
+  assert.equal(update?.args.data.status, "REFUND_REVIEW");
+  const orderUpdate = calls.find(call => call.method === "order.update");
+  assert.equal(orderUpdate?.args.data.status, "payment_review");
+});
+
+test("ENOT full refund after eSIM delivery is held for manual supplier review", async () => {
+  const { db, calls } = fakeDb({ status: "PAID", order: { fulfillmentStatus: "DELIVERED" } });
+  const result = await createEnotMarkRefundHandler(db)("payment-1", "100.00");
+  assert.equal(result, "REFUND_REVIEW");
+  const update = calls.find(call => call.method === "payment.updateMany");
+  assert.equal(update?.args.data.status, "REFUND_REVIEW");
+  const orderUpdate = calls.find(call => call.method === "order.update");
+  assert.equal(orderUpdate?.args.data.status, "payment_review");
+});
+
+
+test("ENOT over-refunds and malformed refund amounts fail closed to manual review", async () => {
+  for (const amount of ["100.01", null, "1e2"]) {
+    const { db, calls } = fakeDb({ status: "PAID", order: { fulfillmentStatus: "SUPPLIER_PAID" } });
+    const result = await createEnotMarkRefundHandler(db)("payment-1", amount);
+    assert.equal(result, "REFUND_REVIEW", String(amount));
+    const update = calls.find(call => call.method === "payment.updateMany");
+    assert.equal(update?.args.data.status, "REFUND_REVIEW", String(amount));
+  }
 });

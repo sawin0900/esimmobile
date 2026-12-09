@@ -23,7 +23,7 @@ function setup(overrides: Partial<EnotWebhookDependencies> = {}) {
     },
     markPaid: async () => { calls.paid += 1; },
     markFailed: async () => { calls.failed += 1; },
-    markRefund: async () => { calls.refund += 1; },
+    markRefund: async () => { calls.refund += 1; return "REFUNDED"; },
     ...overrides,
   };
   return { deps, calls };
@@ -117,4 +117,25 @@ test("does not apply delayed failure or expiry callbacks to terminal payment sta
     assert.equal(calls.paid, 0, status);
     assert.equal(calls.refund, 0, status);
   }
+});
+
+
+test("acknowledges refund review when a refund is partial or delivery already occurred", async () => {
+  const { deps, calls } = setup({
+    getPaymentByOrderId: async () => ({ id: "payment-1", orderId: "order-1", provider: "ENOT", amount: "100.00", currency: "RUB", invoiceId: "invoice-1", status: "PAID" }),
+    markRefund: async () => { calls.refund += 1; return "REFUND_REVIEW"; },
+  });
+  const result = await confirmEnotWebhook({ ...payload, status: "refund", type: 2, code: 20, refund_amount: "50.00" }, "valid", deps);
+  assert.deepEqual(result, { accepted: true, reason: "refund_review" });
+  assert.equal(calls.refund, 1);
+});
+
+test("replays of an already-reviewed ENOT refund remain idempotent", async () => {
+  const { deps, calls } = setup({
+    getPaymentByOrderId: async () => ({ id: "payment-1", orderId: "order-1", provider: "ENOT", amount: "100.00", currency: "RUB", invoiceId: "invoice-1", status: "REFUND_REVIEW" }),
+    markRefund: async () => { calls.refund += 1; return "REFUND_REVIEW"; },
+  });
+  const result = await confirmEnotWebhook({ ...payload, status: "refund", type: 2, code: 20, refund_amount: "50.00" }, "valid", deps);
+  assert.deepEqual(result, { accepted: true, reason: "refund_review" });
+  assert.equal(calls.refund, 1);
 });

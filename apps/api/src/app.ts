@@ -13,7 +13,7 @@ import { createPallyBill, getPallyPaymentStatus, getPallyRefundStatus, isPallyCo
 import { createEnotInvoice, getEnotPaymentTariffs, isEnotConfigured, isEnotWebhookConfigured, verifyEnotWebhook } from "./services/enot";
 import { createEnotCheckout, type EnotCheckoutDependencies } from "./lib/enot-checkout";
 import { confirmEnotWebhook, type EnotWebhookDependencies } from "./lib/enot-webhook";
-import { createEnotMarkPaidHandler } from "./lib/enot-payment-state";
+import { createEnotMarkPaidHandler, createEnotMarkRefundHandler } from "./lib/enot-payment-state";
 import { serializeEnotSignaturePayload } from "./services/enot";
 import { createCheckout, type CheckoutDependencies } from "./lib/pally-checkout";
 import { applyRetailPricing } from "./lib/retail-pricing";
@@ -426,23 +426,7 @@ export function createApp(
           if (updated.count > 0) await tx.order.update({ where: { id: payment.orderId }, data: { status: "cancelled" } });
         });
       },
-      markRefund: async (paymentId, refundAmount) => {
-        await prisma.$transaction(async tx => {
-          // Serialize ENOT refunds with eSIM finalization on the same Payment row.
-          await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;
-          const payment = await tx.payment.findUnique({ where: { id: paymentId } });
-          if (!payment || payment.provider !== "ENOT") throw new Error("ENOT payment not found");
-          const fullRefund = refundAmount !== null && Number(refundAmount) >= Number(payment.amount.toString());
-          const nextStatus = fullRefund ? "REFUNDED" : "REFUND_REVIEW";
-          const updated = await tx.payment.updateMany({
-            where: { id: paymentId, provider: "ENOT", status: "PAID" },
-            data: { status: nextStatus },
-          });
-          if (updated.count > 0) {
-            await tx.order.update({ where: { id: payment.orderId }, data: { status: fullRefund ? "refunded" : "payment_review" } });
-          }
-        });
-      },
+      markRefund: createEnotMarkRefundHandler(prisma),
     };
     const safePayload: Record<string, unknown> = {};
     for (const key of ["invoice_id", "order_id", "status", "amount", "currency", "pay_service", "credited", "pay_time", "type", "code", "refund_amount", "refund_reason", "refund_time", "reject_time"]) {
@@ -463,7 +447,8 @@ export function createApp(
         orderId: typeof fields.order_id === "string" ? fields.order_id : null,
         callbackStatus: typeof fields.status === "string" ? fields.status : null,
         signatureValid,
-        processingStatus: result.accepted ? (result.reason === "paid" ? "VERIFIED_PAID" : "ACKNOWLEDGED") : "REJECTED",
+        processingStatus: result.accepted ? (result.reason === "paid" ? "VERIFIED_PAID" :
+          result.reason === "refund_review" ? "REFUND_REVIEW" : "ACKNOWLEDGED") : "REJECTED",
         reason: result.reason,
         processedAt: new Date(),
         payload: safePayload,

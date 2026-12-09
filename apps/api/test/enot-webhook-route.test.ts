@@ -35,7 +35,7 @@ test("ENOT webhook persists a sanitized event after signature and payment valida
       }),
       markPaid: async () => undefined,
       markFailed: async () => undefined,
-      markRefund: async () => undefined,
+      markRefund: async () => "REFUNDED",
     },
     persistEnotWebhookEvent: async event => { stored.push(event); },
   });
@@ -67,7 +67,7 @@ test("ENOT webhook rejects invalid signatures and does not change payment state"
       getPaymentByOrderId: async () => { lookups += 1; return null; },
       markPaid: async () => undefined,
       markFailed: async () => undefined,
-      markRefund: async () => undefined,
+      markRefund: async () => "REFUNDED",
     },
     persistEnotWebhookEvent: async event => { stored.push(event); },
   });
@@ -83,6 +83,38 @@ test("ENOT webhook rejects invalid signatures and does not change payment state"
     assert.equal(stored.length, 1);
     assert.equal(stored[0].processingStatus, "REJECTED");
     assert.equal(stored[0].signatureValid, false);
+  } finally {
+    await app.close();
+  }
+});
+
+
+test("ENOT refund review is persisted distinctly from an ordinary acknowledgement", async () => {
+  const stored: any[] = [];
+  const app = createApp(services, {
+    logger: false,
+    enotWebhook: {
+      verifySignature: () => true,
+      getPaymentByOrderId: async orderId => ({
+        id: "payment-1", orderId, provider: "ENOT", amount: "100.00", currency: "RUB", invoiceId: "invoice-1", status: "PAID",
+      }),
+      markPaid: async () => undefined,
+      markFailed: async () => undefined,
+      markRefund: async () => "REFUND_REVIEW",
+    },
+    persistEnotWebhookEvent: async event => { stored.push(event); },
+  });
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/webhooks/enot",
+      headers: { "content-type": "application/json", "x-api-sha256-signature": "a".repeat(64) },
+      payload: { ...payload, status: "refund", type: 2, code: 20, refund_amount: "100.00" },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].processingStatus, "REFUND_REVIEW");
+    assert.equal(stored[0].reason, "refund_review");
   } finally {
     await app.close();
   }

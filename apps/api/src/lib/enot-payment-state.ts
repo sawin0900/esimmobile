@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { prisma } from "./auth";
+import { isFullPayment } from "./full-payment";
 
 type EnotPaidInput = { credited: string | null; payTime: string | null };
 
@@ -78,6 +79,46 @@ export function createEnotMarkPaidHandler(db: PrismaClient = prisma) {
           fulfillmentUpdatedAt: new Date(),
         },
       });
+    });
+  };
+}
+
+
+/**
+ * Applies a verified ENOT refund under the same Payment row lock as eSIM delivery.
+ * Partial refunds and refunds after delivery are routed to manual review.
+ */
+export function createEnotMarkRefundHandler(db: PrismaClient = prisma) {
+  return async (paymentId: string, refundAmount: string | null): Promise<"REFUNDED" | "REFUND_REVIEW" | "ALREADY_PROCESSED"> => {
+    return db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;
+      const payment = await tx.payment.findUnique({
+        where: { id: paymentId },
+        include: { order: { select: { fulfillmentStatus: true } } },
+      });
+      if (!payment || payment.provider !== "ENOT") throw new Error("ENOT payment not found");
+      if (payment.status === "REFUNDED") return "ALREADY_PROCESSED";
+      if (payment.status === "REFUND_REVIEW") return "REFUND_REVIEW";
+      if (payment.status !== "PAID") throw new Error("ENOT payment is not refundable in its current state");
+
+      const fullRefund = isFullPayment(payment.amount.toString(), refundAmount);
+      const delivered = payment.order.fulfillmentStatus === "DELIVERED";
+      const nextStatus = fullRefund && !delivered ? "REFUNDED" : "REFUND_REVIEW";
+      const updated = await tx.payment.updateMany({
+        where: { id: paymentId, provider: "ENOT", status: "PAID" },
+        data: { status: nextStatus },
+      });
+      if (updated.count !== 1) {
+        const latest = await tx.payment.findUnique({ where: { id: paymentId } });
+        if (latest?.status === "REFUNDED") return "ALREADY_PROCESSED";
+        if (latest?.status === "REFUND_REVIEW") return "REFUND_REVIEW";
+        throw new Error("ENOT payment changed during refund processing");
+      }
+      await tx.order.update({
+        where: { id: payment.orderId },
+        data: { status: nextStatus === "REFUNDED" ? "refunded" : "payment_review" },
+      });
+      return nextStatus;
     });
   };
 }

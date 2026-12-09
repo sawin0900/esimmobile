@@ -218,6 +218,13 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(fullyPaidEsims.json().items.length, 1);
     assert.deepEqual(fullyPaidEsims.json().items[0].activationCodes, ["LPA:1$test$activation"]);
 
+    for (const refundStatus of ["REFUND_REVIEW", "REFUNDED"]) {
+      await prisma.payment.update({ where: { id: payment.id }, data: { status: refundStatus } });
+      const hiddenAfterRefund = await app.inject({ method: "GET", url: "/api/account/esims", headers: { cookie } });
+      assert.equal(hiddenAfterRefund.statusCode, 200);
+      assert.deepEqual(hiddenAfterRefund.json(), { items: [] }, refundStatus);
+    }
+
     const forgotMessage = "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.";
     const forgotUnknown = await app.inject({
       method: "POST",
