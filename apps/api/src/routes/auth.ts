@@ -51,8 +51,9 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     if (exists) return reply.code(202).send({ ok: true, message: genericMessage });
 
     const now = new Date();
+    await prisma.pendingRegistration.deleteMany({ where: { expiresAt: { lte: now } } });
     const existingPending = await prisma.pendingRegistration.findUnique({ where: { email } });
-    if (existingPending && existingPending.expiresAt > now) {
+    if (existingPending) {
       return reply.code(202).send({ ok: true, message: genericMessage });
     }
 
@@ -60,16 +61,9 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     const expiresAt = new Date(now.getTime() + EMAIL_VERIFICATION_TTL);
     let pending;
     try {
-      if (existingPending) {
-        pending = await prisma.pendingRegistration.update({
-          where: { id: existingPending.id },
-          data: { name: name || null, passwordHash, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt, usedAt: null },
-        });
-      } else {
-        pending = await prisma.pendingRegistration.create({
-          data: { email, name: name || null, passwordHash, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt },
-        });
-      }
+      pending = await prisma.pendingRegistration.create({
+        data: { email, name: name || null, passwordHash, agreedAt: now, tokenHash: hashToken(rawToken), expiresAt },
+      });
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
         return reply.code(202).send({ ok: true, message: genericMessage });
