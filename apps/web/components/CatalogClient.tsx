@@ -184,7 +184,7 @@ export default function CatalogClient({
           <span className="filterPanelHint">{activeFilterCount ? `${activeFilterCount} выбрано` : "Настроить параметры"}</span>
         </summary>
         <div className="filterPanelContent">
-        {hasFilters && <button className="filterResetButton" type="button" onClick={reset}>Сбросить все параметры</button>}
+        {hasFilters && <button className={styles.filterResetButton} type="button" onClick={reset}>Сбросить все параметры</button>}
         <div className="filterGroup">
           <label>Страна</label>
           <select value={country} onChange={e => setCountry(e.target.value)}>
