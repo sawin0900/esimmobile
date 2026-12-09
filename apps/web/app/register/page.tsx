@@ -12,17 +12,17 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [agree, setAgree] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState("");\n  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setErr(""); setLoading(true);
+    setErr(""); setNotice(""); setLoading(true);
     const res = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, password, password2, agree }), credentials: "include" });
     const data = await res.json();
     setLoading(false);
     if (!res.ok) { setErr(data.error || "Не удалось создать аккаунт. Проверьте введённые данные."); return; }
-    r.push("/account"); r.refresh();
+    setNotice(data.message || "Проверьте почту и перейдите по ссылке для подтверждения адреса.");
   }
 
   return (
@@ -36,13 +36,13 @@ export default function RegisterPage() {
             <h1>Регистрация</h1>
             <p className="authLead">Важно: документы сайта пока находятся в разработке. Не указывайте реальные персональные данные до публикации окончательных документов.</p>
             <form onSubmit={submit} className="authForm">
-              {err && <p className="authError">{err}</p>}
+              {err && <p className="authError">{err}</p>}\n              {notice && <p className="authLead" role="status">{notice}</p>}
               <label>Имя<input name="name" placeholder="Ваше имя" value={name} onChange={e=>setName(e.target.value)} /></label>
               <label>Электронная почта<input type="email" required placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>
               <label>Пароль<input type="password" required placeholder="Не менее 8 символов" value={password} onChange={e=>setPassword(e.target.value)} /></label>
               <label>Введите пароль ещё раз<input type="password" required placeholder="Введите пароль ещё раз" value={password2} onChange={e=>setPassword2(e.target.value)} /></label>
               <label className="authCheck"><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)} /><span>Я ознакомился с <Link href="/terms">проектом пользовательского соглашения</Link> и <Link href="/privacy">проектом политики конфиденциальности</Link></span></label>
-              <button disabled={loading} className="authSubmit">{loading ? "Создаём аккаунт..." : "Создать аккаунт"}</button>
+              <button disabled={loading} className="authSubmit">{loading ? "Отправляем инструкцию..." : "Зарегистрироваться"}</button>
             </form>
             <div className="authLinks"><Link href="/login">Уже зарегистрированы? Войти</Link></div>
           </div>
