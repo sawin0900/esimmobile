@@ -91,3 +91,30 @@ test("handles successful refunds as a separate event type", async () => {
   assert.equal(calls.paid, 0);
   assert.equal(calls.refund, 1);
 });
+
+test("does not apply delayed failure or expiry callbacks to terminal payment states", async () => {
+  for (const status of ["PAID", "REFUNDED", "REFUND_REVIEW", "FAILED", "EXPIRED"]) {
+    const { deps, calls } = setup({
+      getPaymentByOrderId: async () => ({
+        id: "payment-1",
+        orderId: "order-1",
+        provider: "ENOT",
+        amount: "100.00",
+        currency: "RUB",
+        invoiceId: "invoice-1",
+        status,
+      }),
+    });
+
+    const result = await confirmEnotWebhook(
+      { ...payload, status: "expired", type: 1, code: 31 },
+      "valid-signature",
+      deps,
+    );
+
+    assert.deepEqual(result, { accepted: true, reason: "expired" }, status);
+    assert.equal(calls.failed, 0, status);
+    assert.equal(calls.paid, 0, status);
+    assert.equal(calls.refund, 0, status);
+  }
+});
