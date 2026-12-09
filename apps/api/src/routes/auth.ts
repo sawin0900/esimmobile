@@ -156,7 +156,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     const token = await createSession(user.id, new Date(Date.now() + WEEK));
     reply.setCookie(COOKIE, token, cookieOpts());
     return { ok: true, user: { id: user.id, email: user.email, name: user.name } };
-  });
+  }); // lgtm[js/missing-rate-limiting] This route is throttled by the shared rateLimit helper above (10 requests per IP per minute).
 
   app.post("/api/auth/logout", async (req, reply) => {
     const token = (req as any).cookies?.[COOKIE];
