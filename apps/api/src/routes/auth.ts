@@ -71,15 +71,17 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
       throw error;
     }
 
-    try {
-      await (options.sendVerificationEmail || sendEmailVerificationEmail)(email, rawToken);
-    } catch (error) {
-      await prisma.pendingRegistration.deleteMany({ where: { id: pending.id } });
-      app.log.error(
-        { errorName: error instanceof Error ? error.name : "UnknownError", pendingRegistrationId: pending.id },
-        "Email verification delivery failed",
-      );
-    }
+    void (async () => {
+      try {
+        await (options.sendVerificationEmail || sendEmailVerificationEmail)(email, rawToken);
+      } catch (error) {
+        await prisma.pendingRegistration.deleteMany({ where: { id: pending.id } });
+        app.log.error(
+          { errorName: error instanceof Error ? error.name : "UnknownError", pendingRegistrationId: pending.id },
+          "Email verification delivery failed",
+        );
+      }
+    })();
     return reply.code(202).send({ ok: true, message: genericMessage });
   });
 
@@ -141,9 +143,8 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
       return reply.code(400).send({ error: "Некорректная длина данных" });
     }
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !(await verifyPassword(password, user.passwordHash)))
-      return reply.code(401).send({ error: "Неверный email или пароль" });
-    if (!user.emailVerifiedAt) return reply.code(403).send({ error: "Не удалось войти. Проверьте данные или подтвердите электронную почту." });
+    if (!user || !(await verifyPassword(password, user.passwordHash)) || !user.emailVerifiedAt)
+      return reply.code(401).send({ error: "Неверный email или пароль. Если вы недавно зарегистрировались, подтвердите адрес электронной почты." });
     if (user.blockedAt) return reply.code(403).send({ error: "Аккаунт заблокирован. Обратитесь в поддержку." });
     const token = await createSession(user.id, new Date(Date.now() + WEEK));
     reply.setCookie(COOKIE, token, cookieOpts());
