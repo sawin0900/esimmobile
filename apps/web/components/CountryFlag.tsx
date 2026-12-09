@@ -1,3 +1,5 @@
+import { countryInfo } from "@/lib/countries";
+
 type CountryFlagProps = {
   code?: string | null;
   size?: number;
@@ -5,6 +7,7 @@ type CountryFlagProps = {
 
 export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
   const upper = code?.toUpperCase().trim();
+  const accessibleName = countryInfo(code).name;
   const available = [
     "TR", "AE", "TH", "EU", "US", "GE", "AU", "BA", "BH", "HN", "HT",
     "IN", "KW", "OM", "QA", "SA", "TN",
@@ -21,7 +24,7 @@ export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
     <span
       className="countryFlag"
       style={{ width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center" }}
-      aria-label={upper || "Международный тариф"}
+      aria-label={accessibleName}
     >
       {file !== "GLOBE" ? (
         // eslint-disable-next-line @next/next/no-img-element
