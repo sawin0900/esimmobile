@@ -58,8 +58,9 @@ export async function confirmPallyRefundPostback(
 
   const payment = await deps.getPaymentByOrderId(orderId);
   if (!payment || !payment.pallyBillId) return { accepted: false, reason: "payment_not_found" };
+  const originalAmount = normalizedAmount(payment.amount);
   if (payment.pallyBillId !== billId || payment.currency.toUpperCase() !== currency ||
-      !normalizedAmount(payment.amount) || cents(amount) <= 0n) {
+      !originalAmount || cents(amount) <= 0n) {
     return { accepted: false, reason: "refund_payment_mismatch" };
   }
 
@@ -74,7 +75,7 @@ export async function confirmPallyRefundPostback(
     return { accepted: false, reason: "remote_refund_not_confirmed" };
   }
 
-  if (cents(amount) > cents(payment.amount)) return { accepted: false, reason: "refund_amount_exceeds_payment" };
+  if (cents(amount) > cents(originalAmount)) return { accepted: false, reason: "refund_amount_exceeds_payment" };
   const state = await deps.markRefund(payment.id, amount, refundId);
   return { accepted: true, reason: state === "ALREADY_PROCESSED" ? "already_processed" :
     state === "REFUNDED" ? "refunded" : "refund_review" };
