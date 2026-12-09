@@ -6,7 +6,9 @@ This module is a dependency-injected coordinator called by the protected interna
 
 - Local order exists.
 - Local order status is `paid`.
-- Related Pally payment status is `PAID`.
+- Related payment status is `PAID`.
+- The stored payment amount exactly equals the server-calculated order total (100%, in the same currency). Missing totals, missing payment amounts, underpayments and overpayments are routed to manual payment review before any FoxReload request.
+- Provider callbacks independently verify the full expected amount and currency before marking a payment paid. ENOT's `credited` field is the net amount after provider fees; it does not replace the gross invoice amount used for the 100% comparison.
 - Product ID and quantity are stored on the local order.
 
 A browser redirect, callback body alone, or a FoxReload webhook is not proof of customer payment.
