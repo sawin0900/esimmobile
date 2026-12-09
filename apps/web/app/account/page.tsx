@@ -49,50 +49,98 @@ export default function AccountPage() {
   const [tab, setTab] = useState("profile");
   const [orders, setOrders] = useState<AccountOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [ordersError, setOrdersError] = useState("");
   const [esims, setEsims] = useState<AccountEsim[]>([]);
   const [esimsLoading, setEsimsLoading] = useState(false);
+  const [esimsLoaded, setEsimsLoaded] = useState(false);
   const [esimsError, setEsimsError] = useState("");
 
   useEffect(() => {
-    fetch("/api/auth/me", { credentials: "include" }).then(async res => {
-      if (!res.ok) { r.push("/login"); return; }
-      setUser(await res.json());
-      setLoading(false);
-    }).catch(() => r.push("/login"));
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
+      .then(async res => {
+        if (!res.ok) {
+          if (active) r.push("/login");
+          return null;
+        }
+        return res.json();
+      })
+      .then(data => {
+        if (!active || !data) return;
+        setUser(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (active) r.push("/login");
+      });
+    return () => { active = false; };
   }, [r]);
 
   useEffect(() => {
-    if (tab !== "orders" || orders.length || ordersLoading) return;
+    if (tab !== "orders" || ordersLoaded || ordersLoading) return;
+    let active = true;
     setOrdersLoading(true);
+    setOrdersError("");
     fetch("/api/account/orders", { credentials: "include", cache: "no-store" })
       .then(async res => {
-        if (res.status === 401) { r.push("/login"); return null; }
+        if (res.status === 401) {
+          if (active) r.push("/login");
+          return null;
+        }
         if (!res.ok) throw new Error("Не удалось загрузить заказы");
         return res.json();
       })
-      .then(data => { if (data) setOrders(Array.isArray(data.items) ? data.items : []); })
-      .catch(() => setOrdersError("Не удалось загрузить историю заказов. Попробуйте обновить страницу."))
-      .finally(() => setOrdersLoading(false));
-  }, [tab, orders.length, ordersLoading, r]);
+      .then(data => {
+        if (!active || !data) return;
+        setOrders(Array.isArray(data.items) ? data.items : []);
+      })
+      .catch(() => {
+        if (active) setOrdersError("Не удалось загрузить историю заказов. Попробуйте ещё раз.");
+      })
+      .finally(() => {
+        if (active) {
+          setOrdersLoading(false);
+          setOrdersLoaded(true);
+        }
+      });
+    return () => { active = false; };
+  }, [tab, ordersLoaded, ordersLoading, r]);
 
   useEffect(() => {
-    if (tab !== "esim" || esims.length || esimsLoading) return;
+    if (tab !== "esim" || esimsLoaded || esimsLoading) return;
+    let active = true;
     setEsimsLoading(true);
+    setEsimsError("");
     fetch("/api/account/esims", { credentials: "include", cache: "no-store" })
       .then(async res => {
-        if (res.status === 401) { r.push("/login"); return null; }
+        if (res.status === 401) {
+          if (active) r.push("/login");
+          return null;
+        }
         if (!res.ok) throw new Error("Не удалось загрузить eSIM");
         return res.json();
       })
-      .then(data => { if (data) setEsims(Array.isArray(data.items) ? data.items : []); })
-      .catch(() => setEsimsError("Не удалось загрузить eSIM. Попробуйте обновить страницу."))
-      .finally(() => setEsimsLoading(false));
-  }, [tab, esims.length, esimsLoading, r]);
+      .then(data => {
+        if (!active || !data) return;
+        setEsims(Array.isArray(data.items) ? data.items : []);
+      })
+      .catch(() => {
+        if (active) setEsimsError("Не удалось загрузить eSIM. Попробуйте ещё раз.");
+      })
+      .finally(() => {
+        if (active) {
+          setEsimsLoading(false);
+          setEsimsLoaded(true);
+        }
+      });
+    return () => { active = false; };
+  }, [tab, esimsLoaded, esimsLoading, r]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-    r.push("/"); r.refresh();
+    r.push("/");
+    r.refresh();
   }
 
   if (loading || !user) return <><Header /><main className="accountShell">Загрузка...</main><Footer /></>;
@@ -129,8 +177,8 @@ export default function AccountPage() {
               <div className="accountOrders">
                 <h2>История заказов</h2>
                 {ordersLoading && <p>Загружаем заказы…</p>}
-                {ordersError && <p className="checkoutError" role="alert">{ordersError}</p>}
-                {!ordersLoading && !ordersError && orders.length === 0 && (
+                {ordersError && <div><p className="checkoutError" role="alert">{ordersError}</p><button type="button" className="authSubmit" onClick={() => { setOrdersError(""); setOrdersLoaded(false); }}>Повторить загрузку</button></div>}
+                {!ordersLoading && !ordersError && ordersLoaded && orders.length === 0 && (
                   <div className="accountEmpty"><p>У вас пока нет заказов.</p><Link href="/catalog">Посмотреть каталог</Link></div>
                 )}
                 {orders.map(order => (
@@ -153,8 +201,8 @@ export default function AccountPage() {
               <div className="accountOrders">
                 <h2>Мои eSIM</h2>
                 {esimsLoading && <p>Загружаем профили…</p>}
-                {esimsError && <p className="checkoutError" role="alert">{esimsError}</p>}
-                {!esimsLoading && !esimsError && esims.length === 0 && (
+                {esimsError && <div><p className="checkoutError" role="alert">{esimsError}</p><button type="button" className="authSubmit" onClick={() => { setEsimsError(""); setEsimsLoaded(false); }}>Повторить загрузку</button></div>}
+                {!esimsLoading && !esimsError && esimsLoaded && esims.length === 0 && (
                   <div className="accountEmpty"><p>После выполнения заказа активированные eSIM появятся здесь.</p><Link href="/catalog">Посмотреть каталог</Link></div>
                 )}
                 {esims.map(esim => (
