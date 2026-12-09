@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createApp, type CatalogServices } from "../src/app";
 import { authRoutes } from "../src/routes/auth";
-import { prisma } from "../src/lib/auth";
+import { hashToken, prisma } from "../src/lib/auth";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -208,7 +208,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.match(resetEmailToken, /^[a-f0-9]{64}$/);
 
     const firstResetRecord = await prisma.passwordResetToken.findUnique({
-      where: { tokenHash: (await import("../src/lib/auth")).hashToken(resetEmailToken) },
+      where: { tokenHash: hashToken(resetEmailToken) },
     });
     assert.ok(firstResetRecord);
     assert.ok(firstResetRecord.expiresAt.getTime() > Date.now());
@@ -230,7 +230,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     const expiredToken = "a".repeat(64);
     const expiredRecord = await prisma.passwordResetToken.create({
       data: {
-        tokenHash: (await import("../src/lib/auth")).hashToken(expiredToken),
+        tokenHash: hashToken(expiredToken),
         userId: user.id,
         expiresAt: new Date(Date.now() - 1000),
       },
