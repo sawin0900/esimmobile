@@ -28,6 +28,14 @@ export type CatalogServices = {
   getAllEsimProducts: () => Promise<unknown>;
 };
 
+async function isPaymentProviderAllowed(provider: "PALLY" | "ENOT"): Promise<boolean> {
+  const settings = await prisma.paymentProviderSettings.findUnique({
+    where: { id: "default" },
+    select: { pallyEnabled: true, enotEnabled: true },
+  });
+  return provider === "PALLY" ? Boolean(settings?.pallyEnabled) : Boolean(settings?.enotEnabled);
+}
+
 function statusCode(error: unknown, fallback: number): number {
   if (!error || typeof error !== "object" || !("statusCode" in error)) return fallback;
   const value = error.statusCode;
@@ -225,7 +233,7 @@ export function createApp(
   };
 
   app.post("/api/checkout", async (req, reply) => {
-    if (!checkoutDependencies.isEnabled()) return reply.code(404).send({ error: "Not found" });
+    if (!checkoutDependencies.isEnabled() || (!options.pallyCheckout && !(await isPaymentProviderAllowed("PALLY")))) return reply.code(404).send({ error: "Not found" });
     const ip = req.ip || "unknown";
     if (!rateLimit(`checkout:${ip}`, 10, 60000)) {
       return reply.code(429).send({ error: "Слишком много попыток" });
@@ -335,7 +343,7 @@ export function createApp(
   };
 
   app.post("/api/checkout/enot", async (req, reply) => {
-    if (!enotCheckoutDependencies.isEnabled()) return reply.code(404).send({ error: "Not found" });
+    if (!enotCheckoutDependencies.isEnabled() || (!options.enotCheckout && !(await isPaymentProviderAllowed("ENOT")))) return reply.code(404).send({ error: "Not found" });
     const ip = req.ip || "unknown";
     if (!rateLimit(`checkout-enot:${ip}`, 10, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
     const token = (req as any).cookies?.["esim_session"];
