@@ -146,7 +146,7 @@ export default function AdminPage() {
               <Metric label="Платежи" value={data.totals?.payments ?? 0} />
               <Metric label="Выручка (оплачено)" value={money(data.totals?.paidAmount)} />
               <Metric label="Профили eSIM" value={data.totals?.esims ?? 0} />
-              <Metric label="Вебхуки требуют внимания" value={(data.webhookEvents?.failed ?? 0) + (data.webhookEvents?.pending ?? 0)} />
+              <Metric label="Вебхуки требуют внимания" value={(data.webhookEvents?.foxreload?.failed ?? 0) + (data.webhookEvents?.foxreload?.pending ?? 0) + (data.webhookEvents?.pally?.rejected ?? 0)} />
             </div>
             <div className="adminGridTwo">
               <section className="adminPanel"><h2>Последние заказы</h2><div className="adminTableWrap"><table><thead><tr><th>Заказ</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>{(data.recentOrders || []).map((row: Row) => <tr key={row.id}><td>{row.id.slice(0, 10)}</td><td>{row.user?.email}</td><td>{row.productName || "eSIM"}</td><td>{money(row.total)}</td><td>{statusLabel(row.status)}</td></tr>)}</tbody></table></div></section>
