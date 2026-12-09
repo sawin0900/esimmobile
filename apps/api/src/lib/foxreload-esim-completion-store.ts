@@ -58,6 +58,13 @@ export function createPrismaEsimCompletionStore(
 
     async saveDeliveries(input) {
       await db.$transaction(async tx => {
+        // Serialize delivery with refund processing by locking the shared payment row.
+        const payment = await tx.payment.findUnique({
+          where: { orderId: input.orderId },
+          select: { id: true },
+        });
+        if (!payment) throw new Error("Full customer payment is no longer confirmed for this order");
+        await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${payment.id} FOR UPDATE`;
         const current = await tx.order.findUnique({
           where: { id: input.orderId },
           include: { payment: true },
