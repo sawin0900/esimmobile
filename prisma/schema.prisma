@@ -214,6 +214,15 @@ model ReconciliationReview {
 }
 
 
+model PaymentProviderSettings {
+  id             String   @id @default("default")
+  pallyEnabled   Boolean  @default(false)
+  enotEnabled    Boolean  @default(false)
+  updatedByEmail String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
 model EnotPaymentSettings {
   id              String   @id @default("default")
   enabledServices Json     @default("[]")
