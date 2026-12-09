@@ -1,3 +1,4 @@
+import { isFullPayment } from "../lib/full-payment";
 import { FastifyInstance } from "fastify";
 import rateLimitPlugin from "@fastify/rate-limit";
 import { decryptStoredEsim } from "../lib/foxreload-esim-completion";
@@ -430,11 +431,25 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
         encryptionIv: true,
         encryptionAuthTag: true,
         createdAt: true,
+        order: {
+          select: {
+            status: true,
+            fulfillmentStatus: true,
+            total: true,
+            payment: { select: { status: true, amount: true } },
+          },
+        },
       },
     });
     try {
+      const fullyPaidRecords = records.filter(record =>
+        record.order?.status === "completed" &&
+        record.order.fulfillmentStatus === "DELIVERED" &&
+        record.order.payment?.status === "PAID" &&
+        isFullPayment(record.order.total?.toString() ?? null, record.order.payment.amount.toString()),
+      );
       return {
-        items: records.map(record => {
+        items: fullyPaidRecords.map(record => {
           if (!record.encryptedPayload || !record.encryptionIv || !record.encryptionAuthTag) {
             throw new Error("Encrypted eSIM payload is unavailable");
           }
