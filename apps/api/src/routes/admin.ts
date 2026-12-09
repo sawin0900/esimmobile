@@ -51,6 +51,7 @@ export async function adminRoutes(app: FastifyInstance) {
       payments,
       esims,
       paid,
+      paidOrderTotals,
       orderStatuses,
       paymentStatuses,
       fulfillmentStatuses,
@@ -65,6 +66,7 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.payment.count(),
       prisma.esim.count(),
       prisma.payment.aggregate({ where: { status: "PAID" }, _sum: { amount: true } }),
+      prisma.order.aggregate({ where: { payment: { is: { status: "PAID" } } }, _sum: { total: true, supplierCost: true }, _count: { _all: true, supplierCost: true } }),
       prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
       prisma.payment.groupBy({ by: ["status"], _count: { _all: true } }),
       prisma.order.groupBy({ by: ["fulfillmentStatus"], _count: { _all: true } }),
@@ -81,7 +83,13 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.pallyWebhookEvent.count({ where: { verificationStatus: "REJECTED" } }),
     ]);
     return {
-      totals: { users, orders, payments, esims, paidAmount: paid._sum.amount?.toString() ?? "0" },
+      totals: {
+        users, orders, payments, esims,
+        paidAmount: paid._sum.amount?.toString() ?? "0",
+        supplierCostEstimate: paidOrderTotals._sum.supplierCost?.toString() ?? "0",
+        grossProfitEstimate: (Number(paidOrderTotals._sum.total ?? 0) - Number(paidOrderTotals._sum.supplierCost ?? 0)).toFixed(2),
+        paidOrdersWithoutCostSnapshot: paidOrderTotals._count._all - paidOrderTotals._count.supplierCost,
+      },
       orderStatuses: orderStatuses.map(x => ({ status: x.status, count: x._count._all })),
       paymentStatuses: paymentStatuses.map(x => ({ status: x.status, count: x._count._all })),
       fulfillmentStatuses: fulfillmentStatuses.map(x => ({ status: x.fulfillmentStatus, count: x._count._all })),
@@ -110,7 +118,7 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.order.findMany({
         where, skip, take: limit, orderBy: { createdAt: "desc" },
         select: {
-          id: true, status: true, total: true, productId: true, productName: true, quantity: true,
+          id: true, status: true, total: true, supplierCost: true, retailMarkupPercent: true, productId: true, productName: true, quantity: true,
           foxReloadOrderId: true, fulfillmentStatus: true, fulfillmentError: true, fulfillmentUpdatedAt: true, createdAt: true,
           user: { select: { id: true, email: true, name: true } },
           payment: { select: { id: true, provider: true, status: true, amount: true, currency: true, pallyBillId: true, pallyTransactionId: true, paidAt: true } },
@@ -118,7 +126,7 @@ export async function adminRoutes(app: FastifyInstance) {
         },
       }),
     ]);
-    return { items: items.map(x => ({ ...x, total: x.total?.toString() ?? null, payment: x.payment ? { ...x.payment, amount: x.payment.amount.toString() } : null })), page, limit, total };
+    return { items: items.map(x => ({ ...x, total: x.total?.toString() ?? null, supplierCost: x.supplierCost?.toString() ?? null, retailMarkupPercent: x.retailMarkupPercent?.toString() ?? null, payment: x.payment ? { ...x.payment, amount: x.payment.amount.toString() } : null })), page, limit, total };
   });
 
   app.get("/api/admin/payments", async (request, reply) => {
