@@ -285,26 +285,25 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
           },
         });
 
-        void (async () => {
+        try {
+          await (options.sendPasswordResetEmail || sendPasswordResetEmail)(user.email, raw);
+        } catch (error) {
           try {
-            await (options.sendPasswordResetEmail || sendPasswordResetEmail)(user.email, raw);
-          } catch (error) {
-            try {
-              await prisma.passwordResetToken.deleteMany({
-                where: { id: tokenRecord.id },
-              });
-            } catch (cleanupError) {
-              app.log.error(
-                { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", resetTokenId: tokenRecord.id },
-                "Failed to clean up password reset token after email delivery failure",
-              );
-            }
+            await prisma.passwordResetToken.deleteMany({
+              where: { id: tokenRecord.id },
+            });
+          } catch (cleanupError) {
             app.log.error(
-              { errorName: error instanceof Error ? error.name : "UnknownError" },
-              "Password reset email delivery failed",
+              { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", resetTokenId: tokenRecord.id },
+              "Failed to clean up password reset token after email delivery failure",
             );
           }
-        })();
+          app.log.error(
+            { errorName: error instanceof Error ? error.name : "UnknownError" },
+            "Password reset email delivery failed",
+          );
+          return reply.code(503).send({ error: "Не удалось отправить письмо. Попробуйте позже." });
+        }
       }
     }
 

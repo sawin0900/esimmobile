@@ -27,7 +27,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   let resetEmailStarted = false;
   let resetEmailToken = "";
   let resetEmailCount = 0;
-  let releaseResetEmail: (() => void) | undefined;
+  let resetEmailFailure: Error | undefined;
   const app = createApp(services, { logger: false });
   app.register(authRoutes, {
     sendVerificationEmail: async (_to, token) => { verificationToken = token; },
@@ -35,7 +35,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       resetEmailStarted = true;
       resetEmailCount += 1;
       resetEmailToken = token;
-      await new Promise<void>(resolve => { releaseResetEmail = resolve; });
+      if (resetEmailFailure) throw resetEmailFailure;
     },
   });
 
@@ -284,9 +284,6 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(expiredReset.statusCode, 400);
     await prisma.passwordResetToken.delete({ where: { id: expiredRecord.id } });
 
-    // The test mailer deliberately remains pending: the HTTP response must not wait for SMTP.
-    releaseResetEmail?.();
-
     const successfulReset = await app.inject({
       method: "POST",
       url: "/api/auth/reset-password",
@@ -318,6 +315,20 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       payload: { email, password: "NewOwnerPass789" },
     });
     assert.equal(loginWithNewPassword.statusCode, 200);
+
+    resetEmailFailure = new Error("SMTP delivery failed");
+    const failedDelivery = await app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      remoteAddress: "198.51.100.52",
+      payload: { email },
+    });
+    assert.equal(failedDelivery.statusCode, 503);
+    assert.deepEqual(failedDelivery.json(), {
+      error: "Не удалось отправить письмо. Попробуйте позже.",
+    });
+    assert.equal(JSON.stringify(failedDelivery.json()).includes(resetEmailToken), false);
+    assert.equal(await prisma.passwordResetToken.count({ where: { userId: user.id } }), 0);
 
     const invalidReset = await app.inject({
       method: "POST",
