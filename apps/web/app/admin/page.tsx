@@ -46,7 +46,7 @@ function Metric({ label, value, detail }: { label: string; value: string | numbe
   return <article className="adminMetric"><span>{label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</article>;
 }
 
-function StateLine({ label, configured, detail }: { label: string; configured: boolean; detail: string }) {
+function Pager({ page, total, limit, onChange }: { page: number; total: number; limit: number; onChange: (page: number) => void }) {\n  const pages = Math.max(1, Math.ceil(total / limit));\n  return <div className="adminPager"><span>Всего: {total} · Страница {page} из {pages}</span><div><button disabled={page <= 1} onClick={() => onChange(page - 1)}>Назад</button><button disabled={page >= pages} onClick={() => onChange(page + 1)}>Далее</button></div></div>;\n}\n\nfunction StateLine({ label, configured, detail }: { label: string; configured: boolean; detail: string }) {
   return <div className="adminStateLine"><span className={configured ? "adminDot isReady" : "adminDot"} /><div><strong>{label}</strong><small>{detail}</small></div><b>{configured ? "Настроено" : "Не настроено"}</b></div>;
 }
 
@@ -71,7 +71,7 @@ export default function AdminPage() {
   const [data, setData] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState("");\n  const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const request = useCallback(async (url: string) => {
@@ -103,12 +103,12 @@ export default function AdminPage() {
     setError("");
     const url: Record<Tab, string> = {
       overview: "/api/admin/overview",
-      orders: "/api/admin/orders?limit=50",
-      payments: "/api/admin/payments?limit=50",
-      users: "/api/admin/users?limit=50" + (search ? "&q=" + encodeURIComponent(search) : ""),
-      esims: "/api/admin/esims?limit=50",
+      orders: "/api/admin/orders?page=" + page + "&limit=50",
+      payments: "/api/admin/payments?page=" + page + "&limit=50",
+      users: "/api/admin/users?page=" + page + "&limit=50" + (search ? "&q=" + encodeURIComponent(search) : ""),
+      esims: "/api/admin/esims?page=" + page + "&limit=50",
       catalog: "/api/admin/catalog",
-      webhooks: "/api/admin/webhooks/foxreload?limit=50",
+      webhooks: "/api/admin/webhooks/foxreload?page=" + page + "&limit=50",
       integrations: "/api/admin/overview",
     };
     request(url[tab])
@@ -116,9 +116,9 @@ export default function AdminPage() {
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Ошибка загрузки."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [admin, tab, request, refreshKey, search]);
+  }, [admin, tab, request, refreshKey, search, page]);
 
-  const refresh = () => setRefreshKey(value => value + 1);
+  const refresh = () => setRefreshKey(value => value + 1);\n  useEffect(() => { setPage(1); }, [tab]);
 
   return (
     <main className="adminPage">
@@ -168,7 +168,7 @@ export default function AdminPage() {
 
         {!loading && !error && tab === "payments" && <section className="adminPanel"><h2>Платежи Pally</h2><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Заказ</th><th>Сумма</th><th>Статус</th><th>Bill ID</th><th>Transaction ID</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.order?.user?.email}</td><td>{row.orderId}</td><td>{money(row.amount, row.currency)}</td><td>{statusLabel(row.status)}</td><td>{row.pallyBillId || "—"}</td><td>{row.pallyTransactionId || "—"}</td></tr>)}</tbody></table></div></section>}
 
-        {!loading && !error && tab === "users" && <section className="adminPanel"><div className="adminPanelHeading"><h2>Пользователи</h2><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Поиск по email или имени" /></div><div className="adminTableWrap"><table><thead><tr><th>Email</th><th>Имя</th><th>Регистрация</th><th>Согласие</th><th>Заказов</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.email}</td><td>{row.name || "—"}</td><td>{date(row.createdAt)}</td><td>{date(row.agreedAt)}</td><td>{row._count?.orders ?? 0}</td></tr>)}</tbody></table></div></section>}
+        {!loading && !error && tab === "users" && <section className="adminPanel"><div className="adminPanelHeading"><h2>Пользователи</h2><input value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Поиск по email или имени" /></div><div className="adminTableWrap"><table><thead><tr><th>Email</th><th>Имя</th><th>Регистрация</th><th>Согласие</th><th>Заказов</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{row.email}</td><td>{row.name || "—"}</td><td>{date(row.createdAt)}</td><td>{date(row.agreedAt)}</td><td>{row._count?.orders ?? 0}</td></tr>)}</tbody></table></div></section>}
 
         {!loading && !error && tab === "esims" && <section className="adminPanel"><h2>Выданные профили eSIM</h2><p className="adminPanelIntro">Показываем только метаданные профиля. Ключи активации и зашифрованные данные не раскрываются в админ-таблице.</p><div className="adminTableWrap"><table><thead><tr><th>Дата</th><th>Профиль ID</th><th>Покупатель</th><th>Заказ</th><th>Товар</th><th>FoxReload Item</th><th>Статус</th></tr></thead><tbody>{(data?.items || []).map((row: Row) => <tr key={row.id}><td>{date(row.createdAt)}</td><td>{row.id}</td><td>{row.order?.user?.email || "—"}</td><td>{row.orderId || "—"}</td><td>{row.order?.productName || "—"}</td><td>{row.remoteItemId || "—"}</td><td>{statusLabel(row.status)}</td></tr>)}</tbody></table></div></section>}
 
