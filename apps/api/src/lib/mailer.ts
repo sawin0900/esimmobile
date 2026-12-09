@@ -63,7 +63,7 @@ export async function sendEmailVerificationEmail(to: string, token: string) {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
   const from = process.env.SMTP_FROM || user;
-  const appUrl = (process.env.APP_URL || "https://esimmobile.ru").replace(/\\/+$/, "");
+  const appUrl = (process.env.APP_URL || "https://esimmobile.ru").replace(/\/+$/, "");
 
   if (!host || !user || !pass || !from) {
     throw new Error("SMTP configuration is incomplete");
@@ -92,7 +92,7 @@ export async function sendEmailVerificationEmail(to: string, token: string) {
         "",
         "Ссылка действует 24 часа и может быть использована только один раз.",
         "Если вы не регистрировались, просто проигнорируйте это письмо.",
-      ].join("\\n"),
+      ].join("\n"),
       html: `
         <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#25243a;line-height:1.6">
           <h2>Подтверждение электронной почты</h2>
