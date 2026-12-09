@@ -178,7 +178,7 @@ export default function CatalogClient({
 
   return (
     <>
-      <details className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
+      <details open className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
         <summary className="filterPanelTitle">
           <strong>Фильтры</strong>
           <span className="filterPanelHint">{activeFilterCount ? `${activeFilterCount} выбрано` : "Настроить параметры"}</span>
