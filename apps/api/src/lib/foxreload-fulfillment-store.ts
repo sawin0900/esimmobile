@@ -18,6 +18,8 @@ export function createPrismaFulfillmentStore(db: PrismaClient = prisma) {
         id: row.id,
         status: row.status,
         paymentStatus: row.payment?.status ?? "MISSING",
+        orderTotal: row.total?.toString() ?? null,
+        paymentAmount: row.payment?.amount?.toString() ?? null,
         productId: row.productId,
         quantity: row.quantity,
         foxReloadOrderId: row.foxReloadOrderId,
