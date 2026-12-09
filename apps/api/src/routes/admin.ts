@@ -167,6 +167,24 @@ export async function adminRoutes(app: FastifyInstance) {
     return { items, page, limit, total };
   });
 
+  app.get("/api/admin/esims", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const query = (request.query || {}) as Record<string, unknown>;
+    const { page, limit, skip } = pagination(query);
+    const [total, items] = await Promise.all([
+      prisma.esim.count(),
+      prisma.esim.findMany({
+        skip, take: limit, orderBy: { createdAt: "desc" },
+        select: {
+          id: true, orderId: true, remoteItemId: true, status: true, createdAt: true,
+          order: { select: { productName: true, user: { select: { email: true } } } },
+        },
+      }),
+    ]);
+    return { items, page, limit, total };
+  });
+
   app.get("/api/admin/webhooks/foxreload", async (request, reply) => {
     const user = await requireAdmin(request, reply);
     if (!user) return;
