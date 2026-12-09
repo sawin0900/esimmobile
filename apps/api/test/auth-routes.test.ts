@@ -66,6 +66,41 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(duplicateRegistration.statusCode, registration.statusCode);
     assert.deepEqual(duplicateRegistration.json(), registration.json());
 
+    const originalVerificationToken = verificationToken;
+    const resendMessage = "Если для этого адреса доступно подтверждение, инструкция будет отправлена повторно.";
+    const resendDuringCooldown = await app.inject({
+      method: "POST",
+      url: "/api/auth/resend-verification",
+      remoteAddress: "198.51.100.44",
+      payload: { email },
+    });
+    assert.equal(resendDuringCooldown.statusCode, 202);
+    assert.equal(resendDuringCooldown.json().message, resendMessage);
+    assert.equal(verificationToken, originalVerificationToken);
+
+    await prisma.pendingRegistration.update({
+      where: { email },
+      data: { createdAt: new Date(Date.now() - 61000) },
+    });
+    const resend = await app.inject({
+      method: "POST",
+      url: "/api/auth/resend-verification",
+      remoteAddress: "198.51.100.45",
+      payload: { email: email.toUpperCase() },
+    });
+    assert.equal(resend.statusCode, 202);
+    assert.equal(resend.json().message, resendMessage);
+    assert.match(verificationToken, /^[a-f0-9]{64}$/);
+    assert.notEqual(verificationToken, originalVerificationToken);
+
+    const oldVerificationToken = await app.inject({
+      method: "POST",
+      url: "/api/auth/verify-email",
+      remoteAddress: "198.51.100.46",
+      payload: { token: originalVerificationToken, password: ownerPassword, password2: ownerPassword },
+    });
+    assert.equal(oldVerificationToken.statusCode, 400);
+
     const loginBeforeVerification = await app.inject({
       method: "POST",
       url: "/api/auth/login",
@@ -213,6 +248,34 @@ test("login rate limit returns 429 after ten requests from one IP", async () => 
       error: "Too Many Requests",
       message: "Слишком много попыток",
     });
+  } finally {
+    await app.close();
+  }
+});
+
+test("verification resend rate limit returns 429 after three requests from one IP", async () => {
+  const app = createApp(services, { logger: false });
+  app.register(authRoutes);
+  const remoteAddress = "198.51.100.92";
+  try {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/resend-verification",
+        remoteAddress,
+        payload: { email: "missing-resend@example.com" },
+      });
+      assert.equal(response.statusCode, 202);
+      assert.equal(response.json().ok, true);
+    }
+
+    const limited = await app.inject({
+      method: "POST",
+      url: "/api/auth/resend-verification",
+      remoteAddress,
+      payload: { email: "missing-resend@example.com" },
+    });
+    assert.equal(limited.statusCode, 429);
   } finally {
     await app.close();
   }
