@@ -5,7 +5,7 @@ import {
   calculateRetailPrice,
   getRetailPriceConfig,
   getRecommendedMarkup,
-  calculateRecommendedRetailPrice,
+  calculateRecommendedRetailPrice,\n  calculatePaymentAwarePrice,
 } from "../src/lib/retail-pricing";
 
 test("applies the default 15 percent markup and rounds up to whole rubles", () => {
