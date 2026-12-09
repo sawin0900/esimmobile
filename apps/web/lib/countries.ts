@@ -56,7 +56,7 @@ export function countryInfo(code?: string | null): { name: string; flag: string 
     ? new Intl.DisplayNames(["ru"], { type: "region" }).of(upper)
     : undefined;
   const validName = localizedName && localizedName !== upper ? localizedName : "Направление не определено";
-  const flag = /^[A-Z]{2}$/.test(upper)
+  const flag = localizedName && localizedName !== upper
     ? String.fromCodePoint(...[...upper].map((letter) => letter.charCodeAt(0) + 127397))
     : "🌐";
   return { name: validName, flag };
