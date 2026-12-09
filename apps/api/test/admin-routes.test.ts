@@ -215,8 +215,11 @@ test("admin user detail does not expose credentials or session tokens", async ()
       data: { email: adminEmail, name: "Admin", passwordHash: "admin-password-hash" },
     });
     adminId = admin.id;
-    await prisma.session.create({
-      data: { token: hashToken(adminToken), userId: admin.id, expiresAt },
+    await prisma.session.createMany({
+      data: [
+        { token: hashToken(adminToken), userId: admin.id, expiresAt },
+        { token: hashToken(customerToken), userId: customer.id, expiresAt },
+      ],
     });
 
     const response = await app.inject({
@@ -234,6 +237,7 @@ test("admin user detail does not expose credentials or session tokens", async ()
     assert.equal("sessions" in body, false);
     assert.equal(JSON.stringify(body).includes("must-not-leak-password-hash"), false);
     assert.equal(JSON.stringify(body).includes(adminToken), false);
+    assert.equal(JSON.stringify(body).includes(customerToken), false);
   } finally {
     await app.close();
     if (customerId || adminId) {
