@@ -58,8 +58,9 @@ button, input, select { font: inherit; }
 }
 .brandMark > span { width: 15px; height: 15px; background: #fff; border-radius: 3px 8px 3px 8px; transform: rotate(45deg); }
 .brandName { font-size: 20px; line-height: .9; font-weight: 800; letter-spacing: -.7px; }
-.headerLogo { width: 150px; height: auto; display: block; }
-.footerLogo { width: 170px; height: auto; display: block; filter: brightness(0) invert(1); }
+.headerLogo { width: 176px; height: 72px; display: block; object-fit: cover; object-position: center 43%; }
+.footerLogo { width: 176px; height: 72px; display: block; object-fit: cover; object-position: center 43%; }
+.brandFooter { overflow: hidden; border-radius: 8px; background: #fff; }
 .mainNav { display: flex; justify-content: center; align-items: center; gap: 34px; }
 .mainNav a { text-decoration: none; font-size: 14px; font-weight: 700; transition: color .2s ease; }
 .mainNav a:hover { color: var(--primary); }
@@ -266,7 +267,16 @@ button, input, select { font: inherit; }
 .destinationOverlay { position: absolute; inset: 0; background: linear-gradient(0deg,rgba(19,19,52,.82),transparent 62%); }
 .destinationMeta { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; color: #fff; }
 .destinationMeta strong { font-size: 13px; }
-.destinationFlag { width: 28px; height: 28px; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; object-fit: cover; }
+.destinationFlag { width: 28px; height: 28px; display: grid; flex: 0 0 auto; place-items: center; overflow: hidden; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; background: rgba(255,255,255,.96); }
+.destinationFlag .countryFlag { border-radius: 50%; }
+
+.deviceCheckSection { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:34px 34px 0; border:1px solid #e6e2fb; border-radius:22px; padding:28px 32px; background:linear-gradient(115deg,#f5f2ff,#fff 70%); }
+.deviceCheckSection .sectionKicker { margin-bottom:7px; }
+.deviceCheckSection h2 { margin:0; color:var(--ink); font-size:26px; line-height:1.15; letter-spacing:-.7px; }
+.deviceCheckSection p { margin:9px 0 0; color:var(--muted); font-size:14px; line-height:1.55; }
+.deviceCheckLink { display:inline-flex; min-height:48px; flex:0 0 auto; align-items:center; justify-content:center; gap:12px; border-radius:12px; padding:0 19px; color:#fff; background:linear-gradient(135deg,#6752e9,#5038d1); text-decoration:none; font-size:13px; font-weight:800; }
+.deviceCheckLink span { font-size:18px; transition:transform .2s ease; }
+.deviceCheckLink:hover span { transform:translateX(3px); }
 
 .benefitsGrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
 .benefitsGrid article { min-height: 180px; border: 1px solid var(--line); border-radius: 20px; padding: 24px; background: #fff; transition: transform .25s ease, box-shadow .25s ease; }
@@ -507,9 +517,9 @@ button, input, select { font: inherit; }
 .checkoutError { margin:12px 0 0; border-radius:10px; padding:10px 12px; color:#a83242; background:#fff0f1; font-size:12px; line-height:1.5; }
 
 
-.authShell { min-height:calc(100vh - 84px); display:grid; grid-template-columns:1fr 1fr; background:linear-gradient(135deg,#f7f8fd,#f1f4fb); }
-.authVisual { min-height:620px; margin:20px 0 20px 20px; border-radius:24px; background:linear-gradient(90deg,rgba(29,28,78,.22),rgba(29,28,78,.02)),url("/images/hero.jpg") center/cover no-repeat; }
-.authCardWrap { display:flex; align-items:center; justify-content:center; padding:40px; }
+.authShell { min-height:calc(100vh - 84px); display:grid; grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); background:linear-gradient(135deg,#f7f8fd,#f1f4fb); }
+.authVisual { width:calc(100% - 24px); height:clamp(280px,52vh,430px); align-self:center; margin:24px 0 24px 24px; border-radius:24px; background:linear-gradient(90deg,rgba(29,28,78,.22),rgba(29,28,78,.02)),url("/images/hero.jpg") center/cover no-repeat; }
+.authCardWrap { display:flex; align-items:center; justify-content:center; padding:40px clamp(32px,6vw,88px); }
 .authCard { width:100%; max-width:440px; }
 .authCard h1 { margin:0 0 8px; font-size:36px; letter-spacing:-1.4px; }
 .authCard .authLead { margin:0 0 26px; color:var(--muted); }
@@ -578,6 +588,7 @@ button, input, select { font: inherit; }
   .carouselArrowNext { right:10px; }
   .carouselDots { left:28px; bottom:16px; }
   .destinationsSection, .benefitsSection, .howSection { margin-left:18px; margin-right:18px; }
+  .deviceCheckSection { margin-left:18px; margin-right:18px; }
   .destinationCard { flex-basis: calc((100% - 14px) / 2); height:170px; }
   .destinationArrowPrev { left:10px; }
   .destinationArrowNext { right:10px; }
@@ -641,6 +652,9 @@ button, input, select { font: inherit; }
   .heroSearch input { margin:0 8px; font-size:12px; }
   .heroSearch button { height:44px; flex:0 0 106px; min-width:106px; font-size:11px; }
   .destinationsSection, .benefitsSection, .howSection { margin-left:14px; margin-right:14px; }
+  .deviceCheckSection { align-items:stretch; flex-direction:column; gap:18px; margin-left:14px; margin-right:14px; padding:22px; }
+  .deviceCheckSection h2 { font-size:22px; }
+  .deviceCheckLink { align-self:flex-start; }
   .destinationsSection, .benefitsSection { margin-top:52px; }
   .sectionHeading h2, .howIntro h2, .trustSection h2 { font-size:26px; }
   .sectionHeading > a { display:none; }

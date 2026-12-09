@@ -65,6 +65,17 @@ export default async function Home() {
           <DestinationCarousel destinations={availableDestinations} />
         </section>
 
+        <section className="deviceCheckSection" aria-labelledby="device-check-title">
+          <div>
+            <span className="sectionKicker">Совместимость eSIM</span>
+            <h2 id="device-check-title">Подойдёт ли ваше устройство?</h2>
+            <p>Найдите модель в списке и проверьте особенности её версии перед покупкой.</p>
+          </div>
+          <Link href="/compatible-devices-esim" className="deviceCheckLink">
+            Проверить устройство <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+
         <section className="benefitsSection">
           <div className="sectionHeading">
             <div><span className="sectionKicker">Возможности каталога</span><h2>Всё важное о тарифах — в одном месте</h2></div>

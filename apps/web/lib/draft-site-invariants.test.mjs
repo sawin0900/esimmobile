@@ -66,6 +66,13 @@ test("header reflects the authenticated session instead of always showing login 
   assert.match(header, /onClick=\{logout\}/);
 });
 
+test("homepage links the device compatibility prompt to the existing directory", async () => {
+  const homepage = await source("../app/page.tsx");
+  assert.match(homepage, /Подойдёт ли ваше устройство\?/);
+  assert.match(homepage, /Найдите модель в списке и проверьте особенности её версии перед покупкой\./);
+  assert.match(homepage, /href="\/compatible-devices-esim"/);
+});
+
 
 test("FoxReload admin catalog is server-filtered and paginated", async () => {
   const adminPage = await source("../app/admin/page.tsx");
