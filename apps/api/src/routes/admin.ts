@@ -219,6 +219,33 @@ export async function adminRoutes(app: FastifyInstance) {
     return { items, page, limit, total };
   });
 
+  app.get("/api/admin/integrations/database-check", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    const started = Date.now();
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return { remoteStatus: "connected", checkedAt: new Date().toISOString(), latencyMs: Date.now() - started };
+    } catch (error) {
+      request.log.error({ err: error }, "Admin database connectivity check failed");
+      return reply.code(503).send({ error: "База данных не отвечает" });
+    }
+  });
+
+  app.get("/api/admin/integrations/foxreload-check", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    if (!foxreload.isConfigured()) return reply.code(503).send({ error: "FoxReload API is not configured" });
+    const started = Date.now();
+    try {
+      await foxreload.getCategories();
+      return { remoteStatus: "reachable", checkedAt: new Date().toISOString(), latencyMs: Date.now() - started };
+    } catch (error) {
+      request.log.error({ err: error }, "Admin FoxReload connectivity check failed");
+      return reply.code(502).send({ error: "FoxReload API не отвечает" });
+    }
+  });
+
   app.get("/api/admin/payments/:id/pally-status", async (request, reply) => {
     const user = await requireAdmin(request, reply);
     if (!user) return;
