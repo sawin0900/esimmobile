@@ -8,6 +8,7 @@ const validProduct = {
   name: "Travel eSIM",
   price: 250,
   currency: "RUB",
+  quantity: 10,
   attributes: {
     internet_gb: 5,
     package_period_days: 7,

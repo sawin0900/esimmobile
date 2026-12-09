@@ -7,6 +7,7 @@ const product = {
   name: "Turkey 5 GB / 7 days",
   price: "349.00",
   currency: "RUB",
+  quantity: 10,
   deliveryType: "esim",
   attributes: { internet_gb: 5, package_period_days: 7 },
 };
