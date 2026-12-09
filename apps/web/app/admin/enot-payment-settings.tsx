@@ -73,8 +73,8 @@ export default function EnotPaymentSettings() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || "Не удалось сохранить настройки");
-      setMessage("Настройки способов оплаты сохранены");
       await load();
+      setMessage("Настройки способов оплаты сохранены");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Ошибка сохранения");
     } finally {
