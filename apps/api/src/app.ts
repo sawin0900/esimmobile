@@ -78,6 +78,8 @@ export function createApp(
     persistPallyWebhookEvent?: (data: PallyWebhookRecord) => Promise<unknown>;
     pallyWebhook?: PallyWebhookDependencies;
     pallyCheckout?: CheckoutDependencies;
+    enotWebhook?: EnotWebhookDependencies;
+    persistEnotWebhookEvent?: (data: EnotWebhookRecord) => Promise<unknown>;
   } = {},
 ) {
   // The API is bound to loopback and receives requests through the local Next.js proxy.
