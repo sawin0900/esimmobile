@@ -19,6 +19,7 @@ function fakeDb(paymentOverrides: Record<string, unknown> = {}, updateCount = 1)
     },
     order: {
       update: async (args: any) => { calls.push({ method: "order.update", args }); return {}; },
+      updateMany: async (args: any) => { calls.push({ method: "order.updateMany", args }); return { count: 1 }; },
     },
   };
   const db: any = {
@@ -55,8 +56,25 @@ test("ENOT paid callback does not queue an order when payment state was already 
   assert.equal(calls.some(call => call.method === "order.update"), false);
 });
 
-test("already-paid ENOT payment does not repeat the order transition", async () => {
+test("already-paid legacy ENOT order is safely requeued when fulfillment never started", async () => {
   const { db, calls } = fakeDb({ status: "PAID" }, 0);
   await createEnotMarkPaidHandler(db)("payment-1", { credited: null, payTime: null });
   assert.equal(calls.some(call => call.method === "order.update"), false);
+  const repair = calls.find(call => call.method === "order.updateMany");
+  assert.deepEqual(repair?.args.where, {
+    id: "order-1",
+    status: "paid",
+    fulfillmentStatus: "NOT_STARTED",
+    foxReloadOrderId: null,
+    payment: { is: { status: "PAID" } },
+  });
+  assert.equal(repair?.args.data.fulfillmentStatus, "QUEUED");
+});
+
+test("already-paid ENOT order repair does not reset orders already in progress", async () => {
+  const { db, calls } = fakeDb({ status: "PAID" }, 0);
+  await createEnotMarkPaidHandler(db)("payment-1", { credited: null, payTime: null });
+  const repair = calls.find(call => call.method === "order.updateMany");
+  assert.equal(repair?.args.where.fulfillmentStatus, "NOT_STARTED");
+  assert.equal(repair?.args.where.foxReloadOrderId, null);
 });
