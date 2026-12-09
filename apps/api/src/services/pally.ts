@@ -66,7 +66,7 @@ export function createPallyClient(options: {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetchImpl(new URL(path.replace(/^\\/+/, ""), base), {
+      const response = await fetchImpl(new URL((path.startsWith("/") ? path.slice(1) : path), base), {
         ...init,
         headers: {
           Authorization: `Bearer ${apiToken}`,
