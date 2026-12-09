@@ -55,11 +55,10 @@ test("admin API rejects unauthenticated requests before querying admin data", as
 
 test("admin API returns 403 for a signed-in customer and allows an allowlisted admin", async () => {
   const previousAdminEmails = process.env.ADMIN_EMAILS;
-  process.env.ADMIN_EMAILS = "admin@example.com";
-
   const suffix = randomToken().slice(0, 12);
   const customerEmail = `customer-${suffix}@example.com`;
   const adminEmail = `admin-${suffix}@example.com`;
+  process.env.ADMIN_EMAILS = adminEmail;
   const customerToken = randomToken();
   const adminToken = randomToken();
   const expiresAt = new Date(Date.now() + 60_000);
@@ -74,7 +73,7 @@ test("admin API returns 403 for a signed-in customer and allows an allowlisted a
     });
     customerId = customer.id;
     const admin = await prisma.user.create({
-      data: { email: "admin@example.com", name: "Admin", passwordHash: "test-password-hash" },
+      data: { email: adminEmail, name: "Admin", passwordHash: "test-password-hash" },
     });
     adminId = admin.id;
 
