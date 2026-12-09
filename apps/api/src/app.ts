@@ -528,7 +528,7 @@ export function createApp(
       markPaid: async (paymentId, transactionId, paidAt) => {
         await prisma.$transaction(async (tx) => {
           const updated = await tx.payment.updateMany({
-            where: { id: paymentId, status: { not: "PAID" } },
+            where: { id: paymentId, status: { in: ["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"] } },
             data: { status: "PAID", pallyTransactionId: transactionId, paidAt },
           });
           if (updated.count === 0) {

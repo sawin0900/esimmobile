@@ -62,6 +62,9 @@ export async function confirmPallyPostback(
   if (payment.status === "PAID") {
     return { accepted: payment.pallyTransactionId === transactionId, reason: "already_processed" };
   }
+  if (!["CREATING", "PENDING", "BILL_CREATE_UNKNOWN"].includes(payment.status)) {
+    return { accepted: false, reason: "payment_state_not_payable" };
+  }
 
   const remote = await deps.getPaymentStatus(payment.pallyBillId);
   if (!remote || typeof remote !== "object") return { accepted: false, reason: "invalid_remote_status" };
