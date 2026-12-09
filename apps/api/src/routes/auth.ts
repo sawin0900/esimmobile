@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import rateLimitPlugin from "@fastify/rate-limit";
 import { decryptStoredEsim } from "../lib/foxreload-esim-completion";
 import { prisma, hashPassword, verifyPassword, randomToken, hashToken, createSession, findSession, deleteSession, rateLimit } from "../lib/auth";
 import { sendPasswordResetEmail, sendEmailVerificationEmail } from "../lib/mailer";
@@ -28,6 +29,14 @@ async function getUser(req: any) {
 }
 
 export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions = {}) {
+  await app.register(rateLimitPlugin, {
+    global: false,
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      error: "Too Many Requests",
+      message: "Слишком много попыток",
+    }),
+  });
   app.post("/api/auth/register", async (req, reply) => {
     const ip = req.ip || "unknown";
     if (!rateLimit(`reg:${ip}`, 5, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
@@ -140,10 +149,9 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     return { ok: true, message: "Электронная почта подтверждена. Теперь можно войти." };
   });
 
-  // lgtm[js/missing-rate-limiting] This endpoint enforces a shared per-IP limit (10 requests per 60 seconds) before credential lookup.
-  app.post("/api/auth/login", async (req, reply) => {
-    const ip = req.ip || "unknown";
-    if (!rateLimit(`login:${ip}`, 10, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
+  app.post("/api/auth/login", {
+    config: { rateLimit: { max: 10, timeWindow: 60000 } },
+  }, async (req, reply) => {
     const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as any;
     const email = String(b.email || "").trim().toLowerCase();
     const password = String(b.password || "");
