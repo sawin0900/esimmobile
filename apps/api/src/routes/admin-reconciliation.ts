@@ -46,7 +46,7 @@ export async function adminReconciliationRoutes(app: FastifyInstance) {
         },
       }),
       prisma.pallyWebhookEvent.findMany({
-        where: { verificationStatus: { in: ["REJECTED", "PROCESSING_ERROR"] } },
+        where: { verificationStatus: { in: ["REJECTED", "PROCESSING_ERROR", "REFUND_REVIEW"] } },
         orderBy: { receivedAt: "desc" },
         take: 100,
         select: { id: true, orderId: true, transactionId: true, callbackStatus: true, verificationStatus: true, reason: true, receivedAt: true },
