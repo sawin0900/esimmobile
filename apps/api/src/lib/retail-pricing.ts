@@ -110,3 +110,78 @@ export function calculateRecommendedRetailPrice(
   }
   return Math.ceil(Math.ceil(supplierKopecks * (1 + markupPercent / 100)) / 100);
 }
+
+
+export type PaymentMethod = "sbp" | "usdt_trc20" | "usdt_erc20";
+export type PaymentAwarePrice = {
+  paymentMethod: PaymentMethod;
+  retailPrice: number;
+  receivingFee: number;
+  withdrawalFee: number;
+  totalFees: number;
+  netProfit: number;
+  targetProfit: number;
+  minimumPayment: number;
+  maximumPayment: number;
+  isWithinPaymentLimits: boolean;
+};
+
+function rubles(value: number): number {
+  return Math.ceil((value - 1e-9) * 100) / 100;
+}
+
+/**
+ * Admin-only price simulation. Assumes a separate withdrawal for each sale,
+ * which is deliberately conservative; actual payout batching may lower costs.
+ */
+export function calculatePaymentAwarePrice(
+  supplierPrice: string | number,
+  markupPercent: number,
+  paymentMethod: PaymentMethod = "sbp",
+  usdtRubRate = 0,
+): PaymentAwarePrice {
+  const raw = typeof supplierPrice === "number" ? String(supplierPrice) : supplierPrice.trim();
+  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(raw) || !Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 200) {
+    throw new Error("Invalid payment-aware pricing input");
+  }
+  const cost = Number(raw);
+  if (!Number.isFinite(cost) || cost <= 0 || cost > 10000000) throw new Error("Invalid supplier price");
+  if (!["sbp", "usdt_trc20", "usdt_erc20"].includes(paymentMethod)) throw new Error("Unsupported payment method");
+  if (paymentMethod !== "sbp" && (!Number.isFinite(usdtRubRate) || usdtRubRate <= 0 || usdtRubRate > 1000000)) {
+    throw new Error("Для расчёта USDT укажите актуальный курс USDT/RUB");
+  }
+
+  const targetProfit = cost * markupPercent / 100;
+  const minimumPayment = paymentMethod === "sbp" ? 10 : paymentMethod === "usdt_trc20" ? 400 : 10000;
+  const maximumPayment = paymentMethod === "sbp" ? 50000 : 1000000;
+  let retailPrice = Math.ceil(cost + targetProfit);
+  let receivingFee = 0;
+  let withdrawalFee = 0;
+  let netProfit = 0;
+
+  for (let i = 0; i < 10000; i += 1) {
+    if (paymentMethod === "sbp") {
+      receivingFee = rubles(retailPrice * 0.065 + 2);
+      withdrawalFee = Math.max(30, rubles(retailPrice * 0.025 + 50));
+    } else {
+      const receiveFixedUsdt = paymentMethod === "usdt_trc20" ? 1 : 4;
+      receivingFee = rubles(retailPrice * 0.03 + receiveFixedUsdt * usdtRubRate);
+      withdrawalFee = rubles(retailPrice * 0.02 + 3.5 * usdtRubRate);
+    }
+    netProfit = rubles(retailPrice - cost - receivingFee - withdrawalFee);
+    if (netProfit + 1e-7 >= targetProfit) break;
+    retailPrice += 1;
+  }
+  return {
+    paymentMethod,
+    retailPrice,
+    receivingFee,
+    withdrawalFee,
+    totalFees: rubles(receivingFee + withdrawalFee),
+    netProfit,
+    targetProfit: rubles(targetProfit),
+    minimumPayment,
+    maximumPayment,
+    isWithinPaymentLimits: retailPrice >= minimumPayment && retailPrice <= maximumPayment,
+  };
+}
