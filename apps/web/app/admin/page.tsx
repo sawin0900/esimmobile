@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-type Tab = "overview" | "orders" | "payments" | "users" | "catalog" | "webhooks" | "integrations";
+type Tab = "overview" | "orders" | "payments" | "users" | "esims" | "catalog" | "webhooks" | "integrations";
 type Row = Record<string, any>;
 
 const tabs: { id: Tab; label: string }[] = [
