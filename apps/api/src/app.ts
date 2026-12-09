@@ -604,6 +604,12 @@ export function createApp(
         return { id: payment.id, orderId: payment.orderId, amount: payment.amount.toString(),
           currency: payment.currency, pallyBillId: payment.pallyBillId, status: payment.status };
       },
+      getPaymentByBillId: async billId => {
+        const payment = await prisma.payment.findUnique({ where: { pallyBillId: billId } });
+        if (!payment) return null;
+        return { id: payment.id, orderId: payment.orderId, amount: payment.amount.toString(),
+          currency: payment.currency, pallyBillId: payment.pallyBillId, status: payment.status };
+      },
       getRefundStatus: getPallyRefundStatus,
       markRefund: async (paymentId, refundAmount) => prisma.$transaction(async tx => {
         const payment = await tx.payment.findUnique({ where: { id: paymentId }, include: { order: { select: { fulfillmentStatus: true } } } });
