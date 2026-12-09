@@ -313,6 +313,34 @@ export function createApp(
       const code = result.reason === "invalid_signature" ? 401 : 409;
       return reply.code(code).send({ error: result.reason });
     } catch (error) {
+      const safePayload: Record<string, string> = {};
+      for (const key of ["OutSum", "InvId", "Status", "TrsId", "CurrencyIn", "PaymentMethod"]) {
+        const value = fields[key];
+        if (typeof value === "string" && value.length <= 256) safePayload[key] = value;
+      }
+      const signature = typeof fields.SignatureValue === "string" ? fields.SignatureValue : "";
+      const eventId = crypto.createHash("sha256").update(JSON.stringify({ safePayload, signature })).digest("hex");
+      const record: PallyWebhookRecord = {
+        id: eventId,
+        orderId: safePayload.InvId || null,
+        transactionId: safePayload.TrsId || null,
+        callbackStatus: safePayload.Status || null,
+        verificationStatus: "PROCESSING_ERROR",
+        reason: error instanceof Error ? error.name : "UNKNOWN_ERROR",
+        processedAt: new Date(),
+        payload: safePayload,
+      };
+      try {
+        if (options.persistPallyWebhookEvent) await options.persistPallyWebhookEvent(record);
+        else {
+          try { await prisma.pallyWebhookEvent.create({ data: record }); }
+          catch (persistError) {
+            if (!(persistError && typeof persistError === "object" && "code" in persistError && persistError.code === "P2002")) throw persistError;
+          }
+        }
+      } catch (persistError) {
+        req.log.error({ err: persistError }, "Failed to persist Pally processing error");
+      }
       req.log.error({ err: error }, "Failed to confirm or record Pally postback");
       return reply.code(503).send({ error: "Could not confirm payment" });
     }
