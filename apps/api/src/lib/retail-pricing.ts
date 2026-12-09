@@ -69,7 +69,7 @@ export function getRecommendedMarkup(
   const name = typeof options.name === "string" ? options.name : "";
   const dailyGb = positiveNumber(attributes.daily_quota_gb ?? attributes.internet_gb_per_day);
   const isDailyQuota = dailyGb !== null
-    || /\/день\b|\bв день\b|\bper day\b|\bdaily\b/i.test(name)
+    || /\/день(?:\s|$)|в\s+день|per\s+day|daily/i.test(name)
     || attributes.quota_period === "day"
     || attributes.data_limit_period === "day";
   const gb = positiveNumber(internetGb);
