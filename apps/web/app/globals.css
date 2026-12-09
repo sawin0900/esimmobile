@@ -1420,3 +1420,23 @@ button, input, select { font: inherit; }
 .adminCatalogWorkspace .adminPager { padding-top:16px; }
 @media(max-width:900px) { .adminCatalogFilters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:700px) { .adminCatalogWorkspace .adminMetrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.adminCatalogFilters { grid-template-columns:1fr; }.adminCatalogControl .adminPanelHeading { flex-direction:row; }.adminCatalogControl .adminPanelHeading button { flex:0 0 auto; } }
+
+
+/* Independent payment provider controls */
+.adminProviderGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:18px; }
+.adminProviderCard { min-width:0; padding:18px; border:1px solid #e8e9f2; border-radius:14px; background:linear-gradient(180deg,#fff,#fbfbff); }
+.adminProviderHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.adminProviderHeading h3 { margin:5px 0 0; font-size:21px; }
+.adminProviderStatus { padding:6px 9px; border-radius:20px; font-size:10px; font-weight:850; }
+.adminProviderStatus.isReady { color:#147a58; background:#e9f8f1; }
+.adminProviderStatus.isMissing { color:#986a1b; background:#fff5df; }
+.adminProviderToggle { display:flex; align-items:center; gap:12px; margin-top:16px; padding:13px; border:1px solid #e8e7f2; border-radius:11px; background:#faf9ff; cursor:pointer; }
+.adminProviderToggle input { width:18px; height:18px; accent-color:#5b43df; }
+.adminProviderToggle span,.adminProviderToggle strong,.adminProviderToggle small { display:block; }
+.adminProviderToggle strong { font-size:12px; }.adminProviderToggle small { margin-top:4px; color:#85859a; font-size:10px; }
+.adminProviderToggle input:disabled { cursor:not-allowed; }
+.adminProviderWarning { margin:12px 0 0; color:#a16c20; font-size:11px; line-height:1.5; }
+.adminProviderEffective { margin:12px 0 0; color:#66657e; font-size:11px; line-height:1.5; }
+.adminPaymentProviders .adminPanelHeading button { padding:9px 12px; border:1px solid #e3e1f1; border-radius:9px; color:#51459d; background:#fff; font-size:11px; font-weight:800; cursor:pointer; }
+.adminPaymentProviders .adminPanelHeading button:disabled { opacity:.5; cursor:wait; }
+@media(max-width:850px) { .adminProviderGrid { grid-template-columns:1fr; } }
