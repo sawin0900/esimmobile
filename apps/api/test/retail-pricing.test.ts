@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   applyRetailPricing,
   calculateRetailPrice,
-  getRetailPriceConfig,
+  getRetailPriceConfig,\n  getRecommendedMarkup,\n  calculateRecommendedRetailPrice,
 } from "../src/lib/retail-pricing";
 
 test("applies the default 15 percent markup and rounds up to whole rubles", () => {
@@ -36,4 +36,21 @@ test("replaces the supplier price with the retail price without mutating the sou
   const priced = applyRetailPricing(source, { markupPercent: 15, maxMarkupPercent: 30 });
   assert.equal(priced.price, 288);
   assert.equal(source.price, 250);
+});
+
+
+test("recommends tiered admin markups at the agreed data thresholds", () => {
+  assert.deepEqual(getRecommendedMarkup(3), { markupPercent: 125, tier: "small", label: "Маленький пакет · до 3 ГБ" });
+  assert.deepEqual(getRecommendedMarkup("3.1"), { markupPercent: 85, tier: "medium", label: "Средний пакет · 3–10 ГБ" });
+  assert.equal(getRecommendedMarkup(10).markupPercent, 85);
+  assert.equal(getRecommendedMarkup(10.1).markupPercent, 52.5);
+  assert.equal(getRecommendedMarkup(undefined).markupPercent, 85);
+});
+
+test("calculates recommended admin prices and profit preview with upward whole-ruble rounding", () => {
+  assert.equal(calculateRecommendedRetailPrice(200, 125), 450);
+  assert.equal(calculateRecommendedRetailPrice(200, 85), 370);
+  assert.equal(calculateRecommendedRetailPrice(200, 52.5), 305);
+  assert.throws(() => calculateRecommendedRetailPrice(0, 125));
+  assert.throws(() => calculateRecommendedRetailPrice(100, 201));
 });
