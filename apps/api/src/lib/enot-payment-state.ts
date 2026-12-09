@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { prisma } from "./auth";
+import { isAtLeastAmount } from "./full-payment";
 
 type EnotPaidInput = { credited: string | null; payTime: string | null };
 
@@ -89,7 +90,6 @@ export function createEnotMarkPaidHandler(db: PrismaClient = prisma) {
  */
 export function createEnotMarkRefundHandler(db: PrismaClient = prisma) {
   return async (paymentId: string, refundAmount: string | null): Promise<"REFUNDED" | "REFUND_REVIEW" | "ALREADY_PROCESSED"> => {
-    const { isAtLeastAmount } = await import("./full-payment");
     return db.$transaction(async tx => {
       await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;
       const payment = await tx.payment.findUnique({
