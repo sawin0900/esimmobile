@@ -44,11 +44,13 @@ export function createPallyClient(options: {
   apiToken?: string;
   shopId?: string;
   fetchImpl?: FetchLike;
+  timeoutMs?: number;
 } = {}) {
   const baseUrl = options.baseUrl || DEFAULT_BASE;
   const apiToken = options.apiToken ?? process.env.PALLY_API_TOKEN ?? "";
   const shopId = options.shopId ?? process.env.PALLY_SHOP_ID ?? "";
   const fetchImpl = options.fetchImpl || fetch;
+  const timeoutMs = options.timeoutMs ?? 20000;
 
   function isConfigured() {
     return Boolean(apiToken && shopId);
@@ -61,21 +63,35 @@ export function createPallyClient(options: {
       throw error;
     }
     const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-    const response = await fetchImpl(new URL(path.replace(/^\/+/, ""), base), {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${apiToken}`,
-        Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
-        ...(init.headers || {}),
-      },
-    });
-    if (!response.ok) {
-      const error: any = new Error(`Pally API returned HTTP ${response.status}`);
-      error.statusCode = response.status >= 500 ? 502 : response.status;
-      throw error;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetchImpl(new URL(path.replace(/^\\/+/, ""), base), {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          Accept: "application/json",
+          ...(init.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+          ...(init.headers || {}),
+        },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const error: any = new Error(`Pally API returned HTTP ${response.status}`);
+        error.statusCode = response.status >= 500 ? 502 : response.status;
+        throw error;
+      }
+      return await response.json();
+    } catch (cause: any) {
+      if (cause?.name === "AbortError") {
+        const error: any = new Error("Pally API request timed out");
+        error.statusCode = 504;
+        throw error;
+      }
+      throw cause;
+    } finally {
+      clearTimeout(timeout);
     }
-    return response.json();
   }
 
   return {
