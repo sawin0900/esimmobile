@@ -260,7 +260,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       remoteAddress: "198.51.100.47",
       payload: { email },
     });
-    assert.equal(repeatedForgot.statusCode, 200);
+    assert.equal(repeatedForgot.statusCode, 202);
     assert.equal(resetEmailCount, 1);
     assert.equal(
       await prisma.passwordResetToken.findUnique({ where: { id: firstResetRecord.id } }) !== null,
