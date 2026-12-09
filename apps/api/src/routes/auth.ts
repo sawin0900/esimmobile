@@ -4,7 +4,10 @@ import { prisma, hashPassword, verifyPassword, randomToken, hashToken, createSes
 import { sendPasswordResetEmail, sendEmailVerificationEmail } from "../lib/mailer";
 
 const COOKIE = "esim_session";
-const WEEK = 7 * 24 * 60 * 60 * 1000;\nconst EMAIL_VERIFICATION_TTL = 24 * 60 * 60 * 1000;\n\ntype AuthRouteOptions = { sendVerificationEmail?: typeof sendEmailVerificationEmail };
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const EMAIL_VERIFICATION_TTL = 24 * 60 * 60 * 1000;
+
+type AuthRouteOptions = { sendVerificationEmail?: typeof sendEmailVerificationEmail };
 
 function cookieOpts(maxAge?: number) {
   return {
