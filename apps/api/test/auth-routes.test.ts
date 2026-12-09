@@ -56,6 +56,15 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.equal(duplicateRegistration.statusCode, registration.statusCode);
     assert.deepEqual(duplicateRegistration.json(), registration.json());
 
+    const loginBeforeVerification = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress: "198.51.100.39",
+      payload: { email, password },
+    });
+    assert.equal(loginBeforeVerification.statusCode, 401);
+    assert.equal(loginBeforeVerification.headers["set-cookie"], undefined);
+
     const verificationResponses = await Promise.all([1, 2].map(() => app.inject({
       method: "POST",
       url: "/api/auth/verify-email",
@@ -77,15 +86,6 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     });
     assert.equal(duplicateExistingRegistration.statusCode, registration.statusCode);
     assert.deepEqual(duplicateExistingRegistration.json(), registration.json());
-
-    const loginBeforeVerification = await app.inject({
-      method: "POST",
-      url: "/api/auth/login",
-      remoteAddress: "198.51.100.39",
-      payload: { email, password },
-    });
-    assert.equal(loginBeforeVerification.statusCode, 401);
-    assert.equal(loginBeforeVerification.headers["set-cookie"], undefined);
 
     const login = await app.inject({
       method: "POST",
