@@ -1,6 +1,6 @@
 # FoxReload webhook setup
 
-This receiver is prepared in the API but is not active in production until this pull request is reviewed, merged, deployed, and the database migration is applied.
+The receiver is implemented on `main`, but it is not considered active in production until the reviewed code is deployed, the required database migration is applied, the signing secret is configured, and the FoxReload dashboard webhook is registered. This document does not confirm that a production webhook is currently registered.
 
 ## Configure the signing secret
 
@@ -26,7 +26,7 @@ Only create the dashboard webhook after the receiver is deployed and reachable o
 - Persists each event in `FoxReloadWebhookEvent`, whose primary key is the provider event ID; duplicate deliveries are acknowledged without duplicate inserts.
 - Stores only the supplier order ID, local `idempotencyKey`, event metadata and status. It deliberately strips `items[].externalData` (LPA activation codes), ICCIDs and fulfillment notes from the event JSON. A later fulfillment worker must fetch the order by supplier ID and store customer activation data through a separate protected/encrypted path.
 - Returns 202 only after durable persistence, so FoxReload can retry on storage failures.
-- Does not create supplier orders, trigger payments, or deliver an eSIM. Fulfilment must be implemented separately after matching the supplier order to a verified paid customer order.
+- Does not create supplier orders, trigger payments, or deliver an eSIM by itself. A separate protected worker handles fulfillment only after matching the supplier order to a verified paid customer order; that worker is not scheduled in production.
 
 ## Database
 
