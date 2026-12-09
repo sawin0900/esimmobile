@@ -13,8 +13,12 @@ export default function DeleteAccountPage() {
     <>
       <Header />
       <main className="contentShell draftDocument">
-        <span className="sectionKicker">Аккаунт и данные</span>
+        <span className="sectionKicker">Черновик · правовая информация</span>
         <h1 className="contentTitle">Удаление аккаунта и данных</h1>
+        <div className="draftDocumentNotice" role="note">
+          <strong>Проект процедуры. Канал обращений, сроки обработки запросов и правила хранения данных необходимо подтвердить до публикации.</strong>
+          <p>Не используйте эту страницу как подтверждение утверждённого порядка удаления или сроков хранения.</p>
+        </div>
         <p>Вы можете обратиться с запросом на удаление аккаунта eSIM Mobile и связанных с ним персональных данных.</p>
 
         <h2>Как подать запрос</h2>
