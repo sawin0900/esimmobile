@@ -6,6 +6,9 @@ supplier orders, or run fulfillment.
 
 ## Website and legal information
 
+- [ ] Complete `docs/legal-sales-model.md`; obtain written FoxReload confirmation and a written review of the selected NPD/legal model before publishing sales terms or enabling checkout.
+- [ ] Keep sales blocked if the supplier contract, seller/merchant role, tax/receipt flow, refund responsibility, or personal-data transfer basis is unresolved.
+
 - [ ] Confirm the seller's legal identity and the applicable registration details.
 - [ ] Review the terms, privacy notice, consent wording, and account-deletion process
   with a qualified Russian legal specialist.
