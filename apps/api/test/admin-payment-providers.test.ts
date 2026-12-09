@@ -58,8 +58,10 @@ test("admin can persist a disabled provider and an audit event while provider cr
       enabled: false,
       checkoutEnabled: false,
     });
-    assert.equal(savedSettings?.pallyEnabled, false);
-    assert.equal(savedSettings?.enotEnabled, false);
+    const persistedSettings = savedSettings as Record<string, unknown> | null;
+    assert.ok(persistedSettings);
+    assert.equal(persistedSettings.pallyEnabled, false);
+    assert.equal(persistedSettings.enotEnabled, false);
     assert.equal(auditEvents.length, 1);
     assert.equal(auditEvents[0].action, "PAYMENT_PROVIDER_TOGGLE_UPDATED");
     assert.equal(auditEvents[0].entityId, "PALLY");
