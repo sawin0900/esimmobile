@@ -31,11 +31,13 @@ export default function CatalogClient({
   products,
   meta,
   initialQuery = "",
+  initialCountry = "",
   initialStatus = "success",
 }: {
   products: Product[];
   meta?: { fetched?: number; excluded?: number };
   initialQuery?: string;
+  initialCountry?: string;
   initialStatus?: "success" | "error";
 }) {
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(products);
@@ -43,7 +45,7 @@ export default function CatalogClient({
   const [loadStatus, setLoadStatus] = useState<"loading" | "success" | "error">(initialStatus);
   const [isRetrying, setIsRetrying] = useState(false);
   const [q, setQ] = useState(initialQuery);
-  const [country, setCountry] = useState("");
+  const [country, setCountry] = useState(initialCountry.toUpperCase());
   const [scope, setScope] = useState<"all" | "country" | "region">("all");
   const [type, setType] = useState<"all" | "normal" | "unlimited">("all");
   const [sort, setSort] = useState<"price-asc" | "price-desc" | "gb-desc" | "days-desc">("price-asc");
