@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import testFn from "node:test";
+import { test } from "node:test";
 import Fastify from "fastify";
 import { supportRoutes } from "../src/routes/support";
 
 function makeTicket(overrides: Record<string, unknown> = {}) {
-  return {
+  const ticket = {
     id: "ticket_test_123",
     email: "traveler@example.com",
     subject: "Вопрос по каталогу",
@@ -13,11 +13,11 @@ function makeTicket(overrides: Record<string, unknown> = {}) {
     status: "NEW",
     adminNote: null,
     createdAt: new Date("2026-12-10T00:00:00.000Z"),
-    ...overrides,
   };
+  return { ...ticket, ...overrides } as typeof ticket;
 }
 
-testFn("public support endpoint validates input and creates a ticket", async () => {
+test("public support endpoint validates input and creates a ticket", async () => {
   const created: unknown[] = [];
   const app = Fastify();
   await app.register(supportRoutes, {
@@ -59,7 +59,7 @@ testFn("public support endpoint validates input and creates a ticket", async () 
   }
 });
 
-testFn("admin support endpoints require an authenticated administrator", async () => {
+test("admin support endpoints require an authenticated administrator", async () => {
   const app = Fastify();
   await app.register(supportRoutes, {
     authenticateAdmin: async (_request, reply) => {
@@ -80,7 +80,7 @@ testFn("admin support endpoints require an authenticated administrator", async (
   }
 });
 
-testFn("admin support endpoints list and update tickets through the store", async () => {
+test("admin support endpoints list and update tickets through the store", async () => {
   let saved: unknown = null;
   const app = Fastify();
   await app.register(supportRoutes, {
