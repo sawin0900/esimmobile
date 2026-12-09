@@ -47,7 +47,7 @@ test("routes a confirmed partial refund to manual review", async () => {
 test("rejects forged, malformed, mismatched and unconfirmed refund callbacks without state changes", async () => {
   const cases = [
     { fields: { ...signed(), SignatureValue: "0".repeat(32) }, reason: "invalid_signature" },
-    { fields: signed({ Amount: "not-money" }), reason: "invalid_signature" },
+    { fields: signed({ Amount: "not-money" }), reason: "invalid_fields" },
     { fields: signed({ BillId: "other-bill" }), reason: "refund_payment_mismatch" },
   ];
   for (const item of cases) {
