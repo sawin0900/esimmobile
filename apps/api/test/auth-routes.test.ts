@@ -19,8 +19,16 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   const ownerPassword = "OwnerChosenPass456";
   let userId: string | undefined;
   let verificationToken = "";
+  let resetEmailStarted = false;
+  let releaseResetEmail: (() => void) | undefined;
   const app = createApp(services, { logger: false });
-  app.register(authRoutes, { sendVerificationEmail: async (_to, token) => { verificationToken = token; } });
+  app.register(authRoutes, {
+    sendVerificationEmail: async (_to, token) => { verificationToken = token; },
+    sendPasswordResetEmail: async () => {
+      resetEmailStarted = true;
+      await new Promise<void>(resolve => { releaseResetEmail = resolve; });
+    },
+  });
 
   try {
     const invalidRegistration = await app.inject({
@@ -138,6 +146,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.deepEqual(esims.json(), { items: [] });
     assert.equal(esims.headers["cache-control"], "no-store, private");
 
+    const forgotMessage = "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.";
     const forgotUnknown = await app.inject({
       method: "POST",
       url: "/api/auth/forgot-password",
@@ -145,10 +154,19 @@ test("auth routes cover registration, login, reset responses, and authenticated 
       payload: { email: "unknown-" + suffix + "@example.com" },
     });
     assert.equal(forgotUnknown.statusCode, 200);
-    assert.equal(
-      forgotUnknown.json().message,
-      "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.",
-    );
+    assert.equal(forgotUnknown.json().message, forgotMessage);
+
+    const forgotExisting = await app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      remoteAddress: "198.51.100.43",
+      payload: { email },
+    });
+    assert.equal(forgotExisting.statusCode, 200);
+    assert.deepEqual(forgotExisting.json(), forgotUnknown.json());
+    assert.equal(resetEmailStarted, true);
+    // The test mailer deliberately remains pending: the HTTP response must not wait for SMTP.
+    releaseResetEmail?.();
 
     const invalidReset = await app.inject({
       method: "POST",
