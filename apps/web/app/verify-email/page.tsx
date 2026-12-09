@@ -19,7 +19,7 @@ export default function VerifyEmailPage() {
       setMessage("Ссылка недействительна или срок её действия истёк.");
       return;
     }
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\\d/.test(password)) {
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
       setMessage("Пароль должен содержать минимум 8 символов, буквы и цифры.");
       return;
     }
