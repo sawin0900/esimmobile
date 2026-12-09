@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
+import AdminSidebar from "@/components/AdminSidebar";
 import {useParams} from "next/navigation";
 type Order={id:string;status:string;total:string|null;productName:string|null;quantity:number;fulfillmentStatus:string;createdAt:string;payment:{status:string;amount:string;currency:string;paidAt:string|null}|null;esims:{id:string;status:string;remoteItemId:string|null;createdAt:string}[]};
 type User={id:string;email:string;name:string|null;createdAt:string;updatedAt:string;agreedAt:string|null;blockedAt:string|null;blockedReason:string|null;orders:Order[];esims:{id:string;orderId:string|null;status:string;remoteItemId:string|null;createdAt:string}[]};
@@ -12,7 +13,7 @@ export default function AdminUserDetailsPage(){
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/admin/users/"+encodeURIComponent(id),{credentials:"include",cache:"no-store"});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||"Не удалось загрузить пользователя");setUser(b);setReason(b.blockedReason||"");}catch(e){setError(e instanceof Error?e.message:"Ошибка загрузки");}finally{setLoading(false);}},[id]);
  useEffect(()=>{void load();},[load]);
  async function changeStatus(blocked:boolean){if(!window.confirm(blocked?"Заблокировать аккаунт? Все активные сессии будут завершены.":"Разблокировать аккаунт?"))return;setSaving(true);setError("");try{const r=await fetch("/api/admin/users/"+encodeURIComponent(id)+"/status",{method:"PATCH",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({blocked,reason})});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||"Не удалось изменить статус");await load();}catch(e){setError(e instanceof Error?e.message:"Ошибка изменения статуса");}finally{setSaving(false);}}
- return <main className="adminPage"><section className="adminMain adminUserDetail"><header className="adminTopbar"><div><span className="adminEyebrow">ESIM MOBILE / ADMIN / USERS</span><h1>Карточка пользователя</h1></div><Link href="/admin">← В админ-панель</Link></header>
+ return <main className="adminPage"><AdminSidebar /><section className="adminMain adminUserDetail"><header className="adminTopbar"><div><span className="adminEyebrow">ESIM MOBILE / ADMIN / USERS</span><h1>Карточка пользователя</h1></div><Link href="/admin">← В админ-панель</Link></header>
  {error&&<div className="adminAlert" role="alert">{error}</div>}{loading&&<div className="adminLoading">Загружаем данные…</div>}
  {!loading&&user&&<><section className="adminPanel"><div className="adminPanelHeading"><div><h2>{user.name||"Без имени"}</h2><p>{user.email}</p></div><strong className={user.blockedAt?"adminUserBlocked":"adminUserActive"}>{user.blockedAt?"Заблокирован":"Активен"}</strong></div>
  <div className="adminUserFacts"><span>ID: {user.id}</span><span>Регистрация: {date(user.createdAt)}</span><span>Согласие: {date(user.agreedAt)}</span></div>
