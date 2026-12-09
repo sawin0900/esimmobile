@@ -96,12 +96,6 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     const genericMessage = "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.";
-    // Hash the normalized email so raw addresses are never used as rate-limit keys.
-    // Keep the response indistinguishable to avoid exposing account existence.
-    if (!rateLimit(`forgot-email:${hashToken(email)}`, 3, 900000)) {
-      return { ok: true, message: genericMessage };
-    }
-
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (user) {
