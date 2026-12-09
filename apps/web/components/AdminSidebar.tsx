@@ -12,6 +12,7 @@ const links = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const activeHref = pathname === "/admin" || pathname.startsWith("/admin/users/") ? "/admin" : pathname;
 
   return (
     <aside className="adminSidebar">
@@ -22,8 +23,8 @@ export default function AdminSidebar() {
           <Link
             key={link.href}
             href={link.href}
-            className={pathname === link.href ? "isActive" : ""}
-            aria-current={pathname === link.href ? "page" : undefined}
+            className={activeHref === link.href ? "isActive" : ""}
+            aria-current={activeHref === link.href ? "page" : undefined}
           >
             {link.label}
           </Link>
