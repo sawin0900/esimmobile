@@ -1242,3 +1242,152 @@ button, input, select { font: inherit; }
   .draftDocument .faqList summary { padding: 15px 42px 15px 15px; }
   .draftDocument .faqList details p { padding: 0 15px 16px; }
 }
+
+
+/* Site-wide content typography and spacing */
+.contentShell {
+  min-height: 48vh;
+}
+.draftDocument {
+  color: #34354d;
+  font-size: 15px;
+  line-height: 1.78;
+}
+.draftDocument > .sectionKicker {
+  margin-bottom: 12px;
+}
+.draftDocument > .contentTitle {
+  max-width: 820px;
+  margin: 0 0 20px;
+  color: #20203d;
+  font-size: clamp(30px, 4vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.draftDocument > p {
+  max-width: 72ch;
+  margin: 0 0 17px;
+  color: #5f6074;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.draftDocument > h2 {
+  max-width: 780px;
+  margin: 38px 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #ececf4;
+  color: #252542;
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -.45px;
+  text-wrap: balance;
+}
+.draftDocument > h3 {
+  max-width: 760px;
+  margin: 25px 0 9px;
+  color: #33334f;
+  font-size: 17px;
+  line-height: 1.4;
+  letter-spacing: -.2px;
+}
+.draftDocument > h2 + p,
+.draftDocument > h3 + p {
+  margin-top: 0;
+}
+.draftDocument > ul,
+.draftDocument > ol {
+  max-width: 74ch;
+  margin: 12px 0 22px;
+  padding-left: 27px;
+  color: #5f6074;
+}
+.draftDocument > ul { list-style: disc; }
+.draftDocument > ol { list-style: decimal; }
+.draftDocument > ul li,
+.draftDocument > ol li {
+  padding-left: 5px;
+  margin: 0 0 10px;
+  line-height: 1.75;
+}
+.draftDocument > ul li::marker { color: #7866df; }
+.draftDocument > ol li::marker { color: #6752d9; font-weight: 800; }
+.draftDocument strong { color: #34334f; }
+.draftDocument a:not(.primaryLink) {
+  color: #5944cf;
+  font-weight: 750;
+  text-decoration: underline;
+  text-decoration-color: rgba(89,68,207,.28);
+  text-underline-offset: 3px;
+}
+.draftDocument a:not(.primaryLink):hover {
+  color: #3927a8;
+  text-decoration-color: currentColor;
+}
+.draftDocument code {
+  display: inline-block;
+  border: 1px solid #e8e5f7;
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: #4c3bb0;
+  background: #f7f5ff;
+  font-size: .92em;
+  overflow-wrap: anywhere;
+}
+.draftDocumentNotice {
+  margin: 22px 0 28px;
+  padding: 20px 22px;
+  line-height: 1.7;
+}
+.draftDocumentNotice strong {
+  display: block;
+  line-height: 1.5;
+}
+.draftDocumentNotice p {
+  margin: 8px 0 0;
+  line-height: 1.7;
+}
+.draftDocumentNotice p + p { margin-top: 10px; }
+.faqStandalone {
+  max-width: 820px;
+  margin: 26px 0 30px;
+}
+.faqStandalone details { padding-left: 20px; padding-right: 20px; }
+.faqStandalone summary { min-height: 64px; line-height: 1.45; }
+.faqStandalone details p { padding-top: 2px; line-height: 1.75; }
+.contentShell > .supportFormPanel { max-width: 760px; }
+.contentShell > .supportFormPanel h2 { margin-top: 0; border: 0; padding: 0; }
+.siteFooter .footerColumn:last-child { display: flex; }
+.footerColumn span { line-height: 1.6; overflow-wrap: anywhere; }
+.benefitsGrid p,
+.howSteps p,
+.trustSection p,
+.guideGrid p,
+.faqHeading > p,
+.faqList details p { line-height: 1.7; }
+.howSteps p { font-size: 12px; }
+.benefitsGrid p { font-size: 13px; }
+@media (max-width: 820px) {
+  .draftDocument { font-size: 14px; }
+  .draftDocument > h2 { margin-top: 32px; font-size: 20px; }
+  .draftDocument > h3 { margin-top: 22px; font-size: 16px; }
+  .draftDocument > p { font-size: 14px; line-height: 1.75; }
+  .draftDocument > ul,
+  .draftDocument > ol { padding-left: 23px; }
+  .draftDocumentNotice { padding: 17px 18px; }
+}
+@media (max-width: 480px) {
+  .draftDocument > .contentTitle { margin-bottom: 16px; font-size: 29px; line-height: 1.15; }
+  .draftDocument > h2 { margin-top: 28px; margin-bottom: 11px; padding-bottom: 8px; font-size: 19px; }
+  .draftDocument > h3 { margin-top: 20px; font-size: 15px; }
+  .draftDocument > p { margin-bottom: 14px; font-size: 14px; line-height: 1.72; }
+  .draftDocument > ul,
+  .draftDocument > ol { margin: 10px 0 18px; padding-left: 21px; }
+  .draftDocument > ul li,
+  .draftDocument > ol li { margin-bottom: 8px; line-height: 1.68; }
+  .draftDocumentNotice { margin: 18px 0 23px; padding: 15px; border-radius: 13px; }
+  .faqStandalone { gap: 8px; }
+  .faqStandalone details { padding-left: 14px; padding-right: 14px; }
+  .faqStandalone summary { min-height: 58px; font-size: 13px; }
+  .siteFooter .footerColumn:last-child { display: flex; }
+}
