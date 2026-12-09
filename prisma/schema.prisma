@@ -13,6 +13,7 @@ model User {
   name          String?
   passwordHash  String
   agreedAt      DateTime?
+  emailVerifiedAt DateTime?
   blockedAt     DateTime?
   blockedReason String?
   createdAt     DateTime  @default(now())
@@ -20,6 +21,20 @@ model User {
   sessions      Session[]
   resetTokens   PasswordResetToken[]
   orders        Order[]
+}
+
+model PendingRegistration {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  agreedAt     DateTime
+  tokenHash    String   @unique
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 model Session {
