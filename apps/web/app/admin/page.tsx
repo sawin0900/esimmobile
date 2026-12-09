@@ -83,17 +83,38 @@ function CatalogPricingEditor({ row, onSaved }: { row: Row; onSaved: () => void 
   const supplierPrice = Number(row.supplierPrice);
   const initialMarkup = row.pricingDraft?.markupPercent ?? String(row.recommendedMarkupPercent ?? 85);
   const [markup, setMarkup] = useState(String(initialMarkup));
+  const [paymentMethod, setPaymentMethod] = useState("sbp");
+  const [usdtRubRate, setUsdtRubRate] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const preview = Number.isFinite(Number(markup)) && Number(markup) >= 0 ? Math.ceil(supplierPrice * (1 + Number(markup) / 100)) : null;
+  const rate = Number(usdtRubRate);
+  const validRate = paymentMethod === "sbp" || (Number.isFinite(rate) && rate > 0);
+  const targetProfit = supplierPrice * Number(markup) / 100;
+  const feePreview = (() => {
+    if (!Number.isFinite(supplierPrice) || !Number.isFinite(Number(markup)) || Number(markup) < 0 || Number(markup) > 200 || !validRate) return null;
+    const min = paymentMethod === "sbp" ? 10 : paymentMethod === "usdt_trc20" ? 400 : 10000;
+    const max = paymentMethod === "sbp" ? 50000 : 1000000;
+    let price = Math.ceil(supplierPrice + targetProfit);
+    let receive = 0, payout = 0, net = 0;
+    for (let i = 0; i < 10000; i++) {
+      receive = Math.ceil(((paymentMethod === "sbp" ? price * 0.065 + 2 : price * 0.03 + (paymentMethod === "usdt_trc20" ? 1 : 4) * rate) - 1e-9) * 100) / 100;
+      payout = paymentMethod === "sbp"
+        ? Math.max(30, Math.ceil((price * 0.025 + 50 - 1e-9) * 100) / 100)
+        : Math.ceil((price * 0.02 + 3.5 * rate - 1e-9) * 100) / 100;
+      net = Math.ceil((price - supplierPrice - receive - payout - 1e-9) * 100) / 100;
+      if (net + 1e-7 >= targetProfit) break;
+      price++;
+    }
+    return { price, receive, payout, net, min, max, valid: price >= min && price <= max };
+  })();
   async function save() {
     setSaving(true); setError(""); setMessage("");
     try {
       const response = await fetch("/api/admin/catalog/" + encodeURIComponent(row.id) + "/pricing-draft", {
         method: "PUT", credentials: "include", cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productName: row.name, supplierPrice, markupPercent: Number(markup) }),
+        body: JSON.stringify({ productName: row.name, supplierPrice, markupPercent: Number(markup), paymentMethod, usdtRubRate: paymentMethod === "sbp" ? undefined : rate }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || "Не удалось сохранить черновик");
@@ -102,7 +123,15 @@ function CatalogPricingEditor({ row, onSaved }: { row: Row; onSaved: () => void 
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка сохранения"); }
     finally { setSaving(false); }
   }
-  return <div className="adminPriceEditor"><div><input aria-label={"Наценка для " + row.name} inputMode="decimal" value={markup} onChange={event => setMarkup(event.target.value)} /><small>Наценка, % · {row.markupTierLabel || "Рекомендация"}</small></div><strong>{preview == null ? "—" : money(preview)}</strong><small>Прибыль до комиссии: {preview == null ? "—" : money(preview - supplierPrice)}</small><button type="button" onClick={save} disabled={saving || preview == null || Number(markup) > 200}>{saving ? "Сохраняем…" : "Сохранить черновик"}</button>{message && <small>{message}</small>}{error && <small className="adminErrorText">{error}</small>}</div>;
+  return <div className="adminPriceEditor">
+    <div><input aria-label={"Наценка для " + row.name} inputMode="decimal" value={markup} onChange={event => setMarkup(event.target.value)} /><small>Целевая наценка, % · {row.markupTierLabel || "Рекомендация"}</small></div>
+    <label>Способ оплаты<select value={paymentMethod} onChange={event => setPaymentMethod(event.target.value)}><option value="sbp">СБП · 6,5% + 2 ₽</option><option value="usdt_trc20">USDT TRC20 · 3% + 1 USDT</option><option value="usdt_erc20">USDT ERC20 · 3% + 4 USDT</option></select></label>
+    {paymentMethod !== "sbp" && <label>Курс USDT/RUB<input type="number" min="0.01" step="0.01" value={usdtRubRate} onChange={event => setUsdtRubRate(event.target.value)} placeholder="Укажите актуальный курс" /></label>}
+    <strong>{feePreview ? money(feePreview.price) : "—"}</strong>
+    {feePreview && <><small>Комиссия приёма: {money(feePreview.receive)}</small><small>Резерв на вывод: {money(feePreview.payout)}</small><small>Всего комиссии: {money(feePreview.receive + feePreview.payout)}</small><small>Прибыль после комиссий: {money(feePreview.net)} · целевая: {money(targetProfit)}</small><small>{feePreview.valid ? "В пределах лимитов платёжной системы" : "Цена вне лимитов выбранного способа оплаты"}</small></>}
+    <button type="button" onClick={save} disabled={saving || !feePreview || !feePreview.valid}>{saving ? "Сохраняем…" : "Сохранить черновик"}</button>
+    {message && <small>{message}</small>}{error && <small className="adminErrorText">{error}</small>}
+  </div>;
 }
 
 function PallyWebhookList() {

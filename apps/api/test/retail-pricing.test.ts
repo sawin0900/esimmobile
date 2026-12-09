@@ -6,6 +6,7 @@ import {
   getRetailPriceConfig,
   getRecommendedMarkup,
   calculateRecommendedRetailPrice,
+  calculatePaymentAwarePrice,
 } from "../src/lib/retail-pricing";
 
 test("applies the default 15 percent markup and rounds up to whole rubles", () => {
@@ -70,4 +71,29 @@ test("prices daily-quota eSIM by validity instead of treating daily allowance as
   assert.equal(product(365).tier, "daily");
   assert.equal(getRecommendedMarkup(2, { name: "Daily data 2GB per day", attributes: { validity_days: 30 } }).markupPercent, 10);
   assert.equal(getRecommendedMarkup(2, { name: "2 GB data bundle", attributes: { validity_days: 30 } }).markupPercent, 125);
+});
+
+
+test("calculates retail price that preserves the target markup after SBP acceptance and withdrawal fees", () => {
+  const result = calculatePaymentAwarePrice(500, 20, "sbp");
+  assert.ok(result.netProfit >= result.targetProfit);
+  assert.equal(result.receivingFee, Math.ceil((result.retailPrice * 0.065 + 2) * 100) / 100);
+  assert.equal(result.withdrawalFee, Math.ceil((result.retailPrice * 0.025 + 50) * 100) / 100);
+  assert.equal(result.isWithinPaymentLimits, true);
+});
+
+test("calculates TRC20 and ERC20 fees using the supplied USDT/RUB rate", () => {
+  const trc = calculatePaymentAwarePrice(500, 20, "usdt_trc20", 100);
+  const erc = calculatePaymentAwarePrice(10000, 20, "usdt_erc20", 100);
+  assert.ok(trc.netProfit >= trc.targetProfit);
+  assert.ok(erc.netProfit >= erc.targetProfit);
+  assert.equal(trc.receivingFee, Math.ceil((trc.retailPrice * 0.03 + 100) * 100) / 100);
+  assert.equal(erc.receivingFee, Math.ceil((erc.retailPrice * 0.03 + 400) * 100) / 100);
+  assert.throws(() => calculatePaymentAwarePrice(500, 20, "usdt_trc20", 0), /курс USDT\/RUB/);
+});
+
+test("reports payment provider minimum and maximum amount restrictions", () => {
+  assert.equal(calculatePaymentAwarePrice(50, 20, "sbp").isWithinPaymentLimits, true);
+  assert.equal(calculatePaymentAwarePrice(50, 20, "usdt_trc20", 1).isWithinPaymentLimits, false);
+  assert.equal(calculatePaymentAwarePrice(500, 20, "usdt_erc20", 1).isWithinPaymentLimits, false);
 });
