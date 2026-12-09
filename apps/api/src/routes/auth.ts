@@ -57,8 +57,7 @@ export async function authRoutes(app: FastifyInstance) {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !(await verifyPassword(password, user.passwordHash)))
       return reply.code(401).send({ error: "Неверный email или пароль" });
-    const token = randomToken();
-    await prisma.session.create({ data: { token, userId: user.id, expiresAt: new Date(Date.now() + WEEK) } });
+    const token = await createSession(user.id, new Date(Date.now() + WEEK));
     reply.setCookie(COOKIE, token, cookieOpts());
     return { ok: true, user: { id: user.id, email: user.email, name: user.name } };
   });
