@@ -110,3 +110,23 @@ test("rejects unconfigured Pally and invalid or non-HTTPS bill inputs before net
   assert.throws(() => configured.createBill({ ...base, successUrl: "http://esimmobile.ru/payment/success" }), /HTTPS/);
   assert.equal(calls, 0);
 });
+
+
+test("times out stalled Pally API requests with a gateway timeout", async () => {
+  const client = createPallyClient({
+    apiToken: "test-pally-token",
+    shopId: "shop-123",
+    timeoutMs: 5,
+    fetchImpl: async (_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => {
+        const error = new Error("aborted");
+        error.name = "AbortError";
+        reject(error);
+      });
+    }),
+  });
+  await assert.rejects(
+    () => client.getPaymentStatus("bill-123"),
+    (error: any) => error.statusCode === 504 && /timed out/.test(error.message),
+  );
+});
