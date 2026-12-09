@@ -80,7 +80,7 @@ export async function adminRoutes(app: FastifyInstance) {
       }),
       prisma.foxReloadWebhookEvent.count({ where: { status: { in: ["FAILED", "REVIEW"] } } }),
       prisma.foxReloadWebhookEvent.count({ where: { status: { in: ["RECEIVED", "PROCESSING"] } } }),
-      prisma.pallyWebhookEvent.count({ where: { verificationStatus: "REJECTED" } }),
+      prisma.pallyWebhookEvent.count({ where: { verificationStatus: { in: ["REJECTED", "PROCESSING_ERROR"] } } }),
     ]);
     return {
       totals: {
