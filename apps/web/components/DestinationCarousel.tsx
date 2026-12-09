@@ -47,7 +47,6 @@ export default function DestinationCarousel({ destinations }: { destinations: De
     const track = trackRef.current;
     if (!track) return;
     dragRef.current = { active: true, startX: event.clientX, scrollLeft: track.scrollLeft, moved: false };
-    track.setPointerCapture(event.pointerId);
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -60,8 +59,6 @@ export default function DestinationCarousel({ destinations }: { destinations: De
   };
 
   const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    const track = trackRef.current;
-    if (track?.hasPointerCapture(event.pointerId)) track.releasePointerCapture(event.pointerId);
     dragRef.current.active = false;
   };
 
@@ -97,7 +94,7 @@ export default function DestinationCarousel({ destinations }: { destinations: De
         {destinations.map((destination) => (
           <Link
             key={destination.name}
-            href={`/catalog?q=${encodeURIComponent(destination.name)}`}
+            href={`/catalog?country=${encodeURIComponent(destination.code)}`}
             className="destinationCard"
             draggable={false}
           >
