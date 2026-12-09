@@ -4,7 +4,7 @@ ALTER TABLE "Payment"
   ADD COLUMN "enotService" TEXT,
   ADD COLUMN "enotCredited" DECIMAL(12,2),
   ADD COLUMN "enotCommissionAmount" DECIMAL(12,2),
-  ADD COLUMN "enotPayTime" TIMESTAMP(3);
+  ADD COLUMN "enotPayTime" TEXT;
 
 CREATE UNIQUE INDEX "Payment_enotInvoiceId_key" ON "Payment"("enotInvoiceId");
 
