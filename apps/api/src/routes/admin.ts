@@ -316,12 +316,16 @@ export async function adminRoutes(app: FastifyInstance) {
       : new Date(to.getTime() - 29 * 24 * 60 * 60 * 1000);
     const from = new Date(Math.max(requestedFrom.getTime(), to.getTime() - 89 * 24 * 60 * 60 * 1000));
     if (from > to) return reply.code(400).send({ error: "Некорректный диапазон дат" });
-    const [totalPaidCount, payments] = await Promise.all([\n      prisma.payment.count({ where: { status: "PAID", currency: "RUB", paidAt: { gte: from, lte: to } } }),\n      prisma.payment.findMany({
-      where: { status: "PAID", currency: "RUB", paidAt: { gte: from, lte: to } },
-      select: { amount: true, currency: true, paidAt: true, order: { select: { total: true, supplierCost: true } } },
-      orderBy: { paidAt: "asc" },
-      take: 10000,
-    });
+    const financeWhere = { status: "PAID", currency: "RUB", paidAt: { gte: from, lte: to } };
+    const [totalPaidCount, payments] = await Promise.all([
+      prisma.payment.count({ where: financeWhere }),
+      prisma.payment.findMany({
+        where: financeWhere,
+        select: { amount: true, currency: true, paidAt: true, order: { select: { total: true, supplierCost: true } } },
+        orderBy: { paidAt: "asc" },
+        take: 10000,
+      }),
+    ]);
     const days = new Map<string, { revenue: number; supplierCost: number; paidCount: number; missingCostCount: number }>();
     let revenue = 0;
     let supplierCost = 0;
