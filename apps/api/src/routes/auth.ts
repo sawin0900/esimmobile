@@ -190,7 +190,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     try {
       await prisma.$transaction(async tx => {
         const claimed = await tx.pendingRegistration.updateMany({
-          where: { id: pending.id, usedAt: null, expiresAt: { gt: now } },
+          where: { id: pending.id, tokenHash, usedAt: null, expiresAt: { gt: now } },
           data: { usedAt: now },
         });
         if (claimed.count !== 1) throw new Error("EMAIL_VERIFICATION_TOKEN_ALREADY_USED");
