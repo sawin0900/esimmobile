@@ -21,6 +21,7 @@ test("does not automatically reclaim REVIEW webhook events", async () => {
 test("does not persist activation data if the payment is no longer fully confirmed", async () => {
   let creates = 0;
   let orderUpdated = false;
+  const lockCalls: string[] = [];
   const db: any = {
     order: { findUnique: async () => ({
       id: "local-order-1", userId: "user-1", status: "paid", fulfillmentStatus: "SUPPLIER_PAID",
@@ -28,11 +29,13 @@ test("does not persist activation data if the payment is no longer fully confirm
     }) },
     esim: { findUnique: async () => null, create: async () => { creates++; } },
     $transaction: async (fn: any) => fn({
+      payment: { findUnique: async () => ({ id: "payment-1" }) },
+      $queryRaw: async () => { lockCalls.push("payment-locked"); return []; },
       order: {
-        findUnique: async () => ({
+        findUnique: async () => { lockCalls.push("order-read"); return ({
           id: "local-order-1", userId: "user-1", status: "paid", fulfillmentStatus: "SUPPLIER_PAID",
           total: { toString: () => "100.00" }, payment: { status: "PAID", amount: { toString: () => "99.99" } },
-        }),
+        }); },
         updateMany: async () => { orderUpdated = true; return { count: 1 }; },
       },
       esim: { findUnique: async () => null, create: async () => { creates++; } },
@@ -45,4 +48,5 @@ test("does not persist activation data if the payment is no longer fully confirm
   }), /Full customer payment/);
   assert.equal(creates, 0);
   assert.equal(orderUpdated, false);
+  assert.deepEqual(lockCalls, ["payment-locked", "order-read"]);
 });
