@@ -4,6 +4,7 @@ export type CatalogProduct = {
   name: string;
   price: string | number;
   currency: string;
+  quantity: string | number;
   attributes: {
     internet_gb?: string | number;
     package_period_days: string | number;
