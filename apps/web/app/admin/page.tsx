@@ -244,6 +244,7 @@ export default function AdminPage() {
       audit: "/api/admin/audit-log?page=" + page + "&limit=50",
       webhooks: "/api/admin/webhooks/foxreload?page=" + page + "&limit=50",
       integrations: "/api/admin/overview",
+      enot: "/api/admin/overview",
     };
     request(url[tab])
       .then(result => { if (active) setData(result); })
