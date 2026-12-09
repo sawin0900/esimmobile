@@ -866,3 +866,9 @@ button, input, select { font: inherit; }
 .adminPromoForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end}
 .adminPromoForm button{min-height:44px}
 @media(max-width:700px){.supportFormPanel{padding:18px}.adminPromoForm{grid-template-columns:1fr}}
+
+.adminUserDetail{max-width:1280px;margin:0 auto;width:100%}.adminUserDetail .adminTopbar a{color:inherit;text-decoration:none}
+.adminUserFacts,.adminUserActions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:16px 0}.adminUserFacts{color:var(--muted,#667085);font-size:.9rem}
+.adminUserActions input{min-width:260px;max-width:100%;padding:11px 12px;border:1px solid var(--border,#d0d5dd);border-radius:10px;background:var(--background,#fff);color:inherit}
+.adminUserActions button{padding:11px 16px;border:0;border-radius:10px;background:#4f46e5;color:#fff;font-weight:650;cursor:pointer}.adminUserActions button:disabled{opacity:.5;cursor:wait}
+.adminUserBlocked{color:#b42318}.adminUserActive{color:#027a48}

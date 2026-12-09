@@ -72,3 +72,10 @@ The public contacts page accepts support requests with a reply email, subject, o
 ## Promo code drafts
 
 Admins can create unique uppercase promo-code drafts with percentage or fixed-RUB discounts, optional usage limits and validity dates. Drafts can be paused or returned to draft. They are deliberately not accepted by checkout and do not alter order totals; redemption, usage counting and activation require a separate reviewed checkout implementation.
+
+
+## Customer account management
+
+The admin user directory links to a customer detail page with profile metadata, the latest 100 orders, payment states and eSIM profile metadata. Activation secrets, password hashes, sessions and password-reset tokens are never returned. There is no separate subscription model in the current database, so subscription history is explicitly unavailable rather than inferred.
+
+Administrators can block or unblock customer accounts. Blocking requires a reason of at least three characters, revokes all existing sessions and prevents subsequent password login. Admin accounts cannot be blocked through this endpoint. Every status change is written to the admin audit log. The migration `20261209130000_admin_user_management` adds the nullable block timestamp and reason; apply it only through the reviewed production migration process.

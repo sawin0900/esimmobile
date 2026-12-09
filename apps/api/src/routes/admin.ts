@@ -165,7 +165,7 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.user.count({ where }),
       prisma.user.findMany({
         where, skip, take: limit, orderBy: { createdAt: "desc" },
-        select: { id: true, email: true, name: true, createdAt: true, agreedAt: true, _count: { select: { orders: true } } },
+        select: { id: true, email: true, name: true, createdAt: true, agreedAt: true, blockedAt: true, blockedReason: true, _count: { select: { orders: true } } },
       }),
     ]);
     return { items, page, limit, total };
