@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { prisma, findSession } from "../lib/auth";
 import { isAdminEmail } from "../lib/admin-auth";
 import * as foxreload from "../services/foxreload";
-import { isPallyConfigured } from "../services/pally";
+import { isPallyConfigured, getPallyPaymentStatus } from "../services/pally";
 import { applyRetailPricing } from "../lib/retail-pricing";
 import { extractCatalogItems, filterCatalogProducts } from "../lib/catalog";
 
@@ -213,6 +213,65 @@ export async function adminRoutes(app: FastifyInstance) {
       }),
     ]);
     return { items, page, limit, total };
+  });
+
+  app.get("/api/admin/payments/:id/pally-status", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    if (!isPallyConfigured()) return reply.code(503).send({ error: "Pally API is not configured" });
+    const id = (request.params as { id?: string }).id || "";
+    const payment = await prisma.payment.findUnique({ where: { id }, select: { pallyBillId: true, orderId: true, amount: true, currency: true } });
+    if (!payment) return reply.code(404).send({ error: "Платёж не найден" });
+    if (!payment.pallyBillId) return reply.code(409).send({ error: "У платежа нет Bill ID для проверки" });
+    try {
+      const result = await getPallyPaymentStatus(payment.pallyBillId);
+      const data = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : {};
+      const safe = (value: unknown) => typeof value === "string" || typeof value === "number" ? String(value).slice(0, 256) : null;
+      return {
+        localOrderId: payment.orderId,
+        expectedAmount: payment.amount.toString(),
+        expectedCurrency: payment.currency,
+        remoteStatus: safe(data.Status ?? data.status),
+        remoteOrderId: safe(data.InvId ?? data.order_id ?? data.orderId),
+        remoteAmount: safe(data.OutSum ?? data.amount),
+        remoteCurrency: safe(data.CurrencyIn ?? data.currency_in ?? data.currency),
+        checkedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      request.log.error({ err: error, paymentId: payment.id }, "Admin Pally status check failed");
+      return reply.code(502).send({ error: "Не удалось получить статус платежа от Pally" });
+    }
+  });
+
+  app.get("/api/admin/orders/:id/foxreload-status", async (request, reply) => {
+    const user = await requireAdmin(request, reply);
+    if (!user) return;
+    if (!foxreload.isConfigured()) return reply.code(503).send({ error: "FoxReload API is not configured" });
+    const id = (request.params as { id?: string }).id || "";
+    const order = await prisma.order.findUnique({ where: { id }, select: { foxReloadOrderId: true, productId: true, quantity: true } });
+    if (!order) return reply.code(404).send({ error: "Заказ не найден" });
+    if (!order.foxReloadOrderId) return reply.code(409).send({ error: "Заказ ещё не имеет ID заказа FoxReload" });
+    try {
+      const result = await foxreload.getOrder(order.foxReloadOrderId);
+      const data = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : {};
+      const safe = (value: unknown) => typeof value === "string" || typeof value === "number" ? String(value).slice(0, 256) : null;
+      const remoteItems = Array.isArray(data.items) ? data.items.slice(0, 20).map(item => {
+        const row = item && typeof item === "object" && !Array.isArray(item) ? item as Record<string, unknown> : {};
+        return { id: safe(row.id), itemId: safe(row.itemId ?? row.item_id), status: safe(row.status), quantity: safe(row.quantity) };
+      }) : [];
+      return {
+        localOrderId: id,
+        supplierOrderId: order.foxReloadOrderId,
+        remoteStatus: safe(data.status),
+        remoteCreatedAt: safe(data.createdAt ?? data.created_at),
+        remoteUpdatedAt: safe(data.updatedAt ?? data.updated_at),
+        items: remoteItems,
+        checkedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      request.log.error({ err: error, orderId: id }, "Admin FoxReload status check failed");
+      return reply.code(502).send({ error: "Не удалось получить статус заказа от FoxReload" });
+    }
   });
 
   app.get("/api/admin/catalog", async (request, reply) => {
