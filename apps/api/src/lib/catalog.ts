@@ -49,6 +49,8 @@ export function isValidCatalogProduct(value: unknown): value is CatalogProduct {
   if (!isRecord(value) || !isValidId(value.id)) return false;
   if (value.deliveryType !== "esim") return false;
   if (typeof value.name !== "string" || value.name.trim() === "") return false;
+  // Never publish supplier items that cannot currently be purchased.
+  if (!isPositiveInteger(value.quantity)) return false;
   if (!isPositiveNumber(value.price)) return false;
   if (typeof value.currency !== "string" || value.currency.toUpperCase() !== "RUB") return false;
   if (!isRecord(value.attributes)) return false;
