@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { decryptStoredEsim } from "../lib/foxreload-esim-completion";
-import { prisma, hashPassword, verifyPassword, randomToken, hashToken, rateLimit } from "../lib/auth";
+import { prisma, hashPassword, verifyPassword, randomToken, hashToken, createSession, findSession, deleteSession, rateLimit } from "../lib/auth";
 import { sendPasswordResetEmail } from "../lib/mailer";
 
 const COOKIE = "esim_session";
@@ -19,7 +19,7 @@ function cookieOpts(maxAge?: number) {
 async function getUser(req: any) {
   const token = req.cookies?.[COOKIE];
   if (!token) return null;
-  const session = await prisma.session.findUnique({ where: { token }, include: { user: true } });
+  const session = await findSession(token);
   if (!session || session.expiresAt < new Date()) return null;
   return session.user;
 }
@@ -43,8 +43,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (exists) return reply.code(409).send({ error: "Пользователь с таким email уже существует" });
     const passwordHash = await hashPassword(password);
     const user = await prisma.user.create({ data: { email, name: name || null, passwordHash, agreedAt: new Date() } });
-    const token = randomToken();
-    await prisma.session.create({ data: { token, userId: user.id, expiresAt: new Date(Date.now() + WEEK) } });
+    const token = await createSession(user.id, new Date(Date.now() + WEEK));
     reply.setCookie(COOKIE, token, cookieOpts());
     return { ok: true, user: { id: user.id, email: user.email, name: user.name } };
   });
@@ -66,7 +65,7 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post("/api/auth/logout", async (req, reply) => {
     const token = (req as any).cookies?.[COOKIE];
-    if (token) await prisma.session.deleteMany({ where: { token } });
+    if (token) await deleteSession(token);
     reply.clearCookie(COOKIE, { path: "/" });
     return { ok: true };
   });
