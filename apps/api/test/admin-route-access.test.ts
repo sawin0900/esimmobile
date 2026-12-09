@@ -89,7 +89,7 @@ test("every registered admin route rejects anonymous and authenticated non-admin
 
       const customerResponse = await app.inject({
         ...request,
-        headers: { cookie: `esim_session=${customerToken}` },
+        headers: { cookie: `esim_session=${customerToken}`, origin: "https://esimmobile.ru" },
       } as any);
       assert.equal(customerResponse.statusCode, 403, `customer ${request.method} ${request.url}`);
     }
