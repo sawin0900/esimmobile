@@ -69,7 +69,7 @@ export async function sendEmailVerificationEmail(to: string, token: string) {
     throw new Error("SMTP configuration is incomplete");
   }
 
-  const verificationUrl = `${appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+  const verificationUrl = `${appUrl}/verify-email#token=${encodeURIComponent(token)}`;
   const transporter = nodemailer.createTransport({
     host,
     port,
