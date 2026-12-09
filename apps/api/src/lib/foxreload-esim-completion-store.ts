@@ -1,3 +1,4 @@
+import { isFullPayment } from "./full-payment";
 import type { PrismaClient } from "@prisma/client";
 import { prisma } from "./auth";
 import type { EsimCompletionDependencies } from "./foxreload-esim-completion";
@@ -46,6 +47,8 @@ export function createPrismaEsimCompletionStore(
         quantity: row.quantity,
         status: row.status,
         paymentStatus: row.payment?.status ?? "MISSING",
+        orderTotal: row.total?.toString() ?? null,
+        paymentAmount: row.payment?.amount?.toString() ?? null,
         foxReloadOrderId: row.foxReloadOrderId,
         fulfillmentStatus: row.fulfillmentStatus,
       };
@@ -55,6 +58,27 @@ export function createPrismaEsimCompletionStore(
 
     async saveDeliveries(input) {
       await db.$transaction(async tx => {
+        const current = await tx.order.findUnique({
+          where: { id: input.orderId },
+          include: { payment: true },
+        });
+        if (!current || current.userId !== input.userId || current.status !== "paid" ||
+            current.payment?.status !== "PAID" ||
+            !["SUPPLIER_PAID", "DELIVERED"].includes(current.fulfillmentStatus) ||
+            !isFullPayment(current.total?.toString() ?? null, current.payment?.amount?.toString() ?? null)) {
+          throw new Error("Full customer payment is no longer confirmed for this order");
+        }
+        const claim = await tx.order.updateMany({
+          where: {
+            id: input.orderId,
+            userId: input.userId,
+            status: "paid",
+            fulfillmentStatus: { in: ["SUPPLIER_PAID", "DELIVERED"] },
+            payment: { is: { status: "PAID" } },
+          },
+          data: { status: "completed", fulfillmentStatus: "DELIVERED", fulfillmentError: null, fulfillmentUpdatedAt: new Date() },
+        });
+        if (claim.count !== 1) throw new Error("Order payment changed before eSIM delivery");
         for (const delivery of input.deliveries) {
           const existing = await tx.esim.findUnique({ where: { remoteItemId: delivery.remoteItemId } });
           if (existing) {
@@ -75,10 +99,6 @@ export function createPrismaEsimCompletionStore(
             },
           });
         }
-        await tx.order.update({
-          where: { id: input.orderId },
-          data: { status: "completed", fulfillmentStatus: "DELIVERED", fulfillmentError: null, fulfillmentUpdatedAt: new Date() },
-        });
       });
     },
 
