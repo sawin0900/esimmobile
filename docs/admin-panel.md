@@ -85,3 +85,12 @@ The queue is an investigation aid, not a repair tool. It does not retry payments
 The admin user directory links to a customer detail page with profile metadata, the latest 100 orders, payment states and eSIM profile metadata. Activation secrets, password hashes, sessions and password-reset tokens are never returned. There is no separate subscription model in the current database, so subscription history is explicitly unavailable rather than inferred.
 
 Administrators can block or unblock customer accounts. Blocking requires a reason of at least three characters, revokes all existing sessions and prevents subsequent password login. Admin accounts cannot be blocked through this endpoint. Every status change is written to the admin audit log. The migration `20261209130000_admin_user_management` adds the nullable block timestamp and reason; apply it only through the reviewed production migration process.
+
+
+## Manual reconciliation reviews
+
+The reconciliation queue supports recording a manual review for a Pally payment, Pally callback, FoxReload webhook, or fulfillment case. The administrator must select a decision, enter a note (5–2,000 characters), and type the exact confirmation phrase `CONFIRM REVIEW`. The API re-reads the source record and captures its current status; clients cannot supply or override that status.
+
+Each submission creates a new `ReconciliationReview` row and a corresponding `AdminAuditLog` entry in one database transaction. Reviews are append-only in the application: there is no update/delete endpoint. History is scoped to the source kind and source ID and displays the actor, timestamp, captured source status, decision, and note.
+
+This workflow is documentation only; it does not mark the source item resolved, change payment/order/webhook/fulfillment state, contact Pally or FoxReload, create/refund/pay bills, retry supplier orders, replay callbacks, or trigger eSIM delivery. A decision is an administrative note, not proof of provider settlement or successful delivery. The migration `20261209230000_reconciliation_manual_reviews` must be applied through the normal reviewed production migration process before using this feature in production.

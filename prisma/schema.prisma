@@ -191,3 +191,18 @@ model PromoCode {
 
   @@index([status, updatedAt])
 }
+
+
+model ReconciliationReview {
+  id          String   @id @default(cuid())
+  sourceKind  String
+  sourceId    String
+  sourceStatus String
+  decision    String
+  notes       String
+  actorEmail  String
+  createdAt   DateTime @default(now())
+
+  @@index([sourceKind, sourceId, createdAt])
+  @@index([createdAt])
+}
