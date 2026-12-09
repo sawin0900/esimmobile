@@ -8,7 +8,10 @@ const COOKIE = "esim_session";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const EMAIL_VERIFICATION_TTL = 24 * 60 * 60 * 1000;
 
-type AuthRouteOptions = { sendVerificationEmail?: typeof sendEmailVerificationEmail };
+type AuthRouteOptions = {
+  sendVerificationEmail?: typeof sendEmailVerificationEmail;
+  sendPasswordResetEmail?: typeof sendPasswordResetEmail;
+};
 
 function cookieOpts(maxAge?: number) {
   return {
@@ -214,17 +217,26 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
         },
       });
 
-      try {
-        await sendPasswordResetEmail(user.email, raw);
-      } catch (error) {
-        await prisma.passwordResetToken.deleteMany({
-          where: { id: tokenRecord.id },
-        });
-        app.log.error(
-          { errorName: error instanceof Error ? error.name : "UnknownError" },
-          "Password reset email delivery failed",
-        );
-      }
+      void (async () => {
+        try {
+          await (options.sendPasswordResetEmail || sendPasswordResetEmail)(user.email, raw);
+        } catch (error) {
+          try {
+            await prisma.passwordResetToken.deleteMany({
+              where: { id: tokenRecord.id },
+            });
+          } catch (cleanupError) {
+            app.log.error(
+              { errorName: cleanupError instanceof Error ? cleanupError.name : "UnknownError", resetTokenId: tokenRecord.id },
+              "Failed to clean up password reset token after email delivery failure",
+            );
+          }
+          app.log.error(
+            { errorName: error instanceof Error ? error.name : "UnknownError" },
+            "Password reset email delivery failed",
+          );
+        }
+      })();
     }
 
     return { ok: true, message: genericMessage };

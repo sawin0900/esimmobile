@@ -1,14 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 function ResetForm() {
-  const params = useSearchParams();
-  const token = params.get("token") || "";
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [err, setErr] = useState("");
@@ -19,6 +16,7 @@ function ResetForm() {
     e.preventDefault();
     setErr("");
 
+    const token = new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
     if (!token) {
       setErr("В ссылке отсутствует токен восстановления. Запросите новую ссылку.");
       return;
@@ -44,6 +42,7 @@ function ResetForm() {
       if (!res.ok) {
         setErr(data.error || "Не удалось изменить пароль.");
       } else {
+        window.history.replaceState(null, "", window.location.pathname);
         setSuccess(true);
       }
     } catch {
@@ -119,21 +118,5 @@ function ResetForm() {
 }
 
 export default function ResetPage() {
-  return (
-    <Suspense
-      fallback={
-        <>
-          <Header />
-          <main className="authShell">
-            <div className="authCardWrap">
-              <div className="authCard">Загрузка...</div>
-            </div>
-          </main>
-          <Footer />
-        </>
-      }
-    >
-      <ResetForm />
-    </Suspense>
-  );
+  return <ResetForm />;
 }

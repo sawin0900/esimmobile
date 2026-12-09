@@ -12,7 +12,7 @@ export async function sendPasswordResetEmail(to: string, token: string) {
     throw new Error("SMTP configuration is incomplete");
   }
 
-  const resetUrl = `${appUrl}/reset?token=${encodeURIComponent(token)}`;
+  const resetUrl = `${appUrl}/reset#token=${encodeURIComponent(token)}`;
   const transporter = nodemailer.createTransport({
     host,
     port,
