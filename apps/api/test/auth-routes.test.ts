@@ -253,6 +253,31 @@ test("login rate limit returns 429 after ten requests from one IP", async () => 
   }
 });
 
+test("verification resend accepts ordinary email addresses and rejects whitespace", async () => {
+  const app = createApp(services, { logger: false });
+  app.register(authRoutes);
+  try {
+    const valid = await app.inject({
+      method: "POST",
+      url: "/api/auth/resend-verification",
+      remoteAddress: "198.51.100.93",
+      payload: { email: "sales@example.com" },
+    });
+    assert.equal(valid.statusCode, 202);
+    assert.equal(valid.json().ok, true);
+
+    const invalid = await app.inject({
+      method: "POST",
+      url: "/api/auth/resend-verification",
+      remoteAddress: "198.51.100.94",
+      payload: { email: "sales team@example.com" },
+    });
+    assert.equal(invalid.statusCode, 400);
+  } finally {
+    await app.close();
+  }
+});
+
 test("verification resend rate limit returns 429 after three requests from one IP", async () => {
   const app = createApp(services, { logger: false });
   app.register(authRoutes);
