@@ -35,7 +35,7 @@ test("ENOT webhook persists a sanitized event after signature and payment valida
       }),
       markPaid: async () => undefined,
       markFailed: async () => undefined,
-      markRefund: async () => undefined,
+      markRefund: async () => "REFUNDED",
     },
     persistEnotWebhookEvent: async event => { stored.push(event); },
   });
@@ -67,7 +67,7 @@ test("ENOT webhook rejects invalid signatures and does not change payment state"
       getPaymentByOrderId: async () => { lookups += 1; return null; },
       markPaid: async () => undefined,
       markFailed: async () => undefined,
-      markRefund: async () => undefined,
+      markRefund: async () => "REFUNDED",
     },
     persistEnotWebhookEvent: async event => { stored.push(event); },
   });
