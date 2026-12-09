@@ -17,8 +17,8 @@ type Method = {
 };
 
 function fee(method: Method) {
-  const percent = Number(method.percent);
-  const fixed = Number(method.fix);
+  const percent = method.percent == null ? Number.NaN : Number(method.percent);
+  const fixed = method.fix == null ? Number.NaN : Number(method.fix);
   const parts: string[] = [];
   if (Number.isFinite(percent)) parts.push(percent + "%");
   if (Number.isFinite(fixed) && fixed !== 0) parts.push("+" + fixed + " " + (method.currency === "RUB" ? "₽" : method.currency));
