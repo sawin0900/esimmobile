@@ -6,6 +6,7 @@ import DeviceCompatibilityLauncher from "@/components/DeviceCompatibilityLaunche
 import { filterHomeDestinations } from "@/lib/home-destinations.mjs";
 import Link from "next/link";
 import { Wifi, Wallet, Zap, Headphones } from "lucide-react";
+import styles from "./home-ui.module.css";
 
 const benefits = [
   { title: "Направления поездок", text: "Выбирайте страну или регион и переходите к доступным предложениям.", icon: Wifi },
@@ -16,7 +17,6 @@ const benefits = [
 
 async function getAvailableDestinations(): Promise<Destination[]> {
   try {
-    // Use localhost for server-side fetch when API is co-located; rewrite handles client requests
     const response = await fetch("http://127.0.0.1:3001/api/catalog/products", { cache: "no-store" });
     if (!response.ok) return [];
     const data = await response.json();
@@ -110,30 +110,30 @@ export default async function Home() {
 
         <DeviceCompatibilityLauncher />
 
-        <section className="faqSection" aria-labelledby="faq-title">
-          <div className="faqHeading">
+        <section className={styles.faq} aria-labelledby="faq-title">
+          <div className={styles.heading}>
             <span className="sectionKicker">Ответы на вопросы</span>
             <h2 id="faq-title">Что важно знать об eSIM</h2>
             <p>Короткие ответы помогут подготовиться к поездке и разобраться в параметрах тарифов.</p>
           </div>
-          <div className="faqList">
-            <details>
+          <div className={styles.list}>
+            <details className={styles.item}>
               <summary>Что такое eSIM?</summary>
               <p>Это цифровой профиль мобильного оператора, который можно установить на совместимое устройство без физической SIM-карты.</p>
             </details>
-            <details>
+            <details className={styles.item}>
               <summary>Как проверить, поддерживает ли телефон eSIM?</summary>
               <p>Проверьте точную модель и регион устройства на сайте производителя или в настройках телефона. Поддержка может отличаться у разных версий одной модели.</p>
             </details>
-            <details>
+            <details className={styles.item}>
               <summary>На что смотреть при выборе тарифа?</summary>
               <p>Проверьте список стран и сетей, объём данных, срок действия, ограничения скорости и условия начала действия тарифа.</p>
             </details>
-            <details>
+            <details className={styles.item}>
               <summary>Можно ли уже заказать и оплатить eSIM на сайте?</summary>
               <p>Пока нет. Сайт находится в разработке: каталог доступен для ознакомления, оформление заказов и оплата отключены.</p>
             </details>
-            <details>
+            <details className={styles.item}>
               <summary>Когда активируется установленная eSIM?</summary>
               <p>Это зависит от условий конкретного тарифа и оператора. Перед установкой изучите инструкцию и правила активации поставщика.</p>
             </details>
