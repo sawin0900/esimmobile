@@ -558,8 +558,7 @@
 /* Catalog UX polish */
 .catalogPagination button { min-height: 44px; }
 .catalogSearch button { width: 40px; height: 40px; flex-basis: 40px; font-size: 20px; }
-:global(.catalogEmpty) button,
-:global(.emptyState) button {
+.emptyAction {
   margin-top: 10px;
   border: 0;
   border-radius: 10px;
