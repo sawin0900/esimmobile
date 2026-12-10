@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import styles from "./admin-ui.module.css";
 
 export const metadata: Metadata = {
   title: "Административная панель",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <div className={styles.wrap}>{children}</div>;
 }
