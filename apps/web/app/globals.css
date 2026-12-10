@@ -268,7 +268,6 @@ button, input, select { font: inherit; }
 .destinationMeta { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; color: #fff; }
 .destinationMeta strong { font-size: 13px; }
 .destinationFlag { width: 28px; height: 28px; display: grid; flex: 0 0 auto; place-items: center; overflow: hidden; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; background: rgba(255,255,255,.96); }
-.destinationFlag .countryFlag { border-radius: 50%; }
 
 .deviceCheckSection { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:34px 34px 0; border:1px solid #e6e2fb; border-radius:22px; padding:28px 32px; background:linear-gradient(115deg,#f5f2ff,#fff 70%); }
 .deviceCheckSection .sectionKicker { margin-bottom:7px; }
@@ -360,8 +359,9 @@ button, input, select { font: inherit; }
 .footerColumn span { color: #b8bacb; }
 .footerBottom { border-top: 1px solid rgba(255,255,255,.08); max-width: 1292px; margin: 0 auto; padding: 18px 34px; color: #85899f; font-size: 12px; }
 
-.countryFlag { display: inline-flex; flex: 0 0 auto; overflow: hidden; border-radius: 50%; }
-.countryFlag img { width: 100%; height: 100%; object-fit: cover; }
+.countryFlag { display: inline-flex; flex: 0 0 auto; overflow: hidden; align-items: center; justify-content: center; border: 1px solid #e4e6f0; border-radius: 5px; background: #fff; }
+.countryFlag img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.countryFlagRegion { border: 0; border-radius: 50%; background: transparent; }
 
 @media (min-width:821px) {
   .headerActions .registerLink { display: inline-flex; }
