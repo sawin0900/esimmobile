@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./readability.css";
 
 export const metadata: Metadata = {
   title: { default: "eSIM Mobile — Интернет в путешествиях", template: "%s | eSIM Mobile" },
-  description: "Черновой каталог туристических eSIM с данными о покрытии и тарифах. Заказы и оплата недоступны.",
+  description: "Каталог туристических eSIM: сравните тарифы по странам, объёму интернета и сроку действия. Сайт в разработке, заказы и оплата пока недоступны.",
   metadataBase: new URL("https://esimmobile.ru"),
   icons: { icon: "/icon.png" },
   alternates: { canonical: "/" },
   openGraph: {
     title: "eSIM Mobile — Интернет в путешествиях",
-    description: "Черновой каталог eSIM для путешествий. Оформление заказов и оплата недоступны.",
+    description: "Сравните туристические eSIM по странам и тарифам. Оформление и оплата пока отключены.",
     url: "https://esimmobile.ru",
     siteName: "eSIM Mobile",
     locale: "ru_RU",
