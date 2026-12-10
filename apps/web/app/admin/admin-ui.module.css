@@ -1,0 +1,36 @@
+/* Admin polish — overlays existing global admin classes */
+.wrap :global(.adminSidebar) {
+  background: #16142a;
+}
+.wrap :global(.adminMetric) {
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(43, 39, 93, .05);
+}
+.wrap :global(.adminMetric strong) {
+  font-size: 28px;
+  letter-spacing: -.03em;
+}
+.wrap :global(.adminTopbar button) {
+  border-radius: 10px;
+  background: linear-gradient(135deg, #6a54e0, #4f38c8);
+}
+.wrap :global(.adminTableWrap) {
+  border-radius: 14px;
+  overflow: hidden;
+}
+.wrap :global(.adminTableWrap table) {
+  font-size: 13px;
+}
+.wrap :global(.adminTableWrap th) {
+  font-weight: 750;
+  color: #5c5970;
+}
+.wrap :global(.adminLoading) {
+  border-radius: 14px;
+}
+.wrap :global(.adminAlert) {
+  border-radius: 12px;
+}
+.wrap :global(.adminNav button.isActive) {
+  background: linear-gradient(135deg, #6a54e0, #4f38c8);
+}
