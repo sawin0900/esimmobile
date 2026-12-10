@@ -84,6 +84,63 @@ type FoxReloadWebhookRecord = {
   };
 };
 
+const CATALOG_PAGE_SIZE = 24;
+const MAX_CATALOG_PAGE_SIZE = 100;
+const POPULAR_DESTINATIONS = [
+  { code: "TR", name: "Турция" },
+  { code: "AE", name: "ОАЭ" },
+  { code: "TH", name: "Таиланд" },
+  { code: "EU", name: "Европа" },
+  { code: "US", name: "США" },
+  { code: "GE", name: "Грузия" },
+  { code: "JP", name: "Япония" },
+  { code: "MV", name: "Мальдивы" },
+  { code: "CN", name: "Китай" },
+  { code: "VN", name: "Вьетнам" },
+  { code: "IN", name: "Индия" },
+  { code: "EG", name: "Египет" },
+  { code: "GB", name: "Великобритания" },
+  { code: "FR", name: "Франция" },
+  { code: "DE", name: "Германия" },
+  { code: "IT", name: "Италия" },
+  { code: "ES", name: "Испания" },
+  { code: "CH", name: "Швейцария" },
+  { code: "CA", name: "Канада" },
+];
+const COUNTRY_DISPLAY_NAMES = new Intl.DisplayNames(["ru"], { type: "region" });
+const COUNTRY_SEARCH_ALIASES: Record<string, string> = {
+  AE: "ОАЭ",
+  EU: "Европа",
+  US: "США",
+  KR: "Южная Корея",
+  AN: "Нидерландские Антильские острова",
+};
+
+function catalogNumber(value: unknown): number | undefined {
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function catalogPageNumber(value: unknown, fallback: number): number {
+  const parsed = catalogNumber(value);
+  return parsed !== undefined && Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function productCountryCodes(value: unknown): string[] {
+  if (typeof value !== "string") return [];
+  return value.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean);
+}
+
+function matchesCatalogSearch(product: { name: string; attributes: { country_code?: string } }, query: string): boolean {
+  const countryCode = product.attributes.country_code || "";
+  if (product.name.toLowerCase().includes(query) || countryCode.toLowerCase().includes(query)) return true;
+  return productCountryCodes(countryCode).some((code) => {
+    const localizedName = COUNTRY_SEARCH_ALIASES[code] || COUNTRY_DISPLAY_NAMES.of(code);
+    return localizedName?.toLowerCase().includes(query) ?? false;
+  });
+}
+
 export function createApp(
   services: CatalogServices = foxreload,
   options: {
@@ -126,6 +183,27 @@ export function createApp(
   // Cache supplier catalog reads briefly and coalesce concurrent misses to protect upstream API limits.
   const getCachedCategories = createAsyncTtlCache(() => services.getCategories(), 60_000);
   const getCachedAllProducts = createAsyncTtlCache(() => services.getAllEsimProducts(), 60_000);
+  const getCachedCatalog = createAsyncTtlCache(async () => {
+    const all = extractCatalogItems(await getCachedAllProducts());
+    const { products, excluded, duplicatesRemoved } = filterCatalogProducts(all);
+    const countryCodes = [...new Set(products.flatMap((product) => productCountryCodes(product.attributes.country_code)))].sort();
+    const popularDestinationCodes = POPULAR_DESTINATIONS
+      .filter((destination) => products.some((product) => {
+        const codes = productCountryCodes(product.attributes.country_code);
+        return codes.includes(destination.code) || product.name.toLowerCase().includes(destination.name.toLowerCase());
+      }))
+      .map((destination) => destination.code);
+    return {
+      products: products.map((product) => applyRetailPricing(product)),
+      total: products.length,
+      fetched: all.length,
+      uniqueIds: products.length,
+      duplicatesRemoved,
+      excluded,
+      countryCodes,
+      popularDestinationCodes,
+    };
+  }, 60_000);
   const getCachedProduct = createAsyncKeyedTtlCache((id: string) => services.getProduct(id), 60_000, 256);
   const getCachedSearch = createAsyncKeyedTtlCache(async (query: string) => {
     const all: unknown[] = [];
@@ -780,15 +858,66 @@ export function createApp(
     catch (error) { return reply.code(statusCode(error, 503)).send({ error: "Каталог временно недоступен" }); }
   });
 
-  app.get("/api/catalog/products", async (_req, reply) => {
+  app.get("/api/catalog/products", async (req, reply) => {
     try {
-      const all = extractCatalogItems(await getCachedAllProducts());
-      const { products, excluded, duplicatesRemoved } = filterCatalogProducts(all);
+      const { products, total: catalogTotal, fetched, uniqueIds, duplicatesRemoved, excluded, countryCodes, popularDestinationCodes } = await getCachedCatalog();
+      const query = req.query as Record<string, unknown>;
+      const page = catalogPageNumber(query.page, 1);
+      const requestedPageSize = catalogPageNumber(query.limit, CATALOG_PAGE_SIZE);
+      const pageSize = Math.min(requestedPageSize, MAX_CATALOG_PAGE_SIZE);
+      const search = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
+      const country = typeof query.country === "string" ? query.country.trim().toUpperCase() : "";
+      const scope = query.scope === "country" || query.scope === "region" ? query.scope : "all";
+      const type = query.type === "normal" || query.type === "unlimited" ? query.type : "all";
+      const minGb = catalogNumber(query.minGb);
+      const maxGb = catalogNumber(query.maxGb);
+      const maxDays = catalogNumber(query.maxDays);
+      const minPrice = catalogNumber(query.minPrice);
+      const maxPrice = catalogNumber(query.maxPrice);
+      const sort = query.sort === "price-desc" || query.sort === "gb-desc" || query.sort === "days-desc"
+        ? query.sort
+        : "price-asc";
+      let filtered = products;
+      if (search) filtered = filtered.filter((product) => matchesCatalogSearch(product, search));
+      if (country) filtered = filtered.filter((product) => productCountryCodes(product.attributes.country_code).includes(country));
+      if (scope === "country") filtered = filtered.filter((product) => {
+        const code = product.attributes.country_code || "";
+        return Boolean(code) && !code.includes(",") && code.length === 2;
+      });
+      if (scope === "region") filtered = filtered.filter((product) => {
+        const code = product.attributes.country_code || "";
+        return code.includes(",") || code.toUpperCase() === "EU";
+      });
+      if (type !== "all") filtered = filtered.filter((product) => {
+        const unlimited = product.attributes.internet_unlimited === true &&
+          product.attributes.data_usage_type !== "daily_limit_reduced";
+        return type === "unlimited" ? unlimited : !unlimited;
+      });
+      if (minGb !== undefined && minGb > 0) filtered = filtered.filter((product) => Number(product.attributes.internet_gb || 0) >= minGb);
+      if (maxGb !== undefined && maxGb > 0) filtered = filtered.filter((product) => Number(product.attributes.internet_gb || 0) <= maxGb);
+      if (maxDays !== undefined && maxDays > 0) filtered = filtered.filter((product) => Number(product.attributes.package_period_days || 999) <= maxDays);
+      if (minPrice !== undefined && minPrice >= 0) filtered = filtered.filter((product) => Number(product.price) >= minPrice);
+      if (maxPrice !== undefined && maxPrice > 0) filtered = filtered.filter((product) => Number(product.price) <= maxPrice);
+      filtered.sort((a, b) => {
+        if (sort === "price-desc") return Number(b.price) - Number(a.price);
+        if (sort === "gb-desc") return Number(b.attributes.internet_gb || 0) - Number(a.attributes.internet_gb || 0);
+        if (sort === "days-desc") return Number(b.attributes.package_period_days || 0) - Number(a.attributes.package_period_days || 0);
+        return Number(a.price) - Number(b.price);
+      });
+      const total = filtered.length;
+      const pageCount = Math.ceil(total / pageSize);
+      const start = (page - 1) * pageSize;
       return {
-        items: products.map((product) => applyRetailPricing(product)),
-        total: products.length,
-        fetched: all.length,
-        uniqueIds: products.length,
+        items: filtered.slice(start, start + pageSize),
+        total,
+        catalogTotal,
+        page,
+        pageSize,
+        pageCount,
+        countryCodes,
+        popularDestinationCodes,
+        fetched,
+        uniqueIds,
         duplicatesRemoved,
         excluded,
       };
