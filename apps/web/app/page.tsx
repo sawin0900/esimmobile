@@ -4,6 +4,7 @@ import HeroCarousel from "@/components/HeroCarousel";
 import DestinationCarousel, { Destination } from "@/components/DestinationCarousel";
 import DeviceCompatibilityLauncher from "@/components/DeviceCompatibilityLauncher";
 import Link from "next/link";
+import { Wifi, Wallet, Zap, Headphones } from "lucide-react";
 
 const destinations = [
   { name: "Турция", code: "TR", image: "/images/turkey.jpg" },
@@ -17,14 +18,15 @@ const destinations = [
 ];
 
 const benefits = [
-  { title: "Направления поездок", text: "Выбирайте страну или регион и переходите к доступным предложениям.", icon: "wifi" },
-  { title: "Сравнение тарифов", text: "Изучайте объём интернета, срок действия и особенности пакета.", icon: "wallet" },
-  { title: "Понятные условия", text: "Открывайте карточку тарифа, чтобы увидеть дополнительные сведения.", icon: "bolt" },
-  { title: "Личный кабинет", text: "Войдите или зарегистрируйтесь для доступа к профилю.", icon: "headset" },
+  { title: "Направления поездок", text: "Выбирайте страну или регион и переходите к доступным предложениям.", icon: Wifi },
+  { title: "Сравнение тарифов", text: "Изучайте объём интернета, срок действия и особенности пакета.", icon: Wallet },
+  { title: "Понятные условия", text: "Открывайте карточку тарифа, чтобы увидеть дополнительные сведения.", icon: Zap },
+  { title: "Личный кабинет", text: "Войдите или зарегистрируйтесь для доступа к профилю.", icon: Headphones },
 ];
 
 async function getAvailableDestinations(): Promise<Destination[]> {
   try {
+    // Use localhost for server-side fetch when API is co-located; rewrite handles client requests
     const response = await fetch("http://127.0.0.1:3001/api/catalog/products", { cache: "no-store" });
     if (!response.ok) return [];
     const data = await response.json();
@@ -41,13 +43,6 @@ async function getAvailableDestinations(): Promise<Destination[]> {
   } catch {
     return [];
   }
-}
-
-function Icon({ name }: { name: string }) {
-  if (name === "wifi") return <svg viewBox="0 0 24 24"><path d="M4 10c4.8-4.2 11.2-4.2 16 0M7.5 13.5c2.6-2.2 6.4-2.2 9 0M10.5 17c.9-.8 2.1-.8 3 0" /></svg>;
-  if (name === "wallet") return <svg viewBox="0 0 24 24"><path d="M3 6.5h15a3 3 0 013 3v7a3 3 0 01-3 3H5a3 3 0 01-3-3v-11a2 2 0 012-2h12M18 11h3v5h-3a2.5 2.5 0 010-5z" /></svg>;
-  if (name === "headset") return <svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1v-5zm16 0h-3v6h2a1 1 0 001-1v-5zM17 20c-1 1-2.5 1.5-4 1.5" /></svg>;
-  return <svg viewBox="0 0 24 24"><path d="M13.5 2L5 13h6l-.5 9L19 10h-6l.5-8z" /></svg>;
 }
 
 export default async function Home() {
@@ -82,13 +77,16 @@ export default async function Home() {
             <div><span className="sectionKicker">Возможности каталога</span><h2>Всё важное о тарифах — в одном месте</h2></div>
           </div>
           <div className="benefitsGrid">
-            {benefits.map((benefit) => (
-              <article key={benefit.title}>
-                <div className="benefitIcon"><Icon name={benefit.icon} /></div>
-                <h3>{benefit.title}</h3>
-                <p>{benefit.text}</p>
-              </article>
-            ))}
+            {benefits.map((benefit) => {
+              const Icon = benefit.icon;
+              return (
+                <article key={benefit.title}>
+                  <div className="benefitIcon"><Icon size={28} strokeWidth={1.5} /></div>
+                  <h3>{benefit.title}</h3>
+                  <p>{benefit.text}</p>
+                </article>
+              );
+            })}
           </div>
         </section>
 
