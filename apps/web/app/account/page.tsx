@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import styles from "./account-ui.module.css";
 
 type AccountEsim = {
   id: string;
@@ -143,7 +144,7 @@ export default function AccountPage() {
     r.refresh();
   }
 
-  if (loading || !user) return <><Header /><main className="accountShell">Загрузка...</main><Footer /></>;
+  if (loading || !user) return <><Header /><main className={styles.shell}>Загрузка...</main><Footer /></>;
 
   const tabs = [
     { id: "profile", label: "Профиль" },
@@ -156,40 +157,47 @@ export default function AccountPage() {
   return (
     <>
       <Header />
-      <main className="accountShell">
-        <span className="sectionKicker">Личный кабинет</span>
-        <h1>Здравствуйте{user.name ? `, ${user.name}` : ""}</h1>
-        <div className="accountLayout">
-          <aside className="accountSidebar">
+      <main className={styles.shell}>
+        <span className={styles.kicker}>Личный кабинет</span>
+        <h1 className={styles.title}>Здравствуйте{user.name ? `, ${user.name}` : ""}</h1>
+        <div className={styles.layout}>
+          <aside className={styles.sidebar}>
             {tabs.map(t => (
-              <button key={t.id} onClick={() => setTab(t.id)} className={`accountTab ${tab===t.id ? "isActive" : ""}`}>{t.label}</button>
+              <button key={t.id} onClick={() => setTab(t.id)} className={`${styles.tab} ${tab===t.id ? styles.tabActive : ""}`}>{t.label}</button>
             ))}
-            <button onClick={logout} className="accountLogout">Выйти</button>
+            <button onClick={logout} className={styles.logout}>Выйти</button>
           </aside>
-          <section className="accountPanel">
+          <section className={styles.panel}>
             {tab === "profile" && (
-              <div className="accountProfile">
-                <div className="accountAvatar">{(user.name || user.email || "U").slice(0,1).toUpperCase()}</div>
-                <div><p>Имя: <strong>{user.name || "—"}</strong></p><p>Email: <strong>{user.email}</strong></p></div>
+              <div className={styles.profile}>
+                <div className={styles.avatar}>{(user.name || user.email || "U").slice(0,1).toUpperCase()}</div>
+                <div>
+                  <p>Имя: <strong>{user.name || "—"}</strong></p>
+                  <p>Email: <strong>{user.email}</strong></p>
+                </div>
               </div>
             )}
             {tab === "orders" && (
-              <div className="accountOrders">
-                <h2>История заказов</h2>
+              <div>
+                <h2 className={styles.sectionTitle}>История заказов</h2>
                 {ordersLoading && <p>Загружаем заказы…</p>}
-                {ordersError && <div><p className="checkoutError" role="alert">{ordersError}</p><button type="button" className="authSubmit" onClick={() => { setOrdersError(""); setOrdersLoaded(false); }}>Повторить загрузку</button></div>}
+                {ordersError && <div><p role="alert">{ordersError}</p><button type="button" onClick={() => { setOrdersError(""); setOrdersLoaded(false); }}>Повторить загрузку</button></div>}
                 {!ordersLoading && !ordersError && ordersLoaded && orders.length === 0 && (
-                  <div className="accountEmpty"><p>У вас пока нет заказов.</p><Link href="/catalog">Посмотреть каталог</Link></div>
+                  <div className={styles.empty}>
+                    <strong>Заказов пока нет</strong>
+                    <p>Когда оплата будет включена, здесь появятся ваши покупки.</p>
+                    <Link href="/catalog">Посмотреть каталог</Link>
+                  </div>
                 )}
                 {orders.map(order => (
-                  <article className="accountOrderCard" key={order.id}>
-                    <div className="accountOrderTop">
+                  <article className={styles.orderCard} key={order.id}>
+                    <div className={styles.orderTop}>
                       <strong>{order.productName || "eSIM"}</strong>
                       <span>{orderStatus[order.status] || "Обрабатывается"}</span>
                     </div>
                     <p>Заказ № {order.id}</p>
                     <p>{new Date(order.createdAt).toLocaleString("ru-RU")}</p>
-                    <div className="accountOrderBottom">
+                    <div className={styles.orderBottom}>
                       <strong>{order.total ? `${Number(order.total).toLocaleString("ru-RU")} ₽` : "Сумма уточняется"}</strong>
                       <span>{order.payment ? paymentStatus[order.payment.status] || "Статус оплаты уточняется" : "Оплата не оформлялась"}</span>
                     </div>
@@ -198,34 +206,44 @@ export default function AccountPage() {
               </div>
             )}
             {tab === "esim" && (
-              <div className="accountOrders">
-                <h2>Мои eSIM</h2>
+              <div>
+                <h2 className={styles.sectionTitle}>Мои eSIM</h2>
                 {esimsLoading && <p>Загружаем профили…</p>}
-                {esimsError && <div><p className="checkoutError" role="alert">{esimsError}</p><button type="button" className="authSubmit" onClick={() => { setEsimsError(""); setEsimsLoaded(false); }}>Повторить загрузку</button></div>}
+                {esimsError && <div><p role="alert">{esimsError}</p><button type="button" onClick={() => { setEsimsError(""); setEsimsLoaded(false); }}>Повторить загрузку</button></div>}
                 {!esimsLoading && !esimsError && esimsLoaded && esims.length === 0 && (
-                  <div className="accountEmpty"><p>После выполнения заказа активированные eSIM появятся здесь.</p><Link href="/catalog">Посмотреть каталог</Link></div>
+                  <div className={styles.empty}>
+                    <strong>eSIM пока нет</strong>
+                    <p>После выполнения заказа профили появятся здесь.</p>
+                    <Link href="/catalog">Посмотреть каталог</Link>
+                  </div>
                 )}
                 {esims.map(esim => (
-                  <article className="accountOrderCard" key={esim.id}>
-                    <div className="accountOrderTop">
+                  <article className={styles.orderCard} key={esim.id}>
+                    <div className={styles.orderTop}>
                       <strong>Профиль eSIM</strong>
                       <span>Готов к активации</span>
                     </div>
                     <p>ICCID: <strong>{esim.iccid}</strong></p>
                     <p>Дата получения: {new Date(esim.createdAt).toLocaleString("ru-RU")}</p>
-                    <div className="accountOrderBottom">
-                      <span>Код активации</span>
-                    </div>
                     {esim.activationCodes.map((code, index) => (
-                      <code key={index} className="esimActivationCode">{code}</code>
+                      <code key={index} className={styles.code}>{code}</code>
                     ))}
                   </article>
                 ))}
               </div>
             )}
-            {tab === "settings" && <p>Настройки профиля будут расширены позже.</p>}
+            {tab === "settings" && (
+              <div className={styles.empty}>
+                <strong>Настройки</strong>
+                <p>Редактирование профиля будет доступно позже.</p>
+              </div>
+            )}
             {tab === "security" && (
-              <div><p>Пароль хранится в защищённом виде.</p><Link href="/forgot" className="text-[#5b43df]">Сменить пароль</Link></div>
+              <div>
+                <h2 className={styles.sectionTitle}>Безопасность</h2>
+                <p>Пароль хранится в защищённом виде.</p>
+                <p><Link href="/forgot">Сменить пароль</Link></p>
+              </div>
             )}
           </section>
         </div>
