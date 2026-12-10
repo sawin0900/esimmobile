@@ -352,12 +352,12 @@ export default function CatalogClient({
           <div className="catalogEmpty" role="status">
             <h3>По вашему запросу ничего не найдено</h3>
             <p>Попробуйте изменить параметры поиска или фильтры.</p>
-            {hasFilters && <button type="button" onClick={reset}>Сбросить фильтры</button>}
+            {hasFilters && <button type="button" className={styles.emptyAction} onClick={reset}>Сбросить фильтры</button>}
           </div>
         ) : total === 0 ? (
           <div className="emptyState">
             <p>По выбранным условиям тарифы не найдены</p>
-            {hasFilters && <button type="button" onClick={reset}>Сбросить фильтры</button>}
+            {hasFilters && <button type="button" className={styles.emptyAction} onClick={reset}>Сбросить фильтры</button>}
           </div>
         ) : (
           <div className="productGrid">
