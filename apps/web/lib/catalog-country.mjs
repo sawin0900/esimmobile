@@ -1,3 +1,8 @@
+const COUNTRY_FLAG_IMAGES = new Set([
+  "TR", "AE", "TH", "EU", "US", "GE", "JP", "MV", "AU", "BA", "BH", "HN", "HT",
+  "IN", "KW", "OM", "QA", "SA", "TN", "GB",
+]);
+
 export function getCountryCodes(countryCode) {
   if (typeof countryCode !== "string") return [];
   return Array.from(new Set(
@@ -6,6 +11,10 @@ export function getCountryCodes(countryCode) {
       .map((code) => code.trim().toUpperCase())
       .filter(Boolean),
   ));
+}
+
+export function hasCountryFlagImage(countryCode) {
+  return COUNTRY_FLAG_IMAGES.has(typeof countryCode === "string" ? countryCode.trim().toUpperCase() : "");
 }
 
 export function countryFlagEmoji(countryCode) {
