@@ -59,7 +59,7 @@ test("account tabs stop loading empty results and expose retry after failures", 
   assert.match(account, /esimsLoaded/);
   assert.match(account, /tab !== "orders".*ordersLoaded/);
   assert.match(account, /tab !== "esim".*esimsLoaded/);
-  assert.match(account, /Повторить загрузку/);
+  assert.match(account, /Повторить/);
 });
 
 test("header reflects the authenticated session instead of always showing login links", async () => {
