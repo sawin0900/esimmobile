@@ -43,6 +43,25 @@ const paymentStatus: Record<string, string> = {
   BILL_CREATE_UNKNOWN: "Требуется проверка",
 };
 
+function CopyCode({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <div className={styles.codeBox}>
+      <code className={styles.code}>{code}</code>
+      <button type="button" className={styles.copy} onClick={copy}>{copied ? "Скопировано" : "Скопировать"}</button>
+    </div>
+  );
+}
+
 export default function AccountPage() {
   const r = useRouter();
   const [user, setUser] = useState<any>(null);
@@ -150,8 +169,8 @@ export default function AccountPage() {
     { id: "profile", label: "Профиль" },
     { id: "orders", label: "Заказы" },
     { id: "esim", label: "Мои eSIM" },
-    { id: "settings", label: "Настройки" },
     { id: "security", label: "Безопасность" },
+    { id: "settings", label: "Настройки" },
   ];
 
   return (
@@ -172,8 +191,10 @@ export default function AccountPage() {
               <div className={styles.profile}>
                 <div className={styles.avatar}>{(user.name || user.email || "U").slice(0,1).toUpperCase()}</div>
                 <div>
-                  <p>Имя: <strong>{user.name || "—"}</strong></p>
-                  <p>Email: <strong>{user.email}</strong></p>
+                  <p className={styles.name}>{user.name || "Без имени"}</p>
+                  <p className={styles.email}>{user.email}</p>
+                  <span className={styles.badge}>{user.emailVerified ? "Почта подтверждена" : "Нужно подтвердить почту"}</span>
+                  <div><button type="button" className={styles.soon} disabled>Редактировать — скоро</button></div>
                 </div>
               </div>
             )}
@@ -181,7 +202,7 @@ export default function AccountPage() {
               <div>
                 <h2 className={styles.sectionTitle}>История заказов</h2>
                 {ordersLoading && <p>Загружаем заказы…</p>}
-                {ordersError && <div><p role="alert">{ordersError}</p><button type="button" onClick={() => { setOrdersError(""); setOrdersLoaded(false); }}>Повторить загрузку</button></div>}
+                {ordersError && <div><p role="alert">{ordersError}</p><button type="button" className={styles.retry} onClick={() => { setOrdersError(""); setOrdersLoaded(false); }}>Повторить</button></div>}
                 {!ordersLoading && !ordersError && ordersLoaded && orders.length === 0 && (
                   <div className={styles.empty}>
                     <strong>Заказов пока нет</strong>
@@ -195,8 +216,8 @@ export default function AccountPage() {
                       <strong>{order.productName || "eSIM"}</strong>
                       <span>{orderStatus[order.status] || "Обрабатывается"}</span>
                     </div>
-                    <p>Заказ № {order.id}</p>
-                    <p>{new Date(order.createdAt).toLocaleString("ru-RU")}</p>
+                    <p className={styles.meta}>Заказ № {order.id}</p>
+                    <p className={styles.meta}>{new Date(order.createdAt).toLocaleString("ru-RU")}</p>
                     <div className={styles.orderBottom}>
                       <strong>{order.total ? `${Number(order.total).toLocaleString("ru-RU")} ₽` : "Сумма уточняется"}</strong>
                       <span>{order.payment ? paymentStatus[order.payment.status] || "Статус оплаты уточняется" : "Оплата не оформлялась"}</span>
@@ -209,7 +230,7 @@ export default function AccountPage() {
               <div>
                 <h2 className={styles.sectionTitle}>Мои eSIM</h2>
                 {esimsLoading && <p>Загружаем профили…</p>}
-                {esimsError && <div><p role="alert">{esimsError}</p><button type="button" onClick={() => { setEsimsError(""); setEsimsLoaded(false); }}>Повторить загрузку</button></div>}
+                {esimsError && <div><p role="alert">{esimsError}</p><button type="button" className={styles.retry} onClick={() => { setEsimsError(""); setEsimsLoaded(false); }}>Повторить</button></div>}
                 {!esimsLoading && !esimsError && esimsLoaded && esims.length === 0 && (
                   <div className={styles.empty}>
                     <strong>eSIM пока нет</strong>
@@ -223,11 +244,9 @@ export default function AccountPage() {
                       <strong>Профиль eSIM</strong>
                       <span>Готов к активации</span>
                     </div>
-                    <p>ICCID: <strong>{esim.iccid}</strong></p>
-                    <p>Дата получения: {new Date(esim.createdAt).toLocaleString("ru-RU")}</p>
-                    {esim.activationCodes.map((code, index) => (
-                      <code key={index} className={styles.code}>{code}</code>
-                    ))}
+                    <p className={styles.meta}>ICCID: <strong>{esim.iccid}</strong></p>
+                    <p className={styles.meta}>Дата получения: {new Date(esim.createdAt).toLocaleString("ru-RU")}</p>
+                    {esim.activationCodes.map((code, index) => <CopyCode key={index} code={code} />)}
                   </article>
                 ))}
               </div>
@@ -235,14 +254,14 @@ export default function AccountPage() {
             {tab === "settings" && (
               <div className={styles.empty}>
                 <strong>Настройки</strong>
-                <p>Редактирование профиля будет доступно позже.</p>
+                <p>Редактирование имени и уведомлений будет доступно позже.</p>
               </div>
             )}
             {tab === "security" && (
               <div>
                 <h2 className={styles.sectionTitle}>Безопасность</h2>
-                <p>Пароль хранится в защищённом виде.</p>
-                <p><Link href="/forgot">Сменить пароль</Link></p>
+                <p className={styles.note}>Пароль хранится в защищённом виде. Не отправляйте коды активации и данные карты в поддержку.</p>
+                <p><Link className={styles.link} href="/forgot">Сменить пароль</Link></p>
               </div>
             )}
           </section>

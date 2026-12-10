@@ -245,7 +245,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     const user = await getUser(req);
     if (!user) return reply.code(401).send({ error: "Не авторизован" });
     reply.header("Cache-Control", "no-store, private");
-    return { id: user.id, email: user.email, name: user.name };
+    return { id: user.id, email: user.email, name: user.name, emailVerified: Boolean(user.emailVerifiedAt) };
   });
 
   app.post("/api/auth/forgot-password", async (req, reply) => {
