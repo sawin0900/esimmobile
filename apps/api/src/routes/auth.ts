@@ -258,7 +258,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
       return reply.code(400).send({ error: "Некорректный email" });
     }
 
-    const genericMessage = "Если аккаунт с таким email существует, инструкция по восстановлению будет отправлена.";
+    const genericMessage = "Если аккаунт существует, запрос принят. Этот ответ не подтверждает доставку письма.";
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (user) {
@@ -303,7 +303,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
       }
     }
 
-    return { ok: true, message: genericMessage };
+    return reply.code(202).send({ message: genericMessage });
   });
 
   app.post("/api/auth/reset-password", async (req, reply) => {

@@ -27,7 +27,7 @@ export default function ForgotPage() {
       if (!res.ok) {
         setErr(data.error || "Не удалось выполнить запрос. Попробуйте позже.");
       } else {
-        setMsg(data.message || "Если аккаунт существует, инструкция будет отправлена.");
+        setMsg(data.message || "Если аккаунт существует, запрос принят. Этот ответ не подтверждает доставку письма.");
       }
     } catch {
       setErr("Не удалось связаться с сервером. Попробуйте позже.");
@@ -46,7 +46,7 @@ export default function ForgotPage() {
             <span className="sectionKicker">Восстановление доступа</span>
             <h1>Сбросить пароль</h1>
             <p className="authLead">
-              Укажите email аккаунта. Если он зарегистрирован, мы отправим инструкцию по восстановлению.
+              Укажите email аккаунта. Если он существует, запрос будет принят; этот ответ не подтверждает доставку письма.
             </p>
             <form onSubmit={submit} className="authForm">
               {msg && <p className="authSuccess">{msg}</p>}

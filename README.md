@@ -94,3 +94,20 @@ remove it if it contains unexpected files.
 ## Admin panel
 
 The read-only admin control center is available at `/admin` for server-allowlisted accounts. See [docs/admin-panel.md](docs/admin-panel.md) for access setup, visible data, and the safety boundary.
+
+## SMTP and password recovery
+
+Configure `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and
+`SMTP_FROM` only in the server-side environment. `APP_URL` must be the public
+site URL used in reset links. Port `465` uses implicit TLS; other ports use
+Nodemailer's non-implicit-TLS mode (typically STARTTLS on `587`). Keep all
+credentials out of Git, logs, issue reports, and client-side variables.
+
+Before enabling password recovery for users, configure the sending domain with
+the provider's exact SPF and DKIM records, then publish a DMARC policy and
+verify that the provider reports SPF/DKIM alignment for the `From` domain.
+Send a test only to a controlled mailbox owned by the team. Confirm delivery,
+the visible sender, link domain, one-hour expiration, single-use behavior, and
+session revocation after reset. Do not test with customer addresses or real
+production accounts; use a staging account and mailbox when validating the full
+flow.
