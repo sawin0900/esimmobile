@@ -23,6 +23,30 @@ const defaultServices: CatalogServices = {
   getAllEsimProducts: async () => ({ items: [validProduct] }),
 };
 
+function catalogProduct(
+  id: string,
+  name: string,
+  countryCode: string,
+  price: number,
+  internetGb: number,
+  days: number,
+  extraAttributes: Record<string, unknown> = {},
+) {
+  return {
+    ...validProduct,
+    id,
+    name,
+    price,
+    attributes: {
+      ...validProduct.attributes,
+      country_code: countryCode,
+      internet_gb: internetGb,
+      package_period_days: days,
+      ...extraAttributes,
+    },
+  };
+}
+
 async function getResponse(
   url: string,
   overrides: Partial<CatalogServices> = {},
@@ -42,6 +66,114 @@ test("GET /api/catalog/products returns validated supplier products", async () =
 
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.json().items, [{ ...validProduct, price: 288 }]);
+  assert.equal(response.json().total, 1);
+  assert.equal(response.json().pageSize, 24);
+});
+
+test("GET /api/catalog/products returns one bounded page with total and page metadata", async () => {
+  const products = Array.from({ length: 30 }, (_, index) => ({
+    ...validProduct,
+    id: `product-${String(index + 1).padStart(2, "0")}`,
+    price: index + 1,
+  }));
+  const response = await getResponse("/api/catalog/products?limit=24&page=2", {
+    getAllEsimProducts: async () => ({ items: products }),
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().items.length, 6);
+  assert.deepEqual(
+    {
+      total: response.json().total,
+      catalogTotal: response.json().catalogTotal,
+      page: response.json().page,
+      pageSize: response.json().pageSize,
+      pageCount: response.json().pageCount,
+    },
+    { total: 30, catalogTotal: 30, page: 2, pageSize: 24, pageCount: 2 },
+  );
+  assert.equal(response.json().items[0].id, "product-25");
+});
+
+test("GET /api/catalog/products filters and sorts across the full catalog", async () => {
+  const products = [
+    catalogProduct("turkey-small", "Turkey Starter", "TR", 100, 1, 7),
+    catalogProduct("turkey-unlimited", "Turkey Unlimited", "TR", 500, 10, 14, { internet_unlimited: true }),
+    catalogProduct("europe-region", "Europe Regional", "FR,DE", 300, 5, 30),
+    catalogProduct("us-traveler", "US Traveler", "US", 200, 2, 10),
+    catalogProduct("turkey-daily", "Turkey Daily", "TR", 150, 2, 7, {
+      internet_unlimited: true,
+      data_usage_type: "daily_limit_reduced",
+    }),
+  ];
+
+  const searched = await getResponse("/api/catalog/products?q=turkey&country=TR", {
+    getAllEsimProducts: async () => ({ items: products }),
+  });
+  assert.equal(searched.json().total, 3);
+
+  const region = await getResponse("/api/catalog/products?scope=region", {
+    getAllEsimProducts: async () => ({ items: products }),
+  });
+  assert.deepEqual(region.json().items.map((product: { id: string }) => product.id), ["europe-region"]);
+
+  const unlimited = await getResponse("/api/catalog/products?type=unlimited", {
+    getAllEsimProducts: async () => ({ items: products }),
+  });
+  assert.deepEqual(unlimited.json().items.map((product: { id: string }) => product.id), ["turkey-unlimited"]);
+
+  for (const [sort, expectedId] of [
+    ["price-desc", "turkey-unlimited"],
+    ["gb-desc", "turkey-unlimited"],
+    ["days-desc", "europe-region"],
+  ] as const) {
+    const sorted = await getResponse(`/api/catalog/products?sort=${sort}`, {
+      getAllEsimProducts: async () => ({ items: products }),
+    });
+    assert.equal(sorted.json().items[0].id, expectedId);
+  }
+
+  const ranged = await getResponse(
+    "/api/catalog/products?country=TR&type=normal&minGb=2&maxGb=5&maxDays=14&minPrice=140&maxPrice=300&sort=price-desc",
+    { getAllEsimProducts: async () => ({ items: products }) },
+  );
+  assert.deepEqual(ranged.json().items.map((product: { id: string }) => product.id), ["turkey-daily"]);
+});
+
+test("GET /api/catalog/products applies price filters to displayed retail prices", async () => {
+  const response = await getResponse("/api/catalog/products?minPrice=110&maxPrice=120", {
+    getAllEsimProducts: async () => ({ items: [catalogProduct("retail-price", "Retail price", "TR", 100, 1, 7)] }),
+  });
+
+  assert.equal(response.json().total, 1);
+  assert.equal(response.json().items[0].price, 115);
+});
+
+test("GET /api/catalog/products returns empty pages and handles page boundaries", async () => {
+  const products = Array.from({ length: 25 }, (_, index) => ({
+    ...validProduct,
+    id: `product-${index + 1}`,
+    price: index + 1,
+  }));
+  const lastPage = await getResponse("/api/catalog/products?page=2", {
+    getAllEsimProducts: async () => ({ items: products }),
+  });
+  assert.equal(lastPage.json().items.length, 1);
+  assert.equal(lastPage.json().total, 25);
+  assert.equal(lastPage.json().pageCount, 2);
+
+  const beyondLastPage = await getResponse("/api/catalog/products?page=3", {
+    getAllEsimProducts: async () => ({ items: products }),
+  });
+  assert.deepEqual(beyondLastPage.json().items, []);
+  assert.equal(beyondLastPage.json().total, 25);
+
+  const noMatches = await getResponse("/api/catalog/products?q=no-such-country", {
+    getAllEsimProducts: async () => ({ items: products }),
+  });
+  assert.deepEqual(noMatches.json().items, []);
+  assert.equal(noMatches.json().total, 0);
+  assert.equal(noMatches.json().pageCount, 0);
 });
 
 test("GET /api/catalog/products preserves a valid empty catalog", async () => {

@@ -3,6 +3,7 @@ import Footer from "@/components/Footer";
 import CatalogClient, { type Product } from "@/components/CatalogClient";
 import { Metadata } from "next";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
+import { buildCatalogUrl } from "@/lib/catalog-query.mjs";
 
 export const metadata: Metadata = {
   title: "Каталог eSIM",
@@ -10,9 +11,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/catalog" },
 };
 
-async function load() {
+async function load(query: { q?: string; country?: string }) {
   try {
-    const data = await loadCatalog<Product>(fetch, "http://127.0.0.1:3001/api/catalog/products");
+    const data = await loadCatalog<Product>(
+      fetch,
+      buildCatalogUrl("http://127.0.0.1:3001/api/catalog/products", { ...query, page: 1, limit: 24 }),
+    );
     return {
       products: data.items,
       meta: data.meta,
@@ -28,10 +32,10 @@ export default async function CatalogPage({
 }: {
   searchParams: Promise<{ q?: string; country?: string }>;
 }) {
-  const { products, meta, status } = await load();
   const params = await searchParams;
   const initialQuery = typeof params.q === "string" ? params.q : "";
   const initialCountry = typeof params.country === "string" ? params.country.toUpperCase() : "";
+  const { products, meta, status } = await load({ q: initialQuery, country: initialCountry });
   return (
     <>
       <Header />

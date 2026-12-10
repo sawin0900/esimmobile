@@ -3,18 +3,8 @@ import Footer from "@/components/Footer";
 import HeroCarousel from "@/components/HeroCarousel";
 import DestinationCarousel, { Destination } from "@/components/DestinationCarousel";
 import DeviceCompatibilityLauncher from "@/components/DeviceCompatibilityLauncher";
+import { filterHomeDestinations } from "@/lib/home-destinations.mjs";
 import Link from "next/link";
-
-const destinations = [
-  { name: "Турция", code: "TR", image: "/images/turkey.jpg" },
-  { name: "ОАЭ", code: "AE", image: "/images/uae.jpg" },
-  { name: "Таиланд", code: "TH", image: "/images/thailand.jpg" },
-  { name: "Европа", code: "EU", image: "/images/europe.jpg" },
-  { name: "США", code: "US", image: "/images/usa.jpg" },
-  { name: "Грузия", code: "GE", image: "/images/georgia.jpg" },
-  { name: "Япония", code: "JP", image: "/images/tokyo.jpg" },
-  { name: "Мальдивы", code: "MV", image: "/images/maldives.jpg" },
-];
 
 const benefits = [
   { title: "Направления поездок", text: "Выбирайте страну или регион и переходите к доступным предложениям.", icon: "wifi" },
@@ -28,16 +18,7 @@ async function getAvailableDestinations(): Promise<Destination[]> {
     const response = await fetch("http://127.0.0.1:3001/api/catalog/products", { cache: "no-store" });
     if (!response.ok) return [];
     const data = await response.json();
-    const products = Array.isArray(data.items) ? data.items : [];
-
-    return destinations.filter((destination) => products.some((product: any) => {
-      const code = String(product.attributes?.country_code || "").toUpperCase();
-      const name = String(product.name || "").toLowerCase();
-      const countryCode = destination.code.toUpperCase();
-      return code === countryCode ||
-        code.split(",").map((item: string) => item.trim()).includes(countryCode) ||
-        name.includes(destination.name.toLowerCase());
-    }));
+    return filterHomeDestinations(data?.popularDestinationCodes);
   } catch {
     return [];
   }
