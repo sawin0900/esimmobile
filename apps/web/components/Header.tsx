@@ -29,8 +29,24 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    const unlock = () => {
+      document.body.style.overflow = "";
+    };
+    if (!open) {
+      unlock();
+      return;
+    }
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", unlock);
+    return () => {
+      unlock();
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", unlock);
+    };
   }, [open]);
 
   async function logout() {
