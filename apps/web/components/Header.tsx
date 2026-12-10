@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import styles from "./header-ui.module.css";
 
 type HeaderUser = { id: string; email: string; name: string | null };
 
@@ -27,6 +28,11 @@ export default function Header() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [open]);
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     setUser(null);
@@ -34,6 +40,8 @@ export default function Header() {
     router.push("/");
     router.refresh();
   }
+
+  const close = () => setOpen(false);
 
   return (
     <header className="siteHeader">
@@ -43,12 +51,12 @@ export default function Header() {
           <img className="headerLogo" src="/logo-esim-mobile.webp" alt="eSIM Mobile" width={600} height={338} />
         </Link>
         <nav id="site-navigation" className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
-          <Link href="/catalog" onClick={() => setOpen(false)}>Каталог</Link>
-          <Link href="/#how" onClick={() => setOpen(false)}>Как выбрать тариф</Link>
-          <Link href="/#trust" onClick={() => setOpen(false)}>Поддержка</Link>
-          <Link href="/terms" onClick={() => setOpen(false)}>Документы</Link>
-          <Link href="/contacts" onClick={() => setOpen(false)}>Контакты</Link>
-          <Link href="/account" className="mobileAccountLink" onClick={() => setOpen(false)}>Личный кабинет</Link>
+          <Link href="/catalog" onClick={close}>Каталог</Link>
+          <Link href="/#how" onClick={close}>Как выбрать тариф</Link>
+          <Link href="/#trust" onClick={close}>Поддержка</Link>
+          <Link href="/terms" onClick={close}>Документы</Link>
+          <Link href="/contacts" onClick={close}>Контакты</Link>
+          <Link href="/account" className="mobileAccountLink" onClick={close}>Личный кабинет</Link>
         </nav>
         <div className="headerActions">
           {authChecked && (user ? (
@@ -67,6 +75,35 @@ export default function Header() {
           </button>
         </div>
       </div>
+
+      {open && (
+        <div className={styles.drawer} onClick={close}>
+          <div className={styles.panel} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Меню">
+            <button type="button" className={styles.close} onClick={close} aria-label="Закрыть">×</button>
+            <nav className={styles.nav}>
+              <Link href="/catalog" onClick={close}>Каталог</Link>
+              <Link href="/compatible-devices-esim" onClick={close}>Совместимость</Link>
+              <Link href="/how-to-install-esim" onClick={close}>Как установить</Link>
+              <Link href="/faq" onClick={close}>Вопросы</Link>
+              <Link href="/contacts" onClick={close}>Контакты</Link>
+              <Link href="/terms" onClick={close}>Документы</Link>
+            </nav>
+            <div className={styles.actions}>
+              {user ? (
+                <>
+                  <Link href="/account" className={styles.primary} onClick={close}>Личный кабинет</Link>
+                  <button type="button" className={styles.logout} onClick={logout}>Выйти</button>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" className={styles.primary} onClick={close}>Войти</Link>
+                  <Link href="/register" className={styles.ghost} onClick={close}>Регистрация</Link>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
