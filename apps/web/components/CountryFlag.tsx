@@ -1,5 +1,5 @@
 import { countryInfo } from "@/lib/countries";
-import { countryFlagEmoji, getCountryCodes } from "@/lib/catalog-country.mjs";
+import { countryFlagEmoji, getCountryCodes, hasCountryFlagImage } from "@/lib/catalog-country.mjs";
 
 type CountryFlagProps = {
   code?: string | null;
@@ -9,10 +9,6 @@ type CountryFlagProps = {
 export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
   const accessibleName = countryInfo(code).name;
   const codes = getCountryCodes(code);
-  const availableImages = [
-    "TR", "AE", "TH", "EU", "US", "GE", "JP", "MV", "AU", "BA", "BH", "HN", "HT",
-    "IN", "KW", "OM", "QA", "SA", "TN",
-  ];
 
   return (
     <span
@@ -23,7 +19,7 @@ export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
     >
       {codes.length > 0 ? codes.map((countryCode) => {
         const itemSize = Math.max(10, Math.floor(size / codes.length));
-        return availableImages.includes(countryCode) ? (
+        return hasCountryFlagImage(countryCode) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={countryCode} src={`/flags/${countryCode}.svg`} alt="" width={itemSize} height={itemSize} />
         ) : (
