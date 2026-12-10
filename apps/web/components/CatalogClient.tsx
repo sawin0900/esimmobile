@@ -207,7 +207,7 @@ export default function CatalogClient({
 
   return (
     <>
-      <details open className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
+      <details className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
         <summary className="filterPanelTitle">
           <strong>Фильтры</strong>
           <span className="filterPanelHint">{activeFilterCount ? `${activeFilterCount} выбрано` : "Настроить параметры"}</span>
@@ -352,9 +352,13 @@ export default function CatalogClient({
           <div className="catalogEmpty" role="status">
             <h3>По вашему запросу ничего не найдено</h3>
             <p>Попробуйте изменить параметры поиска или фильтры.</p>
+            {hasFilters && <button type="button" className={styles.emptyAction} onClick={reset}>Сбросить фильтры</button>}
           </div>
         ) : total === 0 ? (
-          <div className="emptyState">По выбранным условиям тарифы не найдены</div>
+          <div className="emptyState">
+            <p>По выбранным условиям тарифы не найдены</p>
+            {hasFilters && <button type="button" className={styles.emptyAction} onClick={reset}>Сбросить фильтры</button>}
+          </div>
         ) : (
           <div className="productGrid">
           {visibleProducts.map(p => {

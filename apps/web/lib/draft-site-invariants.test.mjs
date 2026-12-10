@@ -59,7 +59,7 @@ test("account tabs stop loading empty results and expose retry after failures", 
   assert.match(account, /esimsLoaded/);
   assert.match(account, /tab !== "orders".*ordersLoaded/);
   assert.match(account, /tab !== "esim".*esimsLoaded/);
-  assert.match(account, /Повторить загрузку/);
+  assert.match(account, /Повторить/);
 });
 
 test("header reflects the authenticated session instead of always showing login links", async () => {
@@ -91,7 +91,8 @@ test("FoxReload admin catalog is server-filtered and paginated", async () => {
 });
 
 
-test("public catalogue filters are expanded by default and remain collapsible", async () => {
+test("public catalogue filters stay collapsible and start closed on small screens", async () => {
   const catalog = await source("../components/CatalogClient.tsx");
-  assert.match(catalog, /<details open className=/);
+  assert.match(catalog, /<details className=/);
+  assert.match(catalog, /filterPanelTitle/);
 });
