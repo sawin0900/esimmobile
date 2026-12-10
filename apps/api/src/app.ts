@@ -110,7 +110,14 @@ export function createApp(
   app.addHook("onRequest", async (request, reply) => {
     if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
     const origin = request.headers.origin;
-    if (typeof origin !== "string") return;
+    if (typeof origin !== "string") {
+      // Server-to-server callbacks may omit Origin, but cookie-authenticated
+      // browser mutations must prove their origin to prevent CSRF.
+      if (/(?:^|;)\\s*esim_session=/.test(request.headers.cookie || "")) {
+        return reply.code(403).send({ error: "Недопустимый источник запроса" });
+      }
+      return;
+    }
     if (!isAllowedRequestOrigin(origin, process.env.APP_URL)) {
       return reply.code(403).send({ error: "Недопустимый источник запроса" });
     }
