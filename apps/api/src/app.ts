@@ -1,7 +1,8 @@
 import Fastify from "fastify";
 import crypto from "node:crypto";
 import cookie from "@fastify/cookie";
-import { prisma, findSession, rateLimit } from "./lib/auth";
+import { prisma, findSession } from "./lib/auth";
+import { defaultRateLimitStore, enforceRateLimit, type RateLimitStore } from "./lib/rate-limit";
 import { sanitizeFoxReloadCompletedEvent, verifyFoxReloadWebhookSignature } from "./lib/foxreload-webhook";
 import * as foxreload from "./services/foxreload";
 import { fulfillPaidOrder } from "./lib/foxreload-fulfillment";
@@ -95,11 +96,13 @@ export function createApp(
     enotWebhook?: EnotWebhookDependencies;
     enotCheckout?: EnotCheckoutDependencies;
     persistEnotWebhookEvent?: (data: EnotWebhookRecord) => Promise<unknown>;
+    rateLimitStore?: RateLimitStore;
   } = {},
 ) {
   // The API is bound to loopback and receives requests through the local Next.js proxy.
   // Trust only loopback proxies so req.ip resolves the original client address safely.
   const app = Fastify({ logger: createApiLoggerOptions(options.logger ?? true), trustProxy: ["127.0.0.1", "::1"] });
+  const rateLimitStore = options.rateLimitStore ?? defaultRateLimitStore;
   app.register(cookie);
 
   // Reject cross-origin browser mutations before route handlers can use session cookies.
@@ -107,7 +110,14 @@ export function createApp(
   app.addHook("onRequest", async (request, reply) => {
     if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
     const origin = request.headers.origin;
-    if (typeof origin !== "string") return;
+    if (typeof origin !== "string") {
+      // Server-to-server callbacks may omit Origin, but cookie-authenticated
+      // browser mutations must prove their origin to prevent CSRF.
+      if (/(?:^|;)\s*esim_session=/.test(request.headers.cookie || "")) {
+        return reply.code(403).send({ error: "Недопустимый источник запроса" });
+      }
+      return;
+    }
     if (!isAllowedRequestOrigin(origin, process.env.APP_URL)) {
       return reply.code(403).send({ error: "Недопустимый источник запроса" });
     }
@@ -251,9 +261,7 @@ export function createApp(
   app.post("/api/checkout", async (req, reply) => {
     if (!checkoutDependencies.isEnabled() || (!options.pallyCheckout && !(await isPaymentProviderAllowed("PALLY")))) return reply.code(404).send({ error: "Not found" });
     const ip = req.ip || "unknown";
-    if (!rateLimit(`checkout:${ip}`, 10, 60000)) {
-      return reply.code(429).send({ error: "Слишком много попыток" });
-    }
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `checkout:${ip}`, 10, 60000)) return;
     const token = (req as any).cookies?.["esim_session"];
     if (!token) return reply.code(401).send({ error: "Не авторизован" });
     const session = await findSession(token);
@@ -361,7 +369,7 @@ export function createApp(
   app.post("/api/checkout/enot", async (req, reply) => {
     if (!enotCheckoutDependencies.isEnabled() || (!options.enotCheckout && !(await isPaymentProviderAllowed("ENOT")))) return reply.code(404).send({ error: "Not found" });
     const ip = req.ip || "unknown";
-    if (!rateLimit(`checkout-enot:${ip}`, 10, 60000)) return reply.code(429).send({ error: "Слишком много попыток" });
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `checkout-enot:${ip}`, 10, 60000)) return;
     const token = (req as any).cookies?.["esim_session"];
     if (!token) return reply.code(401).send({ error: "Не авторизован" });
     const session = await findSession(token);
@@ -791,9 +799,7 @@ export function createApp(
 
   app.get("/api/catalog/search", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`catalog-search:${ip}`, 20, 60000)) {
-      return reply.code(429).send({ error: "Слишком много поисковых запросов" });
-    }
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `catalog-search:${ip}`, 20, 60000, { error: "Слишком много поисковых запросов" })) return;
     const query = (req.query as { q?: unknown }).q;
     const q = String(query || "").trim();
     if (!q || q.length < 2 || q.length > 100) return reply.code(400).send({ error: "Запрос должен содержать от 2 до 100 символов" });
@@ -806,9 +812,7 @@ export function createApp(
 
   app.get("/api/catalog/products/:id", async (req, reply) => {
     const ip = req.ip || "unknown";
-    if (!rateLimit(`catalog-product:${ip}`, 60, 60000)) {
-      return reply.code(429).send({ error: "Слишком много запросов к товарам" });
-    }
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `catalog-product:${ip}`, 60, 60000, { error: "Слишком много запросов к товарам" })) return;
     try {
       const id = (req.params as { id: string }).id;
       if (!id || id.length > 128) return reply.code(400).send({ error: "Некорректный ID товара" });

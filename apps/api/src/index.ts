@@ -6,11 +6,13 @@ import { adminUserRoutes } from "./routes/admin-users";
 import { adminReconciliationRoutes, adminReconciliationReviewRoutes } from "./routes/admin-reconciliation";
 import { adminEnotRoutes } from "./routes/admin-enot";
 import { adminPaymentProviderRoutes } from "./routes/admin-payment-providers";
+import { defaultRateLimitStore } from "./lib/rate-limit";
 
-const app = createApp();
-app.register(authRoutes);
+const rateLimitStore = defaultRateLimitStore;
+const app = createApp(undefined, { rateLimitStore });
+app.register(authRoutes, { rateLimitStore });
 app.register(adminRoutes);
-app.register(adminCommerceRoutes);
+app.register(adminCommerceRoutes, { rateLimitStore });
 app.register(adminUserRoutes);
 app.register(adminReconciliationRoutes);
 app.register(adminReconciliationReviewRoutes);

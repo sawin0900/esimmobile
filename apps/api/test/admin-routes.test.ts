@@ -95,7 +95,7 @@ test("admin API returns 403 for a signed-in customer and allows an allowlisted a
     const adminResponse = await app.inject({
       method: "GET",
       url: "/api/admin/me",
-      headers: { cookie: `esim_session=${adminToken}` },
+      headers: { origin: "https://esimmobile.ru", cookie: `esim_session=${adminToken}` },
     });
     assert.equal(adminResponse.statusCode, 200);
     assert.deepEqual(adminResponse.json(), {
@@ -160,7 +160,7 @@ test("blocking a customer revokes every existing session", async () => {
     const response = await app.inject({
       method: "PATCH",
       url: `/api/admin/users/${customer.id}/status`,
-      headers: { cookie: `esim_session=${adminToken}` },
+      headers: { origin: "https://esimmobile.ru", cookie: `esim_session=${adminToken}` },
       payload: { blocked: true, reason: "Security test block" },
     });
     assert.equal(response.statusCode, 200);
@@ -226,7 +226,7 @@ test("admin user detail does not expose credentials or session tokens", async ()
     const response = await app.inject({
       method: "GET",
       url: `/api/admin/users/${customer.id}`,
-      headers: { cookie: `esim_session=${adminToken}` },
+      headers: { origin: "https://esimmobile.ru", cookie: `esim_session=${adminToken}` },
     });
 
     assert.equal(response.statusCode, 200);
@@ -283,7 +283,7 @@ test("admin user blocking rejects self-block and blocking another admin", async 
     const selfBlock = await app.inject({
       method: "PATCH",
       url: `/api/admin/users/${admin.id}/status`,
-      headers: { cookie: `esim_session=${adminToken}` },
+      headers: { origin: "https://esimmobile.ru", cookie: `esim_session=${adminToken}` },
       payload: { blocked: true, reason: "Self block test" },
     });
     assert.equal(selfBlock.statusCode, 400);
@@ -291,7 +291,7 @@ test("admin user blocking rejects self-block and blocking another admin", async 
     const otherAdminBlock = await app.inject({
       method: "PATCH",
       url: `/api/admin/users/${otherAdmin.id}/status`,
-      headers: { cookie: `esim_session=${adminToken}` },
+      headers: { origin: "https://esimmobile.ru", cookie: `esim_session=${adminToken}` },
       payload: { blocked: true, reason: "Admin block test" },
     });
     assert.equal(otherAdminBlock.statusCode, 403);
@@ -350,7 +350,7 @@ test("unblocking a customer clears the block without restoring revoked sessions"
     const response = await app.inject({
       method: "PATCH",
       url: `/api/admin/users/${customer.id}/status`,
-      headers: { cookie: `esim_session=${adminToken}` },
+      headers: { origin: "https://esimmobile.ru", cookie: `esim_session=${adminToken}` },
       payload: { blocked: false },
     });
 

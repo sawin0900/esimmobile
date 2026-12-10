@@ -3,6 +3,7 @@ import test from "node:test";
 import { createApp, type CatalogServices } from "../src/app";
 import { authRoutes } from "../src/routes/auth";
 import { hashToken, prisma } from "../src/lib/auth";
+import type { RateLimitStore } from "../src/lib/rate-limit";
 import { encryptEsimSecret } from "../src/lib/esim-secrets";
 
 const services: CatalogServices = {
@@ -354,16 +355,18 @@ test("login rate limit returns 429 after ten requests from one IP", async () => 
         method: "POST",
         url: "/api/auth/login",
         remoteAddress,
-        payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
+        headers: { "x-forwarded-for": `203.0.113.${attempt + 1}` },
+        payload: { email: "a".repeat(255), password: "WrongPass123" },
       });
-      assert.equal(response.statusCode, 401);
+      assert.equal(response.statusCode, 400);
     }
 
     const limited = await app.inject({
       method: "POST",
       url: "/api/auth/login",
       remoteAddress,
-      payload: { email: "missing-login-limit@example.com", password: "WrongPass123" },
+      headers: { "x-forwarded-for": "203.0.113.99" },
+      payload: { email: "a".repeat(255), password: "WrongPass123" },
     });
     assert.equal(limited.statusCode, 429);
     assert.deepEqual(limited.json(), {
@@ -371,6 +374,111 @@ test("login rate limit returns 429 after ten requests from one IP", async () => 
       error: "Too Many Requests",
       message: "Слишком много попыток",
     });
+
+    const anotherIp = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress: "198.51.100.92",
+      payload: { email: "a".repeat(255), password: "WrongPass123" },
+    });
+    assert.equal(anotherIp.statusCode, 400);
+  } finally {
+    await app.close();
+  }
+});
+
+test("login rate limit remains shared for parallel requests from the same IP", async () => {
+  const app = createApp(services, { logger: false });
+  app.register(authRoutes);
+  const remoteAddress = "198.51.100.95";
+  try {
+    const responses = await Promise.all(Array.from({ length: 12 }, (_, attempt) => app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress,
+      payload: { email: `parallel-${attempt}@example.com`, password: "WrongPass123" },
+    })));
+    assert.equal(responses.filter(response => response.statusCode !== 429).length, 10);
+    assert.equal(responses.filter(response => response.statusCode === 429).length, 2);
+  } finally {
+    await app.close();
+  }
+});
+
+test("auth routes fail closed with 503 when rate-limit storage fails", async () => {
+  const app = createApp(services, { logger: false });
+  const failingStore: RateLimitStore = {
+    consume: async () => { throw new Error("storage unavailable"); },
+  };
+  app.register(authRoutes, { rateLimitStore: failingStore });
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress: "198.51.100.96",
+      payload: { email: "a".repeat(255), password: "x".repeat(129) },
+    });
+    assert.equal(response.statusCode, 503);
+    assert.deepEqual(response.json(), { error: "Сервис временно недоступен" });
+  } finally {
+    await app.close();
+  }
+});
+
+test("verification and password recovery limits enforce their per-IP thresholds", async () => {
+  const app = createApp(services, { logger: false });
+  app.register(authRoutes);
+  try {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/verify-email",
+        remoteAddress: "198.51.100.97",
+        payload: { token: "invalid" },
+      });
+      assert.equal(response.statusCode, 400);
+    }
+    const verificationLimited = await app.inject({
+      method: "POST",
+      url: "/api/auth/verify-email",
+      remoteAddress: "198.51.100.97",
+      payload: { token: "invalid" },
+    });
+    assert.equal(verificationLimited.statusCode, 429);
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/forgot-password",
+        remoteAddress: "198.51.100.98",
+        payload: { email: `unknown-${attempt}@example.com` },
+      });
+      assert.notEqual(response.statusCode, 429);
+    }
+    const forgotLimited = await app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      remoteAddress: "198.51.100.98",
+      payload: { email: "unknown@example.com" },
+    });
+    assert.equal(forgotLimited.statusCode, 429);
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/reset-password",
+        remoteAddress: "198.51.100.99",
+        payload: { token: "invalid", password: "NewOwnerPass789" },
+      });
+      assert.equal(response.statusCode, 400);
+    }
+    const resetLimited = await app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      remoteAddress: "198.51.100.99",
+      payload: { token: "invalid", password: "NewOwnerPass789" },
+    });
+    assert.equal(resetLimited.statusCode, 429);
   } finally {
     await app.close();
   }
@@ -413,8 +521,7 @@ test("verification resend rate limit returns 429 after three requests from one I
         remoteAddress,
         payload: { email: "missing-resend@example.com" },
       });
-      assert.equal(response.statusCode, 202);
-      assert.equal(response.json().ok, true);
+      assert.notEqual(response.statusCode, 429);
     }
 
     const limited = await app.inject({

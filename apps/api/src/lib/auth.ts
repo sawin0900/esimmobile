@@ -53,27 +53,3 @@ export async function deleteSession(token: string) {
     where: { token: { in: [hashToken(token), token] } },
   });
 }
-
-const rate = new Map<string, { n: number; reset: number }>();
-let rateCalls = 0;
-
-export function rateLimit(key: string, limit = 10, windowMs = 60000): boolean {
-  const now = Date.now();
-
-  // Periodically remove expired entries to prevent unbounded memory growth.
-  rateCalls++;
-  if (rateCalls % 256 === 0) {
-    for (const [storedKey, entry] of rate) {
-      if (now > entry.reset) rate.delete(storedKey);
-    }
-  }
-
-  const e = rate.get(key);
-  if (!e || now > e.reset) {
-    rate.set(key, { n: 1, reset: now + windowMs });
-    return true;
-  }
-  if (e.n >= limit) return false;
-  e.n++;
-  return true;
-}

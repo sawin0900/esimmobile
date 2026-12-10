@@ -8,6 +8,7 @@ import { adminPaymentProviderRoutes } from "../src/routes/admin-payment-provider
 import { adminReconciliationRoutes, adminReconciliationReviewRoutes } from "../src/routes/admin-reconciliation";
 import { adminUserRoutes } from "../src/routes/admin-users";
 import { hashToken, prisma, randomToken } from "../src/lib/auth";
+import type { RateLimitStore } from "../src/lib/rate-limit";
 
 const services: CatalogServices = {
   isConfigured: () => false,
@@ -26,6 +27,25 @@ function registerAllAdminRoutes(app: ReturnType<typeof createApp>) {
   app.register(adminReconciliationReviewRoutes);
   app.register(adminUserRoutes);
 }
+
+test("support ticket limiter fails closed when its injected store fails", async () => {
+  const app = createApp(services, { logger: false });
+  const failingStore: RateLimitStore = {
+    consume: async () => { throw new Error("storage unavailable"); },
+  };
+  app.register(adminCommerceRoutes, { rateLimitStore: failingStore });
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/support/tickets",
+      payload: { email: "customer@example.com", subject: "Need help", message: "Please help with my order." },
+    });
+    assert.equal(response.statusCode, 503);
+    assert.deepEqual(response.json(), { error: "Сервис временно недоступен" });
+  } finally {
+    await app.close();
+  }
+});
 
 const adminRequests = [
   { method: "GET", url: "/api/admin/me" },
