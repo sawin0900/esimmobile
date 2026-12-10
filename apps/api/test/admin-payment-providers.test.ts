@@ -47,7 +47,7 @@ test("admin can persist a disabled provider and an audit event while provider cr
     const response = await app.inject({
       method: "PUT",
       url: "/api/admin/payment-providers",
-      headers: { cookie: "esim_session=test-admin-session" },
+      headers: { origin: "https://esimmobile.ru", cookie: "esim_session=test-admin-session" },
       payload: { provider: "PALLY", enabled: false },
     });
 
@@ -71,7 +71,7 @@ test("admin can persist a disabled provider and an audit event while provider cr
     const blockedEnable = await app.inject({
       method: "PUT",
       url: "/api/admin/payment-providers",
-      headers: { cookie: "esim_session=test-admin-session" },
+      headers: { origin: "https://esimmobile.ru", cookie: "esim_session=test-admin-session" },
       payload: { provider: "PALLY", enabled: true },
     });
     assert.equal(blockedEnable.statusCode, 409);
