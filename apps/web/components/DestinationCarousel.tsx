@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { PointerEvent, WheelEvent } from "react";
+import type { PointerEvent } from "react";
 import CountryFlag from "@/components/CountryFlag";
 
 export type Destination = {
@@ -36,12 +36,6 @@ export default function DestinationCarousel({ destinations }: { destinations: De
     if (!track || !card) return;
     const gap = 14;
     track.scrollBy({ left: direction * (card.offsetWidth + gap), behavior: "smooth" });
-  };
-
-  const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
-    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-    event.preventDefault();
-    trackRef.current?.scrollBy({ left: event.deltaY, behavior: "smooth" });
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -80,7 +74,6 @@ export default function DestinationCarousel({ destinations }: { destinations: De
         ref={trackRef}
         className="destinationTrack"
         onScroll={updateArrows}
-        onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
