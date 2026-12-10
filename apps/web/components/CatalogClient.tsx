@@ -64,6 +64,34 @@ export type Product = {
   description?: string;
 };
 
+function SkeletonCard() {
+  return (
+    <article className={`productCard productCardModern ${styles.cardEnhancement}`} aria-hidden="true" style={{ pointerEvents: "none" }}>
+      <div className="productCardTop">
+        <div className="productCountry">
+          <div style={{ width: 38, height: 38, borderRadius: 8, background: "#e5e7eb" }} />
+          <div>
+            <div style={{ height: 16, width: 100, background: "#e5e7eb", borderRadius: 4, marginBottom: 4 }} />
+            <div style={{ height: 12, width: 70, background: "#f3f4f6", borderRadius: 4 }} />
+          </div>
+        </div>
+        <div style={{ height: 22, width: 64, background: "#e5e7eb", borderRadius: 12 }} />
+      </div>
+      <div style={{ height: 14, width: "80%", background: "#f3f4f6", borderRadius: 4, margin: "8px 0" }} />
+      <div style={{ height: 12, width: "50%", background: "#f3f4f6", borderRadius: 4, marginBottom: 12 }} />
+      <div style={{ height: 40, background: "#f9fafb", borderRadius: 8, marginBottom: 8 }} />
+      <div style={{ height: 32, background: "#f9fafb", borderRadius: 8 }} />
+      <div className="productFooter productFooterModern" style={{ marginTop: 12 }}>
+        <div>
+          <div style={{ height: 12, width: 80, background: "#f3f4f6", borderRadius: 4, marginBottom: 4 }} />
+          <div style={{ height: 20, width: 50, background: "#e5e7eb", borderRadius: 4 }} />
+        </div>
+        <div style={{ height: 32, width: 90, background: "#e5e7eb", borderRadius: 8 }} />
+      </div>
+    </article>
+  );
+}
+
 export default function CatalogClient({
   products,
   meta,
@@ -254,11 +282,16 @@ export default function CatalogClient({
         {q && <button type="button" onClick={() => { setPage(1); setQ(""); }} aria-label="Очистить поиск">×</button>}
       </div>
         {loadStatus === "loading" && (
-          <div className="catalogLoading" role="status" aria-live="polite">
-            <span className="catalogSpinner" aria-hidden="true" />
-            <strong>Загружаем тарифы</strong>
-            <p>Проверяем актуальный каталог.</p>
-          </div>
+          <>
+            <div className="catalogLoading" role="status" aria-live="polite">
+              <span className="catalogSpinner" aria-hidden="true" />
+              <strong>Загружаем тарифы</strong>
+              <p>Проверяем актуальный каталог.</p>
+            </div>
+            <div className="productGrid" style={{ marginTop: 16 }}>
+              {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+            </div>
+          </>
         )}
         {loadStatus === "error" && (
           <div className="catalogError" role="alert">
