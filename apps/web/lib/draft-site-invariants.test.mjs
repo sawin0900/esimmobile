@@ -4,15 +4,19 @@ import test from "node:test";
 
 const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("legal pages are visibly drafts and do not invent seller terms", async () => {
-  const [privacy, terms] = await Promise.all([
+test("legal pages are visibly drafts and do not assert unconfirmed seller facts", async () => {
+  const [privacy, terms, deleteAccount] = await Promise.all([
     source("../app/privacy/page.tsx"),
     source("../app/terms/page.tsx"),
+    source("../app/delete-account/page.tsx"),
   ]);
 
   assert.match(privacy, /Черновик/);
-  assert.match(privacy, /сведения об операторе/);
+  assert.match(privacy, /не подтверждены/);
   assert.match(terms, /Черновик/);
+  assert.match(terms, /не подтверждены/);
+  assert.match(deleteAccount, /Черновик/);
+  assert.match(deleteAccount, /Проект процедуры/);
   assert.match(terms, /цены, сроки, гарантии, правила оплаты и возврата .* не включены/i);
 });
 
