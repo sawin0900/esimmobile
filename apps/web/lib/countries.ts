@@ -40,6 +40,7 @@ export const COUNTRY_MAP: Record<string, { name: string; flag: string }> = {
   CA: { name: "Канада", flag: "🇨🇦" },
   NZ: { name: "Новая Зеландия", flag: "🇳🇿" },
   RE: { name: "Реюньон", flag: "🇷🇪" },
+  AN: { name: "Нидерландские Антильские острова", flag: "" },
 };
 
 export function countryInfo(code?: string | null): { name: string; flag: string } {

@@ -1,5 +1,10 @@
 import { countryInfo } from "@/lib/countries";
-import { countryFlagEmoji, getCountryCodes, hasCountryFlagImage } from "@/lib/catalog-country.mjs";
+import {
+  countryCountLabel,
+  getCountryCodes,
+  getRegionalCoverage,
+  hasCountryFlagImage,
+} from "@/lib/catalog-country.mjs";
 
 type CountryFlagProps = {
   code?: string | null;
@@ -7,29 +12,25 @@ type CountryFlagProps = {
 };
 
 export default function CountryFlag({ code, size = 28 }: CountryFlagProps) {
-  const accessibleName = countryInfo(code).name;
   const codes = getCountryCodes(code);
+  const regionalCoverage = getRegionalCoverage(code);
+  const accessibleName = regionalCoverage ? "" : countryInfo(code).name;
+  const hasSingleCountryFlag = codes.length === 1 && codes[0] !== "EU" && hasCountryFlagImage(codes[0]);
+  const flagCode = hasSingleCountryFlag ? codes[0] : "GLOBE";
+  const width = hasSingleCountryFlag ? Math.round(size * 4 / 3) : size;
+  const label = regionalCoverage
+    ? `${regionalCoverage.name}${regionalCoverage.countryCount ? `, ${countryCountLabel(regionalCoverage.countryCount)}` : ""}`
+    : accessibleName;
 
   return (
     <span
-      className="countryFlag"
+      className={hasSingleCountryFlag ? "countryFlag" : "countryFlag countryFlagRegion"}
       role="img"
-      aria-label={accessibleName}
-      style={{ width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+      aria-label={label}
+      style={{ width, height: size }}
     >
-      {codes.length > 0 ? codes.map((countryCode) => {
-        const itemSize = Math.max(10, Math.floor(size / codes.length));
-        return hasCountryFlagImage(countryCode) ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={countryCode} src={`/flags/${countryCode}.svg`} alt="" width={itemSize} height={itemSize} />
-        ) : (
-          <span key={countryCode} aria-hidden="true" style={{ fontSize: itemSize * 0.72, lineHeight: 1 }}>
-            {countryFlagEmoji(countryCode)}
-          </span>
-        );
-      }) : (
-        <span aria-hidden="true" style={{ fontSize: Math.round(size * 0.72), lineHeight: 1 }}>🌐</span>
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/flags/${flagCode}.svg`} alt="" width={width} height={size} />
     </span>
   );
 }

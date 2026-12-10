@@ -8,7 +8,7 @@ import { descriptionToText } from "@/lib/catalog-description.mjs";
 import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
 import { isDailyLimitReduced } from "@/lib/product-usage.mjs";
 import PurchasePanel from "@/components/PurchasePanel";
-import { getCountryCodes } from "@/lib/catalog-country.mjs";
+import { countryCountLabel, getCountryCodes, getRegionalCoverage } from "@/lib/catalog-country.mjs";
 import styles from "../catalog-ui.module.css";
 
 async function getProduct(id: string) {
@@ -29,17 +29,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   if (!price) notFound();
 
   const attrs = p.attributes;
-  const info = countryInfo(attrs.country_code);
   const days = Number(attrs.package_period_days);
   const hasDays = Number.isFinite(days) && days > 0;
   const unlim = isUnlimited(attrs);
   const dailyLimit = isDailyLimitReduced(attrs);
   const description = typeof p.description === "string" ? descriptionToText(p.description) : "";
   const coverageCodes = getCountryCodes(attrs.country_code);
-  const coverageLabel = String(attrs.country_code || "").toUpperCase() === "EU"
-    ? "Европейский регион"
-    : coverageCodes.length > 1
-      ? `${coverageCodes.length} стран`
+  const regionalCoverage = getRegionalCoverage(attrs.country_code, p.name);
+  const coverageName = regionalCoverage?.name || countryInfo(attrs.country_code).name;
+  const coverageLabel = regionalCoverage?.countryCount
+    ? `${coverageName} · ${countryCountLabel(regionalCoverage.countryCount)}`
+    : regionalCoverage
+      ? coverageName
       : "Одна страна";
 
   return (
@@ -48,14 +49,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <main className={`productPage ${styles.detailEnhancement}`}>
         <div className={styles.detailTopline}>
           <Link href="/catalog" className="backLink">← Назад в каталог</Link>
-          <span>Каталог eSIM <span aria-hidden="true">/</span> {info.name}</span>
+          <span>Каталог eSIM <span aria-hidden="true">/</span> {coverageName}</span>
         </div>
         <section className={styles.detailIntro}>
           <div className={styles.detailIntroCountry}>
             <CountryFlag code={attrs.country_code} size={62} />
             <div>
               <span className={styles.detailEyebrow}>ТУРИСТИЧЕСКАЯ eSIM</span>
-              <h1>{info.name}</h1>
+              <h1>{coverageName}</h1>
               <p>{coverageLabel} · цифровая SIM-карта для поездки</p>
             </div>
           </div>
@@ -74,6 +75,19 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>◇ Тип тарифа</span><strong>{dailyLimit ? "Ежедневный лимит" : unlim ? "Безлимитный" : "Фиксированный объём"}</strong></div>}
               {attrs.country_code && <div className="productSpec"><span>⌖ География действия</span><strong>{coverageLabel}</strong></div>}
             </div>
+            {coverageCodes.length > 1 && (
+              <details className={styles.coverageCountries}>
+                <summary>Страны покрытия <span>{countryCountLabel(coverageCodes.length)}</span></summary>
+                <ul>
+                  {coverageCodes.map((code) => (
+                    <li key={code}>
+                      <CountryFlag code={code} size={16} />
+                      <span>{countryInfo(code).name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
             {attrs.internet_description && <div className="productDescription"><strong>Особенности интернета</strong><p>{attrs.internet_description}</p></div>}
             {description && <div className="productDescription"><strong>Описание тарифа</strong><p>{description}</p></div>}
             <div className={styles.detailBeforeTrip}>

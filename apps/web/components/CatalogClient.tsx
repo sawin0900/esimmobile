@@ -5,7 +5,12 @@ import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@
 import CountryFlag from "@/components/CountryFlag";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
 import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
-import { getCountryCodes, productIncludesCountry } from "@/lib/catalog-country.mjs";
+import {
+  countryCountLabel,
+  getCountryCodes,
+  getRegionalCoverage,
+  productIncludesCountry,
+} from "@/lib/catalog-country.mjs";
 import styles from "@/app/catalog/catalog-ui.module.css";
 
 const PAGE_SIZE = 24;
@@ -338,7 +343,8 @@ export default function CatalogClient({
         ) : (
           <div className="productGrid">
           {visibleProducts.map(p => {
-            const info = countryInfo(p.attributes?.country_code);
+            const regionalCoverage = getRegionalCoverage(p.attributes?.country_code, p.name);
+            const countryName = regionalCoverage?.name || countryInfo(p.attributes?.country_code).name;
             const days = Number(p.attributes.package_period_days);
             const price = formatPrice(p.price);
             const internet = trafficLabel(p.attributes);
@@ -348,8 +354,8 @@ export default function CatalogClient({
                   <div className="productCountry">
                     <CountryFlag code={p.attributes?.country_code} size={38} />
                     <div>
-                      <strong>{info.name}</strong>
-                      <span>Туристическая eSIM</span>
+                      <strong>{countryName}</strong>
+                      <span>{regionalCoverage?.countryCount ? countryCountLabel(regionalCoverage.countryCount) : "Туристическая eSIM"}</span>
                     </div>
                   </div>
                   <span className={isUnlimited(p.attributes) ? "productTypePill isUnlimited" : "productTypePill"}>
@@ -357,7 +363,7 @@ export default function CatalogClient({
                   </span>
                 </div>
                 <p className="productCardName" title={p.name}>{p.name}</p>
-                <p className={styles.coverageNote}>{getCountryCodes(p.attributes?.country_code).length > 1 || String(p.attributes?.country_code || "").toUpperCase() === "EU" ? "Региональное покрытие" : "Покрытие одной страны"}</p>
+                <p className={styles.coverageNote}>{regionalCoverage ? "Региональное покрытие" : "Покрытие одной страны"}</p>
                 <div className="productOffer">
                   <span className="productOfferLabel">Интернет</span>
                   <strong>{internet || "По условиям тарифа"}</strong>
