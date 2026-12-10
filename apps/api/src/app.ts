@@ -113,7 +113,7 @@ export function createApp(
     if (typeof origin !== "string") {
       // Server-to-server callbacks may omit Origin, but cookie-authenticated
       // browser mutations must prove their origin to prevent CSRF.
-      if (/(?:^|;)\\s*esim_session=/.test(request.headers.cookie || "")) {
+      if (/(?:^|;)\s*esim_session=/.test(request.headers.cookie || "")) {
         return reply.code(403).send({ error: "Недопустимый источник запроса" });
       }
       return;
