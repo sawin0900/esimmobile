@@ -1,0 +1,29 @@
+/* Raise the smallest UI text so labels stay readable */
+.productTypePill,
+.productOfferLabel,
+.productDuration > span,
+.productPriceCaption,
+.coverageNote,
+.detailEyebrow,
+.catalogSort,
+.filterGroup label {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+.draftBanner {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.footerBottom {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .productCardName,
+  .productCountry span {
+    font-size: 12px !important;
+  }
+}
