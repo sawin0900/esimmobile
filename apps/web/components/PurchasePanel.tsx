@@ -72,7 +72,7 @@ export default function PurchasePanel({ productId, price }: { productId: string;
             Скоро можно будет купить
           </button>
           <p className="productBuyNote" id="purchase-status">
-            Мы готовим безопасную оплату банковской картой и через СБП. Приём платежей пока отключён.
+            Оплата картой и через СБП готовится. Приём платежей пока отключён.
           </p>
         </>
       )}

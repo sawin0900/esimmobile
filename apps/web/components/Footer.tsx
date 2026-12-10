@@ -12,28 +12,27 @@ export default function Footer() {
           <p>Каталог туристических eSIM. Сейчас доступен только для ознакомления.</p>
         </div>
         <div className="footerColumn">
-          <strong>Сервис</strong>
+          <strong>Навигация</strong>
           <Link href="/catalog">Каталог eSIM</Link>
           <Link href="/compatible-devices-esim">Совместимость устройств</Link>
           <Link href="/how-to-install-esim">Как установить eSIM</Link>
-          <Link href="/faq">Частые вопросы</Link>
-          <Link href="/#how">Как выбрать тариф</Link>
           <Link href="/account">Личный кабинет</Link>
         </div>
         <div className="footerColumn">
-          <strong>Информация</strong>
-          <Link href="/terms">Пользовательское соглашение</Link>
-          <Link href="/privacy">Политика конфиденциальности</Link>
-          <Link href="/delete-account">Удаление аккаунта</Link>
+          <strong>Помощь</strong>
+          <Link href="/faq">Частые вопросы</Link>
           <Link href="/contacts">Контакты</Link>
+          <Link href="/terms">Документы</Link>
+          <Link href="/privacy">Конфиденциальность</Link>
+          <Link href="/delete-account">Удаление аккаунта</Link>
         </div>
         <div className="footerColumn">
-          <strong>Связаться с нами</strong>
+          <strong>Контакты</strong>
           <a href="mailto:support@esimmobile.ru">support@esimmobile.ru</a>
-          <span>Почта для связи: support@esimmobile.ru</span>
+          <span>Покупки пока недоступны</span>
         </div>
       </div>
-      <div className="footerBottom">© {new Date().getFullYear()} eSIM Mobile</div>
+      <div className="footerBottom">© {new Date().getFullYear()} eSIM Mobile · Сайт в разработке</div>
     </footer>
   );
 }
