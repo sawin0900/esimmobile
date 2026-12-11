@@ -1601,3 +1601,42 @@ button, input, select { font: inherit; }
 .adminPaymentProviders .adminPanelHeading button { padding:9px 12px; border:1px solid #e3e1f1; border-radius:9px; color:#51459d; background:#fff; font-size:11px; font-weight:800; cursor:pointer; }
 .adminPaymentProviders .adminPanelHeading button:disabled { opacity:.5; cursor:wait; }
 @media(max-width:850px) { .adminProviderGrid { grid-template-columns:1fr; } }
+
+/* Catalogue footer matching the destination reference */
+.siteFooter { background: #061631; color: #eaf2ff; }
+.footerInner {
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr .9fr 1.35fr;
+  gap: 34px;
+  padding: 28px 36px 25px;
+}
+.footerBrandLink { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; }
+.footerBrandLink strong { font-size: 14px; letter-spacing: -.03em; }
+.footerBrandMark {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: #fff;
+  background: #0785ff;
+  font-size: 15px;
+  font-weight: 900;
+}
+.footerBrand p { max-width: 205px; margin: 9px 0 0; color: #d2dced; font-size: 11px; line-height: 1.5; }
+.footerColumn { gap: 8px; font-size: 10px; }
+.footerColumn strong { margin: 0 0 2px; color: #fff; font-size: 11px; }
+.footerColumn a { color: #d2dced; line-height: 1.4; }
+.footerColumn a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.footerBottom { max-width: 1200px; border-top: 1px solid rgba(255,255,255,.08); padding: 10px 36px; color: #96a8c2; font-size: 10px; }
+@media(max-width:900px) {
+  .footerInner { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 23px 26px; padding: 28px 24px; }
+  .footerBrand { grid-column: span 1; }
+}
+@media(max-width:600px) {
+  .footerInner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px 18px; padding: 27px 20px; }
+  .footerBrand { grid-column: 1 / -1; }
+  .footerBrand p { max-width: 270px; }
+  .footerBottom { padding: 12px 20px; }
+}

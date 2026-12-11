@@ -956,3 +956,76 @@
 .popularLabel { flex:0 0 auto; color:#10263d; font-size:11px; font-weight:750; }
 @media(max-width:940px) { .catalogTopSearch { align-items:flex-start; flex-direction:column; gap:9px; } .catalogSearch { width:100%; flex-basis:auto; } }
 @media(max-width:520px) { .catalogSearch { min-height:49px; gap:8px; padding:0 9px; } .catalogSearch input { font-size:12px; } .submitSearch { min-height:36px; padding:0 12px; font-size:11px; } .popularCatalogLinks { flex-wrap:nowrap; width:100%; overflow-x:auto; padding-bottom:5px; } }
+
+.catalogPagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 18px 0 28px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.catalogPagination button {
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 8px;
+  color: #253958;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: color .16s ease, background .16s ease;
+}
+.catalogPagination button:hover:not(:disabled) { color: #075fce; background: #edf5ff; }
+.catalogPagination button:disabled { opacity: .45; cursor: not-allowed; }
+.catalogPagination .currentPage,
+.catalogPagination .currentPage:hover { color: #fff; background: #0878f9; }
+.catalogPagination .pageArrow { color: #0878f9; font-size: 19px; }
+.pageEllipsis { padding: 0 3px; color: #75839a; font-size: 12px; }
+.catalogPage { padding-bottom: 16px; }
+.catalogBenefits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #eef6ff;
+}
+.catalogBenefits > .catalogBenefit {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px 20px;
+}
+.catalogBenefit + .catalogBenefit { border-left: 1px solid #dceafa; }
+.catalogBenefit > svg { width: 27px; height: 27px; flex: 0 0 27px; color: #0878f9; stroke-width: 1.8; }
+.catalogBenefit p { display: grid; gap: 3px; margin: 0; }
+.catalogBenefit strong { color: #12243c; font-size: 12px; line-height: 1.3; }
+.catalogBenefit span { color: #425a76; font-size: 10px; line-height: 1.4; }
+@media(max-width:1050px) {
+  .catalogBenefit { gap: 9px; padding: 14px 12px; }
+  .catalogBenefit > svg { width: 23px; height: 23px; flex-basis: 23px; }
+}
+@media(max-width:760px) {
+  .catalogPagination { gap: 2px; margin: 15px 0 22px; }
+  .catalogBenefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalogBenefit { padding: 14px; }
+  .catalogBenefit:nth-child(3) { border-left: 0; }
+  .catalogBenefit:nth-child(n+3) { border-top: 1px solid #dceafa; }
+}
+@media(max-width:420px) {
+  .catalogPagination { gap: 0; }
+  .catalogPagination button { min-width: 29px; min-height: 30px; padding: 0 5px; }
+  .catalogBenefit { align-items: flex-start; gap: 8px; padding: 12px 9px; }
+  .catalogBenefit > svg { width: 20px; height: 20px; flex-basis: 20px; }
+  .catalogBenefit strong { font-size: 11px; }
+  .catalogBenefit span { font-size: 9px; }
+}

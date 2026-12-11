@@ -3,6 +3,7 @@ import Footer from "@/components/Footer";
 import CatalogClient, { type Product } from "@/components/CatalogClient";
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Globe2, Headset, ShieldCheck, Zap } from "lucide-react";
 import styles from "./catalog-ui.module.css";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
 import { buildCatalogUrl } from "@/lib/catalog-query.mjs";
@@ -64,11 +65,23 @@ export default async function CatalogPage({
           initialScope={initialScope}
           initialStatus={status}
         />
-        <section className={styles.catalogBenefits} aria-label="Возможности каталога">
-          <div><strong>Выберите направление</strong><span>Одна страна, несколько стран или регион</span></div>
-          <div><strong>Сравните интернет</strong><span>Фиксированный объём или безлимитный тариф</span></div>
-          <div><strong>Проверьте срок</strong><span>Сравнивайте срок действия до оформления</span></div>
-          <div><strong>Смотрите цену</strong><span>Стоимость тарифа указана в рублях</span></div>
+        <section className={styles.catalogBenefits} aria-label="Преимущества eSIM Mobile">
+          <div className={styles.catalogBenefit}>
+            <Globe2 aria-hidden="true" />
+            <p><strong>200+ стран и регионов</strong><span>Интернет по всему миру</span></p>
+          </div>
+          <div className={styles.catalogBenefit}>
+            <Zap aria-hidden="true" />
+            <p><strong>Мгновенная доставка</strong><span>eSIM на email за минуты</span></p>
+          </div>
+          <div className={styles.catalogBenefit}>
+            <ShieldCheck aria-hidden="true" />
+            <p><strong>Безопасная оплата</strong><span>Надёжные платёжные методы</span></p>
+          </div>
+          <div className={styles.catalogBenefit}>
+            <Headset aria-hidden="true" />
+            <p><strong>Поддержка 24/7</strong><span>Помощь в любое время</span></p>
+          </div>
         </section>
       </main>
       <Footer />

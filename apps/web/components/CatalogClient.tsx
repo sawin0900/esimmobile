@@ -258,6 +258,13 @@ export default function CatalogClient({
     Boolean(minGb), Boolean(maxGb), Boolean(minDays), Boolean(maxDays), Boolean(minPrice), Boolean(maxPrice),
   ].filter(Boolean).length;
   const hasFilters = activeFilterCount > 0 || sort !== "price-asc";
+  const pageNumbers: Array<number | "ellipsis"> = pageCount <= 6
+    ? Array.from({ length: pageCount }, (_, index) => index + 1)
+    : page <= 3
+      ? [1, 2, 3, 4, 5, "ellipsis", pageCount]
+      : page >= pageCount - 2
+        ? [1, "ellipsis", pageCount - 4, pageCount - 3, pageCount - 2, pageCount - 1, pageCount]
+        : [1, "ellipsis", page - 1, page, page + 1, "ellipsis", pageCount];
 
   return (
     <div className={styles.catalogDiscovery}>
@@ -524,14 +531,32 @@ export default function CatalogClient({
         )}
         {total > PAGE_SIZE && (
           <nav className={styles.catalogPagination} aria-label="Страницы каталога">
-            <span>Показано {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} из {total}</span>
-            <div>
-              <button type="button" onClick={() => setPage(1)} disabled={page === 1} aria-label="Первая страница">«</button>
-              <button type="button" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={page === 1}>Назад</button>
-              <strong>Страница {page} из {pageCount}</strong>
-              <button type="button" onClick={() => setPage(value => Math.min(pageCount, value + 1))} disabled={page === pageCount}>Далее</button>
-              <button type="button" onClick={() => setPage(pageCount)} disabled={page === pageCount} aria-label="Последняя страница">»</button>
-            </div>
+            <button
+              type="button"
+              className={styles.pageArrow}
+              onClick={() => setPage(value => Math.max(1, value - 1))}
+              disabled={page === 1}
+              aria-label="Предыдущая страница"
+            >‹</button>
+            {pageNumbers.map((pageNumber, index) => pageNumber === "ellipsis" ? (
+              <span key={`ellipsis-${index}`} className={styles.pageEllipsis} aria-hidden="true">…</span>
+            ) : (
+              <button
+                key={pageNumber}
+                type="button"
+                className={pageNumber === page ? styles.currentPage : undefined}
+                onClick={() => setPage(pageNumber)}
+                aria-label={`Страница ${pageNumber}`}
+                aria-current={pageNumber === page ? "page" : undefined}
+              >{pageNumber}</button>
+            ))}
+            <button
+              type="button"
+              className={styles.pageArrow}
+              onClick={() => setPage(value => Math.min(pageCount, value + 1))}
+              disabled={page === pageCount}
+              aria-label="Следующая страница"
+            >›</button>
           </nav>
         )}
           </>
