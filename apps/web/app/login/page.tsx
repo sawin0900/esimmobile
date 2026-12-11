@@ -14,22 +14,36 @@ export default function LoginPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setErr(""); setLoading(true);
-    const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }), credentials: "include" });
-    const data = await res.json();
-    setLoading(false);
-    if (!res.ok) { setErr(data.error || "Не удалось войти. Проверьте введённые данные."); return; }
-    const requestedNext = new URLSearchParams(window.location.search).get("next");
-    let destination = "/account";
-    if (requestedNext) {
-      try {
-        const target = new URL(requestedNext, window.location.origin);
-        if (target.origin === window.location.origin) destination = `${target.pathname}${target.search}${target.hash}`;
-      } catch {
-        destination = "/account";
+    setErr("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }), credentials: "include" });
+      const data = await res.json().catch(() => null) as { error?: string } | null;
+      if (!data) {
+        setErr("Сервис авторизации временно недоступен. Попробуйте позже.");
+        return;
       }
+      if (!res.ok) {
+        setErr(data.error || "Не удалось войти. Проверьте введённые данные.");
+        return;
+      }
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      let destination = "/account";
+      if (requestedNext) {
+        try {
+          const target = new URL(requestedNext, window.location.origin);
+          if (target.origin === window.location.origin) destination = `${target.pathname}${target.search}${target.hash}`;
+        } catch {
+          destination = "/account";
+        }
+      }
+      r.push(destination);
+      r.refresh();
+    } catch {
+      setErr("Не удалось связаться с сервисом авторизации. Попробуйте позже.");
+    } finally {
+      setLoading(false);
     }
-    r.push(destination); r.refresh();
   }
 
   return (
