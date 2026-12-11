@@ -59,7 +59,7 @@ function DestinationCover({ code, name }: { code?: string; name: string }) {
   const countryCode = code?.split(",")[0]?.trim().toUpperCase() || "";
   const localCover = DESTINATION_COVERS[countryCode];
   const [imageFailed, setImageFailed] = useState(false);
-  const coverSrc = localCover || (!imageFailed && countryCode ? `/api/catalog/country-image?code=${encodeURIComponent(countryCode)}` : null);
+  const coverSrc = localCover || (!imageFailed && countryCode ? `/api/catalog/country-image?code=${encodeURIComponent(countryCode)}&v=2` : null);
 
   if (!coverSrc) {
     return <div className={styles.planCoverFallback} aria-hidden="true"><CountryFlag code={countryCode} size={54} /></div>;

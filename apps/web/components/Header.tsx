@@ -66,7 +66,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
     <header className={isHome ? `siteHeader ${styles.homeHeader}` : "siteHeader"}>
       <div className="headerInner">
         <Link href="/" className="brand" aria-label="eSIM Mobile">
-          <Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} priority className={styles.brandLogo} />
+          <Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} priority unoptimized className={styles.brandLogo} />
         </Link>
         <nav id="site-navigation" className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
           {isHome ? (
