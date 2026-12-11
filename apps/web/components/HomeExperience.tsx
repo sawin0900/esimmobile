@@ -277,7 +277,7 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
       <footer className={styles.footer}>
         <div className={styles.footerMain}>
           <div className={styles.footerIntro}>
-            <Link href="/" className={styles.footerBrand}><span><Wifi size={20} aria-hidden="true" /></span><strong>ESIM MOBILE</strong></Link>
+            <Link href="/" className={styles.footerBrand} aria-label="eSIM Mobile — на главную"><Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} className={styles.footerBrandLogo} /></Link>
             <p>Интернет для путешествий — сравните туристические eSIM по направлениям и условиям.</p>
             <div className={styles.paymentBlock}>
               <strong>Способы оплаты после запуска</strong>

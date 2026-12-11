@@ -75,20 +75,15 @@
   }
 }
 
-.brandMark {
-  width: 36px;
-  height: 36px;
-  display: grid;
+.brandLogo {
+  display: block;
+  width: 176px;
+  height: 52px;
   flex: 0 0 auto;
-  place-items: center;
-  border-radius: 11px;
-  color: #fff;
-  background: #0878f9;
+  object-fit: cover;
+  object-position: center;
 }
-.brandMark svg { width: 21px; height: 21px; stroke-width: 2.2; }
-.brandName { display: flex; flex-direction: column; gap: 2px; color: #10263d; line-height: 1; }
-.brandName strong { font-size: 22px; font-weight: 700; letter-spacing: -.045em; }
-.brandName small { color: #5c6a78; font-size: 12px; font-weight: 500; letter-spacing: .12em; }
+.homeHeader .brandLogo { width: 154px; height: 46px; }
 .homeHeader {
   height: 62px !important;
   width: calc(100% - 36px);
