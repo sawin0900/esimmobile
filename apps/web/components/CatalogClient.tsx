@@ -81,6 +81,25 @@ export type Product = {
   description?: string;
 };
 
+const DEMO_PRODUCTS: Product[] = [
+  ["TR", "Турция", 490, 5, 7], ["US", "США", 690, 10, 30], ["TH", "Таиланд", 450, 5, 7],
+  ["JP", "Япония", 590, 10, 15], ["AE", "ОАЭ", 690, 10, 15], ["FR", "Франция", 590, 10, 15],
+  ["DE", "Германия", 590, 10, 15], ["ES", "Испания", 550, 10, 15], ["IT", "Италия", 590, 10, 15],
+  ["GB", "Великобритания", 690, 10, 15], ["ID", "Индонезия", 490, 5, 7], ["VN", "Вьетнам", 450, 5, 7],
+  ["SG", "Сингапур", 690, 10, 15], ["CN", "Китай", 550, 10, 15], ["CA", "Канада", 790, 10, 15],
+].map(([country_code, name, price, internet_gb, package_period_days]) => ({
+  id: `demo-${country_code}`,
+  name: `Туристическая eSIM — ${name}`,
+  price: Number(price),
+  currency: "RUB",
+  attributes: {
+    country_code: String(country_code),
+    internet_gb: Number(internet_gb),
+    package_period_days: Number(package_period_days),
+    data_usage_type: "fixed",
+  },
+}));
+
 function SkeletonCard() {
   return (
     <article className={`productCard productCardModern ${styles.cardEnhancement}`} aria-hidden="true" style={{ pointerEvents: "none" }}>
@@ -341,14 +360,47 @@ export default function CatalogClient({
           </>
         )}
         {loadStatus === "error" && (
-          <div className="catalogError" role="alert">
-            <span className="catalogErrorIcon" aria-hidden="true">!</span>
-            <h3>Не удалось загрузить тарифы</h3>
-            <p>Проверьте подключение к интернету или попробуйте ещё раз.</p>
-            <button type="button" onClick={retryLoading} disabled={isRetrying}>
-              {isRetrying ? "Повторная загрузка..." : "Повторить загрузку"}
-            </button>
-          </div>
+          <>
+            <div className={styles.demoCatalogNotice} role="status">
+              <span>Демонстрационный каталог</span>
+              <p>Данные временно недоступны — ниже показан пример карточек. Тарифы и цены не для покупки.</p>
+              <button type="button" onClick={retryLoading} disabled={isRetrying}>
+                {isRetrying ? "Загружаем..." : "Обновить каталог"}
+              </button>
+            </div>
+            <div className={`productGrid ${styles.planGrid}`}>
+              {(uniqueProducts.length ? uniqueProducts : DEMO_PRODUCTS).map((product) => {
+                const regionalCoverage = getRegionalCoverage(product.attributes.country_code, product.name);
+                const countryName = regionalCoverage?.name || countryInfo(product.attributes.country_code).name;
+                const days = Number(product.attributes.package_period_days);
+                const price = formatPrice(product.price);
+                const internet = trafficLabel(product.attributes);
+                const href = product.id.startsWith("demo-")
+                  ? `/catalog?country=${encodeURIComponent(product.attributes.country_code || "")}`
+                  : `/catalog/${encodeURIComponent(product.id)}`;
+                return (
+                  <article key={product.id} className={styles.planCard}>
+                    <div className={styles.planCover}>
+                      {DESTINATION_COVERS[product.attributes.country_code?.toUpperCase() || ""] ? (
+                        <Image src={DESTINATION_COVERS[product.attributes.country_code?.toUpperCase() || ""]} alt="" fill sizes="(max-width: 520px) 50vw, (max-width: 820px) 33vw, (max-width: 1100px) 25vw, 20vw" />
+                      ) : <div className={styles.planCoverFallback} aria-hidden="true"><CountryFlag code={product.attributes.country_code} size={54} /></div>}
+                    </div>
+                    <div className={styles.planCardBody}>
+                      <div className={styles.planTitle}><CountryFlag code={product.attributes.country_code} size={22} /><strong title={countryName}>{countryName}</strong></div>
+                      <p className={styles.planName}>{product.name}</p>
+                      <div className={styles.planPrice}><span>от</span><strong>{price} <small>₽</small></strong></div>
+                      <div className={styles.planFacts}>
+                        <div><Database size={15} aria-hidden="true" /><span>{internet || "Трафик по тарифу"}</span></div>
+                        <div><CalendarDays size={15} aria-hidden="true" /><span>{days} {daysWord(days)}</span></div>
+                        <div><Globe2 size={15} aria-hidden="true" /><span>{regionalCoverage?.countryCount ? countryCountLabel(regionalCoverage.countryCount) : "1 страна"}</span></div>
+                      </div>
+                      <div className={styles.planCardFooter}><Link href={href} aria-label={`Открыть тариф для направления ${countryName}`}>Посмотреть <ArrowRight size={15} aria-hidden="true" /></Link></div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
         )}
         {loadStatus === "success" && (
           <>
@@ -417,15 +469,15 @@ export default function CatalogClient({
                     <strong title={countryName}>{countryName}</strong>
                   </div>
                   <p className={styles.planName} title={p.name}>{p.name}</p>
+                  <div className={styles.planPrice}><span>от</span><strong>{price} <small>₽</small></strong></div>
                   <div className={styles.planFacts}>
                     <div><Database size={15} aria-hidden="true" /><span>{internet || "Трафик по тарифу"}</span></div>
                     <div><CalendarDays size={15} aria-hidden="true" /><span>{days} {daysWord(days)}</span></div>
                     <div><Globe2 size={15} aria-hidden="true" /><span>{regionalCoverage?.countryCount ? countryCountLabel(regionalCoverage.countryCount) : "1 страна"}</span></div>
                   </div>
                   <div className={styles.planCardFooter}>
-                    <div className={styles.planPrice}><span>от</span><strong>{price} <small>₽</small></strong></div>
                     <Link href={`/catalog/${encodeURIComponent(p.id)}`} aria-label={`Подробнее о тарифе для направления ${countryName}`}>
-                      Подробнее <ArrowRight size={15} aria-hidden="true" />
+                      Купить eSIM <ArrowRight size={15} aria-hidden="true" />
                     </Link>
                   </div>
                 </div>

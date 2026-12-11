@@ -856,3 +856,74 @@
 @media (max-width: 360px) {
   .planGrid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.catalogPage { max-width: 1540px; padding: 0 32px 34px; background: #fff; }
+.catalogHero { min-height: 144px; margin: 0 -32px 18px; border: 0; border-radius: 0; background: #eaf6ff; box-shadow: none; }
+.catalogHeroImage::after { background: linear-gradient(90deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.86) 34%, rgba(255,255,255,.24) 62%, rgba(255,255,255,0) 100%); }
+.catalogHeroImage img { object-position: center 52%; }
+.catalogHeroContent { max-width: 680px; padding: 22px 4%; color: #10263d; }
+.catalogEyebrow { display: none; }
+.catalogHeroContent h1 { margin: 0 0 5px; color: #10263d; font-size: clamp(29px, 3.3vw, 38px); }
+.catalogHeroContent p { max-width: 520px; color: #10263d; font-size: 14px; }
+.catalogHeroTags { margin-top: 12px; }
+.catalogHeroTags span { border-color: #dbe8f9; color: #10263d; background: rgba(255,255,255,.82); }
+.catalogPage :global(.catalogLayout) { grid-template-columns: 205px minmax(0,1fr); gap: 16px; }
+.catalogPage :global(.filterPanel) { border-color: #e1e9f2; border-radius: 13px; box-shadow: 0 6px 18px rgba(16,38,61,.045); }
+.catalogPage :global(.filterPanelTitle) { background: #f5f9ff; }
+.catalogToolbar { margin-top: 2px; }
+.planGrid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; }
+.planCard { border-color: #e3ebf5; border-radius: 15px; box-shadow: 0 5px 15px rgba(16,38,61,.055); }
+.planCard:hover { box-shadow: 0 10px 24px rgba(16,38,61,.10); }
+.planCover { aspect-ratio: 1.8; }
+.planCardBody { padding: 10px 11px 11px; }
+.planTitle strong { font-size: 14px; }
+.planName { min-height: 0; margin: 4px 0 2px; font-size: 14px; line-height: 1.35; }
+.planPrice { gap: 6px; margin: 2px 0 7px; }
+.planPrice > span { color: #63758c; font-size: 14px; }
+.planPrice strong { color: #0878f9; font-size: 20px; }
+.planPrice small { font-size: 14px; }
+.planFacts { gap: 4px; margin-top: 0; }
+.planFacts div { gap: 6px; color: #10263d; font-size: 14px; }
+.planFacts svg { color: #0878f9; }
+.planCardFooter { margin-top: 8px; }
+.planCardFooter a { min-height: 34px; border-radius: 999px; background: #0878f9; font-size: 14px; }
+.planCardFooter a:hover { background: #075fce; }
+@media (max-width: 1180px) {
+  .planGrid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 940px) {
+  .catalogPage { padding: 0 22px 32px; }
+  .catalogHero { margin-right: -22px; margin-left: -22px; }
+  .catalogPage :global(.catalogLayout) { grid-template-columns: 190px minmax(0,1fr); }
+}
+@media (max-width: 760px) {
+  .catalogPage { padding: 0 16px 30px; }
+  .catalogHero { min-height: 165px; margin-right: -16px; margin-left: -16px; }
+  .catalogHeroImage img { object-position: 65% center; }
+  .catalogHeroImage::after { background: linear-gradient(90deg, rgba(255,255,255,.95), rgba(255,255,255,.68)); }
+  .catalogHeroContent { padding: 20px 18px; }
+  .catalogHeroContent h1 { font-size: 31px; }
+  .catalogPage :global(.catalogLayout) { grid-template-columns: minmax(0,1fr); }
+  .planGrid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+.demoCatalogNotice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; border: 1px solid #dce8f7; border-radius: 12px; padding: 10px 13px; color: #10263d; background: #f5f9ff; }
+.demoCatalogNotice > span { flex: 0 0 auto; color: #0878f9; font-size: 14px; font-weight: 850; }
+.demoCatalogNotice p { flex: 1 1 300px; margin: 0; color: #5c6a78; font-size: 14px; line-height: 1.45; }
+.demoCatalogNotice button { min-height: 32px; border: 0; border-radius: 999px; padding: 0 12px; color: #fff; background: #0878f9; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.demoCatalogNotice button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 520px) {
+  .demoCatalogNotice { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .demoCatalogNotice p { flex: 0 0 auto; }
+  .catalogPage { padding: 0 12px 26px; }
+  .catalogHero { min-height: 160px; margin-right: -12px; margin-left: -12px; }
+  .catalogHeroContent { padding: 18px 16px; }
+  .catalogHeroContent h1 { font-size: 29px; }
+  .catalogHeroContent p { max-width: 290px; font-size: 14px; }
+  .catalogHeroTags { gap: 6px; margin-top: 9px; }
+  .catalogHeroTags span { padding: 5px 9px; font-size: 14px; }
+  .planGrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .planCardBody { padding: 9px; }
+  .planTitle strong { font-size: 14px; }
+  .planFacts div { font-size: 14px; }
+  .planCardFooter a { min-height: 36px; font-size: 14px; }
+}
