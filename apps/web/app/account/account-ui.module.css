@@ -13,7 +13,7 @@
 .navItem:hover { color: #0666ee; background: #f2f7ff; }
 .navActive { color: #005ff0; background: #dcecff; }
 .content { min-width: 0; }
-.pageHeading { min-height: 58px; display: flex; align-items: center; margin: 0 2px 12px; }
+.pageHeading { min-height: 72px; display: flex; align-items: center; margin: 0 2px 12px; border: 1px solid #dceafb; border-radius: 12px; padding: 8px 14px; background: linear-gradient(90deg, rgba(240,248,255,.98) 0%, rgba(240,248,255,.9) 42%, rgba(240,248,255,.12) 100%), url("/images/register-santorini.png") center 48% / cover no-repeat; }
 .pageHeading h1 { margin: 0; color: #081b43; font-size: 28px; line-height: 1.13; letter-spacing: -.9px; font-weight: 850; }
 .pageHeading p { margin: 4px 0 0; color: #2d3b56; font-size: 13px; line-height: 1.45; }
 .dashboard { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(255px, .95fr); gap: 12px; align-items: start; }
