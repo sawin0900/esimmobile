@@ -1029,3 +1029,101 @@
   .catalogBenefit strong { font-size: 11px; }
   .catalogBenefit span { font-size: 9px; }
 }
+
+/* Product page inspired by the supplied destination and checkout reference */
+.demoProductNotice { margin:0 0 12px; border:1px solid #dceafa; border-radius:10px; padding:10px 13px; color:#12243c; background:#eef6ff; font-size:11px; line-height:1.5; }
+.productDetailPage { padding-top: 8px; }
+.productBreadcrumbs { display:flex; align-items:center; gap:9px; margin:0 0 16px; color:#425a76; font-size:11px; }
+.productBreadcrumbs a { color:inherit; text-decoration:none; }
+.productBreadcrumbs a:hover { color:#0878f9; }
+.productDetailLayout { display:grid; grid-template-columns:minmax(0,1fr) 300px; align-items:start; gap:20px; }
+.productDetailContent,.productDetailSidebar { min-width:0; }
+.productDetailContent { display:grid; gap:18px; }
+.productHero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); align-items:center; gap:22px; }
+.productHeroImage,.productHeroFlag { width:100%; aspect-ratio:1.5; border-radius:17px; object-fit:cover; }
+.productHeroFlag { display:flex; align-items:center; justify-content:center; background:#eef6ff; }
+.productHeroCopy { min-width:0; }
+.productEyebrow,.productSectionTitle > div > span { color:#0878f9; font-size:10px; font-weight:850; letter-spacing:.11em; }
+.productHeroCopy h1 { margin:6px 0 8px; color:#12243c; font-size:clamp(25px,3vw,34px); line-height:1.12; letter-spacing:-.045em; }
+.productHeroCopy > p { margin:0; color:#425a76; font-size:12px; line-height:1.6; }
+.productQuickFacts { display:flex; flex-wrap:wrap; gap:7px; margin-top:15px; }
+.productQuickFacts span { border-radius:999px; padding:6px 9px; color:#12243c; background:#eef6ff; font-size:10px; font-weight:750; }
+.planChooser,.productDetails,.productHowItWorks { overflow:hidden; border:1px solid #e2edfa; border-radius:17px; background:#fff; box-shadow:0 8px 22px rgba(18,36,60,.055); }
+.planChooser { padding:15px; }
+.productSectionTitle { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.productSectionTitle h2 { margin:4px 0 0; color:#12243c; font-size:17px; letter-spacing:-.025em; }
+.productPlanCount { color:#425a76; font-size:10px; }
+.productPlanGrid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; }
+.productPlanCard { min-width:0; min-height:106px; display:grid; grid-template-columns:16px minmax(0,1fr); align-content:start; align-items:center; gap:5px 6px; border:1px solid #e1ebf7; border-radius:12px; padding:10px; color:#12243c; text-decoration:none; background:#fff; }
+.productPlanCard:hover { border-color:#0878f9; background:#f7fbff; }
+.productPlanCard strong { min-width:0; overflow:hidden; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.productPlanCard > span:nth-of-type(2) { grid-column:2; color:#425a76; font-size:10px; }
+.productPlanCard b { grid-column:2; margin-top:6px; color:#0878f9; font-size:17px; }
+.productPlanRadio { width:15px; height:15px; border:1.5px solid #9cb3cb; border-radius:50%; }
+.selectedProductPlan { border-color:#0878f9; background:#eef6ff; box-shadow:inset 0 0 0 1px #0878f9; }
+.selectedProductPlan .productPlanRadio { border:4px solid #0878f9; }
+.productDetails { scroll-margin-top:20px; }
+.productDetailTabs { display:flex; flex-wrap:wrap; gap:0; border-bottom:1px solid #e2edfa; }
+.productDetailTabs a { min-height:44px; display:flex; align-items:center; padding:0 15px; color:#425a76; font-size:11px; font-weight:750; text-decoration:none; }
+.productDetailTabs a:first-child,.productDetailTabs a:hover { color:#0878f9; box-shadow:inset 0 -2px #0878f9; }
+.productDetailBody { display:grid; grid-template-columns:minmax(0,1fr) 220px; gap:16px; padding:16px; }
+.productDetailBody h2 { margin:0 0 7px; color:#12243c; font-size:17px; }
+.productDetailBody article > p,.productCoverageBox p { margin:0 0 8px; color:#425a76; font-size:11px; line-height:1.6; }
+.productCheckList { display:grid; gap:6px; margin:12px 0 0; padding:0; list-style:none; color:#12243c; font-size:11px; }
+.productCheckList li { position:relative; padding-left:18px; line-height:1.5; }
+.productCheckList li::before { position:absolute; left:0; color:#0878f9; content:"✓"; font-weight:900; }
+.productCoverageBox { align-self:start; border-radius:13px; padding:13px; background:#eef6ff; }
+.productCoverageBox strong { color:#12243c; font-size:11px; }
+.productCoverageBox ul { display:grid; gap:7px; margin:10px 0 0; padding:0; list-style:none; }
+.productCoverageBox li { display:flex; align-items:center; gap:7px; color:#425a76; font-size:10px; }
+.productCoverageBox p { margin:9px 0 0; }
+.productInstallNotes { margin:0 16px 16px; border-top:1px solid #e2edfa; padding-top:12px; scroll-margin-top:20px; }
+.productInstallNotes h3 { margin:0 0 5px; color:#12243c; font-size:12px; }
+.productInstallNotes p { margin:0; color:#425a76; font-size:11px; line-height:1.6; }
+.productInstallNotes > div { margin-top:10px; scroll-margin-top:20px; }
+.productInstallNotes > div strong { color:#12243c; font-size:11px; }
+.productDetailSidebar { display:grid; gap:14px; }
+.productDetailSidebar :global(.productBuyCard) { position:sticky; top:14px; border:1px solid #e2edfa; border-radius:17px; padding:17px; background:#fff; box-shadow:0 10px 25px rgba(18,36,60,.08); }
+.productDetailSidebar :global(.productBuyPrice) { color:#0878f9; font-size:30px; font-weight:900; letter-spacing:-.04em; }
+.productDetailSidebar :global(.productBuyNote) { color:#425a76; font-size:11px; line-height:1.5; }
+.productDetailSidebar :global(.paymentMethods) { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.productDetailSidebar :global(.paymentMethods button) { min-height:38px; border:1px solid #e1ebf7; border-radius:9px; color:#12243c; background:#fff; font-size:11px; }
+.productDetailSidebar :global(.paymentMethods button.isActive) { border-color:#0878f9; color:#0878f9; background:#eef6ff; }
+.productDetailSidebar :global(.purchaseSubmit) { width:100%; min-height:44px; border-radius:10px; background:#0878f9; }
+.productHowItWorks { padding:15px; }
+.productHowItWorks h2 { margin:0 0 14px; color:#12243c; font-size:17px; }
+.productHowItWorks ol { display:grid; gap:14px; margin:0; padding:0; list-style:none; }
+.productHowItWorks li { display:grid; grid-template-columns:25px minmax(0,1fr); align-items:start; gap:10px; }
+.productHowItWorks li > span { width:23px; height:23px; display:grid; place-items:center; border-radius:50%; color:#fff; background:#0878f9; font-size:11px; font-weight:800; }
+.productHowItWorks strong { color:#12243c; font-size:11px; }
+.productHowItWorks p { margin:3px 0 0; color:#425a76; font-size:10px; line-height:1.5; }
+@media(max-width:1050px) {
+  .productDetailLayout { grid-template-columns:minmax(0,1fr) 270px; gap:14px; }
+  .productPlanGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .productDetailBody { grid-template-columns:minmax(0,1fr) 190px; }
+}
+@media(max-width:780px) {
+  .productDetailLayout { grid-template-columns:minmax(0,1fr); }
+  .productDetailSidebar { grid-row:1; }
+  .productDetailSidebar :global(.productBuyCard) { position:static; }
+  .productDetailSidebar .productHowItWorks { display:none; }
+  .productHero { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:15px; }
+}
+@media(max-width:560px) {
+  .productDetailPage { padding-top:4px; }
+  .productBreadcrumbs { flex-wrap:wrap; margin-bottom:12px; font-size:10px; }
+  .productDetailContent { gap:13px; }
+  .productHero { grid-template-columns:minmax(0,1fr); gap:13px; }
+  .productHeroImage,.productHeroFlag { aspect-ratio:1.75; }
+  .productHeroCopy h1 { font-size:26px; }
+  .productHeroCopy > p { font-size:11px; }
+  .productPlanGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .productPlanCard { min-height:98px; }
+  .productDetailBody { grid-template-columns:minmax(0,1fr); padding:14px; }
+  .productCoverageBox { width:100%; }
+  .productDetailTabs { overflow-x:auto; flex-wrap:nowrap; }
+  .productDetailTabs a { flex:0 0 auto; min-height:42px; padding:0 12px; font-size:10px; }
+  .productInstallNotes { margin:0 14px 14px; }
+  .productSectionTitle h2 { font-size:15px; }
+  .productDetailSidebar { grid-row:auto; }
+}

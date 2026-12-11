@@ -418,9 +418,11 @@ export default function CatalogClient({
                 const days = Number(product.attributes.package_period_days);
                 const price = formatPrice(product.price);
                 const internet = trafficLabel(product.attributes);
-                const href = product.id.startsWith("demo-")
-                  ? `/catalog?country=${encodeURIComponent(product.attributes.country_code || "")}`
-                  : `/catalog/${encodeURIComponent(product.id)}`;
+                const href = product.id === "demo-TR"
+                  ? "/catalog/demo-TR-5gb-7d"
+                  : product.id.startsWith("demo-")
+                    ? `/catalog?country=${encodeURIComponent(product.attributes.country_code || "")}`
+                    : `/catalog/${encodeURIComponent(product.id)}`;
                 return (
                   <article key={product.id} className={styles.planCard}>
                     <div className={styles.planCover}>

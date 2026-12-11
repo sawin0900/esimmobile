@@ -11,7 +11,37 @@ import PurchasePanel from "@/components/PurchasePanel";
 import { countryCountLabel, getCountryCodes, getRegionalCoverage } from "@/lib/catalog-country.mjs";
 import styles from "../catalog-ui.module.css";
 
+const TURKEY_SAMPLE_PLANS = [
+  { id: "demo-TR-5gb-7d", label: "5 ГБ", price: 490, days: 7, internetGb: 5 },
+  { id: "demo-TR-10gb-15d", label: "10 ГБ", price: 790, days: 15, internetGb: 10 },
+  { id: "demo-TR-20gb-30d", label: "20 ГБ", price: 1290, days: 30, internetGb: 20 },
+  { id: "demo-TR-50gb-30d", label: "50 ГБ", price: 2490, days: 30, internetGb: 50 },
+  { id: "demo-TR-unlimited-7d", label: "Безлимитный", price: 1990, days: 7, unlimited: true },
+] as const;
+
+function getTurkeySampleProduct(id: string) {
+  const plan = TURKEY_SAMPLE_PLANS.find((item) => item.id === id);
+  if (!plan) return null;
+  const unlimited = "unlimited" in plan;
+  return {
+    id: plan.id,
+    name: `Турция — ${plan.label} на ${plan.days} дней`,
+    price: plan.price,
+    currency: "RUB",
+    description: "Демонстрационный тариф. Цена и условия приведены только как пример и не являются доступным предложением.",
+    attributes: {
+      country_code: "TR",
+      package_period_days: plan.days,
+      ...(unlimited
+        ? { internet_unlimited: true, data_usage_type: "unlimited" }
+        : { internet_gb: "internetGb" in plan ? plan.internetGb : undefined, data_usage_type: "fixed" }),
+    },
+  };
+}
+
 async function getProduct(id: string) {
+  const sample = getTurkeySampleProduct(id);
+  if (sample) return sample;
   try {
     const res = await fetch(`http://127.0.0.1:3001/api/catalog/products/${encodeURIComponent(id)}`, { cache: "no-store" });
     if (!res.ok) return null;
@@ -19,6 +49,30 @@ async function getProduct(id: string) {
   } catch {
     return null;
   }
+}
+
+async function getCountryProducts(countryCode: string) {
+  if (!countryCode || countryCode.includes(",")) return [];
+  try {
+    const query = new URLSearchParams({ country: countryCode, limit: "100", sort: "price-asc" });
+    const response = await fetch(`http://127.0.0.1:3001/api/catalog/products?${query}`, { cache: "no-store" });
+    if (!response.ok) return [];
+    const result = await response.json();
+    return Array.isArray(result.items) ? result.items.filter(isDisplayableCatalogProduct) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const product = await getProduct(id);
+  if (!isDisplayableCatalogProduct(product)) return { title: "Тариф eSIM" };
+  const country = countryInfo(product.attributes.country_code).name;
+  return {
+    title: `Тариф eSIM — ${product.name}`,
+    description: `Условия туристической eSIM для направления ${country}: объём интернета, срок действия и стоимость тарифа.`,
+  };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,65 +96,128 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     : regionalCoverage
       ? coverageName
       : "Одна страна";
+  const countryGenitives: Record<string, string> = {
+    TR: "Турции", US: "США", TH: "Таиланда", JP: "Японии", AE: "ОАЭ", FR: "Франции",
+    DE: "Германии", ES: "Испании", IT: "Италии", GB: "Великобритании", ID: "Индонезии",
+    VN: "Вьетнама", SG: "Сингапура", CN: "Китая", CA: "Канады", EU: "Европы",
+  };
+  const destinationInGenitive = countryGenitives[attrs.country_code?.toUpperCase() || ""] || coverageName;
+  const isDemo = p.id.startsWith("demo-TR-");
+  const demoPlans = isDemo
+    ? TURKEY_SAMPLE_PLANS.map((plan) => getTurkeySampleProduct(plan.id)).filter(Boolean)
+    : [];
+  const plans = (isDemo ? demoPlans : await getCountryProducts(attrs.country_code || ""))
+    .filter((plan: typeof p) => plan.id !== p.id)
+    .slice(0, 5);
+  const allPlans = [...plans, p].sort((a: typeof p, b: typeof p) => Number(a.price) - Number(b.price));
+  const isTurkey = attrs.country_code?.toUpperCase() === "TR";
 
   return (
     <>
       <Header />
-      <main className={`productPage ${styles.detailEnhancement}`}>
-        <div className={styles.detailTopline}>
-          <Link href="/catalog" className="backLink">← Назад в каталог</Link>
-          <span>Каталог eSIM <span aria-hidden="true">/</span> {coverageName}</span>
+      <main className={`productPage ${styles.detailEnhancement} ${styles.productDetailPage}`}>
+        <div className={styles.productBreadcrumbs}>
+          <Link href="/">Главная</Link><span aria-hidden="true">›</span>
+          <Link href="/catalog">Страны</Link><span aria-hidden="true">›</span>
+          <span>{coverageName} eSIM</span>
         </div>
-        <section className={styles.detailIntro}>
-          <div className={styles.detailIntroCountry}>
-            <CountryFlag code={attrs.country_code} size={62} />
-            <div>
-              <span className={styles.detailEyebrow}>ТУРИСТИЧЕСКАЯ eSIM</span>
-              <h1>{coverageName}</h1>
-              <p>{coverageLabel} · цифровая SIM-карта для поездки</p>
-            </div>
+        {isDemo && <p className={styles.demoProductNotice}>Демонстрационный тариф: цена и условия — пример, оформить заказ нельзя.</p>}
+        <div className={styles.productDetailLayout}>
+          <div className={styles.productDetailContent}>
+            <section className={styles.productHero} aria-labelledby="product-title">
+              {isTurkey ? (
+                <img
+                  className={styles.productHeroImage}
+                  src="/turkey-istanbul.png"
+                  alt="Вечерний вид на Голубую мечеть в Стамбуле"
+                />
+              ) : (
+                <div className={styles.productHeroFlag} aria-hidden="true"><CountryFlag code={attrs.country_code} size={72} /></div>
+              )}
+              <div className={styles.productHeroCopy}>
+                <span className={styles.productEyebrow}>ТУРИСТИЧЕСКАЯ eSIM</span>
+                <h1 id="product-title">eSIM для {destinationInGenitive}</h1>
+                <p>Мобильный интернет в поездке без физической SIM-карты. Выберите объём и срок действия тарифа.</p>
+                <div className={styles.productQuickFacts}>
+                  {trafficLabel(attrs) && <span>{trafficLabel(attrs)} интернета</span>}
+                  {hasDays && <span>{days} {daysWord(days)}</span>}
+                  <span>{coverageLabel}</span>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.planChooser} aria-labelledby="plan-heading">
+              <div className={styles.productSectionTitle}>
+                <div><span>ТАРИФЫ НАПРАВЛЕНИЯ</span><h2 id="plan-heading">Выберите тариф для {destinationInGenitive}</h2></div>
+                <span className={styles.productPlanCount}>{allPlans.length} вариантов</span>
+              </div>
+              <div className={styles.productPlanGrid}>
+                {allPlans.map((plan: typeof p) => {
+                  const planPrice = formatPrice(plan.price);
+                  if (!planPrice) return null;
+                  const selected = plan.id === p.id;
+                  return (
+                    <Link
+                      key={plan.id}
+                      href={`/catalog/${encodeURIComponent(plan.id)}`}
+                      className={`${styles.productPlanCard} ${selected ? styles.selectedProductPlan : ""}`}
+                      aria-current={selected ? "page" : undefined}
+                    >
+                      <span className={styles.productPlanRadio} aria-hidden="true" />
+                      <strong>{trafficLabel(plan.attributes) || plan.name}</strong>
+                      <span>{plan.attributes.package_period_days ? `${plan.attributes.package_period_days} ${daysWord(Number(plan.attributes.package_period_days))}` : "Срок указан в условиях"}</span>
+                      <b>{planPrice} ₽</b>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className={styles.productDetails} id="plan-details" aria-labelledby="details-heading">
+              <nav className={styles.productDetailTabs} aria-label="Информация о тарифе">
+                <a href="#plan-details">Описание</a>
+                <a href="#coverage">Покрытие</a>
+                <a href="#install">Как установить</a>
+                <a href="#faq">FAQ</a>
+              </nav>
+              <div className={styles.productDetailBody}>
+                <article>
+                  <h2 id="details-heading">Об eSIM для {destinationInGenitive}</h2>
+                  <p>{description || `Тариф ${p.name} для поездок в направлении ${coverageName}. Перед покупкой проверьте параметры устройства и условия активации.`}</p>
+                  {attrs.internet_description && <p>{attrs.internet_description}</p>}
+                  <ul className={styles.productCheckList}>
+                    <li>Цифровая SIM-карта — без ожидания доставки пластиковой карты</li>
+                    <li>Условия и срок действия указаны в выбранном тарифе</li>
+                    <li>Установка профиля eSIM по инструкции после оформления</li>
+                  </ul>
+                </article>
+                <aside className={styles.productCoverageBox} id="coverage">
+                  <strong>Покрытие: {coverageName}</strong>
+                  {coverageCodes.length > 1 ? (
+                    <ul>{coverageCodes.slice(0, 8).map((code) => <li key={code}><CountryFlag code={code} size={16} /> {countryInfo(code).name}</li>)}</ul>
+                  ) : <p>Доступность сети зависит от местного оператора и зоны покрытия.</p>}
+                </aside>
+              </div>
+              <div className={styles.productInstallNotes} id="install">
+                <h3>Перед поездкой</h3>
+                <p>Проверьте поддержку eSIM и отсутствие операторской блокировки на смартфоне. Устанавливайте профиль согласно инструкции и условиям активации выбранного тарифа.</p>
+                <div id="faq"><strong>Когда активируется тариф?</strong><p>Условия активации зависят от поставщика. Проверьте их в карточке тарифа перед оплатой.</p></div>
+              </div>
+            </section>
           </div>
-          <div className={styles.detailIntroPill}>Подробности тарифа</div>
-        </section>
-        <div className="productDetail">
-          <article className="productDetailMain">
-            <div className={styles.detailSectionHeading}>
-              <span>Ваш тариф</span>
-              <h2>{p.name}</h2>
-              <p>Основные параметры предложения</p>
-            </div>
-            <div className="productSpecGrid">
-              {trafficLabel(attrs) && <div className="productSpec"><span>◉ Интернет</span><strong>{trafficLabel(attrs)}</strong></div>}
-              {hasDays && <div className="productSpec"><span>◷ Срок действия</span><strong>{days} {daysWord(days)}</strong></div>}
-              {(attrs.internet_unlimited === true || attrs.data_usage_type) && <div className="productSpec"><span>◇ Тип тарифа</span><strong>{dailyLimit ? "Ежедневный лимит" : unlim ? "Безлимитный" : "Фиксированный объём"}</strong></div>}
-              {attrs.country_code && <div className="productSpec"><span>⌖ География действия</span><strong>{coverageLabel}</strong></div>}
-            </div>
-            {coverageCodes.length > 1 && (
-              <details className={styles.coverageCountries}>
-                <summary>Страны покрытия <span>{countryCountLabel(coverageCodes.length)}</span></summary>
-                <ul>
-                  {coverageCodes.map((code) => (
-                    <li key={code}>
-                      <CountryFlag code={code} size={16} />
-                      <span>{countryInfo(code).name}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            {attrs.internet_description && <div className="productDescription"><strong>Особенности интернета</strong><p>{attrs.internet_description}</p></div>}
-            {description && <div className="productDescription"><strong>Описание тарифа</strong><p>{description}</p></div>}
-            <div className={styles.detailBeforeTrip}>
-              <strong>Перед поездкой</strong>
-              <ul>
-                <li>Проверьте, поддерживает ли ваша модель смартфона eSIM.</li>
-                <li>Убедитесь, что устройство не заблокировано оператором.</li>
-                <li>Перед установкой ознакомьтесь с условиями активации конкретного тарифа.</li>
-              </ul>
-              <p>Покрытие и параметры тарифа зависят от страны и условий поставщика.</p>
-            </div>
-          </article>
-          <PurchasePanel productId={p.id} price={price} />
+
+          <aside className={styles.productDetailSidebar}>
+            <PurchasePanel productId={p.id} price={price} demo={isDemo} />
+            <section className={styles.productHowItWorks} aria-labelledby="how-heading">
+              <h2 id="how-heading">Как это работает?</h2>
+              <ol>
+                <li><span>1</span><div><strong>Выберите тариф</strong><p>Подберите объём интернета и срок действия.</p></div></li>
+                <li><span>2</span><div><strong>Оформите заказ</strong><p>Доступные способы оплаты появятся при запуске продаж.</p></div></li>
+                <li><span>3</span><div><strong>Получите инструкцию</strong><p>Данные для установки будут доступны после оформления.</p></div></li>
+                <li><span>4</span><div><strong>Установите eSIM</strong><p>Добавьте профиль на совместимое устройство.</p></div></li>
+              </ol>
+            </section>
+          </aside>
         </div>
       </main>
       <Footer />

@@ -6,14 +6,15 @@ type PaymentMethod = "BANK_CARD" | "SBP";
 
 const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
 
-export default function PurchasePanel({ productId, price }: { productId: string; price: string }) {
+export default function PurchasePanel({ productId, price, demo = false }: { productId: string; price: string; demo?: boolean }) {
+  const canCheckout = checkoutEnabled && !demo;
   const [method, setMethod] = useState<PaymentMethod>("BANK_CARD");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const requestKey = useRef<string | null>(null);
 
   async function checkout() {
-    if (!checkoutEnabled || loading) return;
+    if (!canCheckout || loading) return;
     setLoading(true);
     setError("");
     requestKey.current ||= crypto.randomUUID();
@@ -49,7 +50,7 @@ export default function PurchasePanel({ productId, price }: { productId: string;
   return (
     <aside className="productBuyCard">
       <div className="productBuyPrice">{price} ₽</div>
-      {checkoutEnabled ? (
+      {canCheckout ? (
         <>
           <p className="productBuyNote">Выберите удобный способ оплаты</p>
           <div className="paymentMethods" role="group" aria-label="Способ оплаты">
@@ -69,10 +70,12 @@ export default function PurchasePanel({ productId, price }: { productId: string;
       ) : (
         <>
           <button type="button" className="disabledBuy" disabled aria-describedby="purchase-status">
-            Скоро можно будет купить
+            {demo ? "Демо-тариф — купить нельзя" : "Скоро можно будет купить"}
           </button>
           <p className="productBuyNote" id="purchase-status">
-            Оплата картой и через СБП готовится. Приём платежей пока отключён.
+            {demo
+              ? "Цена и параметры на этой странице приведены только для демонстрации. Заказы и оплата отключены."
+              : "Оплата картой и через СБП готовится. Приём платежей пока отключён."}
           </p>
         </>
       )}
