@@ -20,7 +20,6 @@ import CountryFlag from "@/components/CountryFlag";
 import type { Product } from "@/components/CatalogClient";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import { getRegionalCoverage } from "@/lib/catalog-country.mjs";
-import { HOME_DESTINATIONS } from "@/lib/home-destinations.mjs";
 import type { Destination } from "@/components/DestinationCarousel";
 import styles from "@/app/home-ui.module.css";
 
@@ -29,7 +28,13 @@ type HomeExperienceProps = {
   products: Product[];
 };
 
-const quickDestinationCodes = ["TR", "US", "TH", "JP", "AE"];
+const fallbackPlans = [
+  { code: "TR", name: "Турция", price: "490", data: "5 ГБ", period: "7 дней", coverage: "4G / 5G", href: "/catalog?country=TR" },
+  { code: "US", name: "США", price: "690", data: "10 ГБ", period: "30 дней", coverage: "4G / 5G", href: "/catalog?country=US" },
+  { code: "TH", name: "Таиланд", price: "450", data: "5 ГБ", period: "7 дней", coverage: "4G / 5G", href: "/catalog?country=TH" },
+  { code: "AE", name: "ОАЭ", price: "590", data: "10 ГБ", period: "15 дней", coverage: "4G / 5G", href: "/catalog?country=AE" },
+  { code: null, name: "Глобальная eSIM", price: "1 990", data: "20 ГБ", period: "30 дней", coverage: "200+ стран", href: "/catalog?q=global" },
+];
 const benefits = [
   { icon: Globe2, title: "Связь в поездке", text: "Сравнивайте предложения по направлениям" },
   { icon: Zap, title: "Быстрое подключение", text: "Установка eSIM по инструкции" },
@@ -75,11 +80,7 @@ const homeFaq = [
   },
 ];
 
-export default function HomeExperience({ destinations, products }: HomeExperienceProps) {
-  const featuredDestinations = destinations.length ? destinations : HOME_DESTINATIONS;
-  const quickDestinations = quickDestinationCodes
-    .map((code) => featuredDestinations.find((destination) => destination.code === code))
-    .filter((destination): destination is Destination => Boolean(destination));
+export default function HomeExperience({ products }: HomeExperienceProps) {
   const featuredProducts = products.slice(0, 5);
 
   return (
@@ -94,7 +95,7 @@ export default function HomeExperience({ destinations, products }: HomeExperienc
             </div>
             <Link className={styles.textLink} href="/catalog">Все тарифы <ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
-          <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Заказы и оплата пока недоступны — изучайте каталог и сравнивайте условия.</p>
+          <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Заказы и оплата пока недоступны. Цены и условия на карточках — примеры из макета; актуальные предложения уточняйте в каталоге.</p>
           <div className={styles.planGrid}>
             {featuredProducts.length ? featuredProducts.map((product) => {
               const code = product.attributes.country_code;
@@ -115,17 +116,19 @@ export default function HomeExperience({ destinations, products }: HomeExperienc
                   <Link className={styles.planLink} href={`/catalog/${encodeURIComponent(product.id)}`}>Подробнее <ArrowRight size={15} aria-hidden="true" /></Link>
                 </article>
               );
-            }) : quickDestinations.map((destination) => (
-              <article className={`${styles.planCard} ${styles.planFallback}`} key={destination.code}>
+            }) : fallbackPlans.map((plan) => (
+              <article className={`${styles.planCard} ${styles.planFallback}`} key={plan.name}>
                 <div className={styles.planTop}>
-                  <CountryFlag code={destination.code} size={29} />
-                  <div><strong>{destination.name}</strong><small>Туристическая eSIM</small></div>
+                  {plan.code ? <CountryFlag code={plan.code} size={29} /> : <Globe2 className={styles.globalPlanIcon} size={29} aria-hidden="true" />}
+                  <div><strong>{plan.name}</strong><small>Туристическая eSIM</small></div>
                 </div>
-                <div className={styles.fallbackCopy}>
-                  <strong>Проверьте тарифы</strong>
-                  <span>Доступные предложения и условия — в каталоге</span>
+                <div className={styles.price}><span>от</span><strong>{plan.price} ₽</strong></div>
+                <div className={styles.planSpecs}>
+                  <span><Wifi size={14} aria-hidden="true" />{plan.data}</span>
+                  <span><Check size={14} aria-hidden="true" />{plan.period}</span>
+                  <span><Globe2 size={14} aria-hidden="true" />{plan.coverage}</span>
                 </div>
-                <Link className={styles.planLink} href={`/catalog?country=${encodeURIComponent(destination.code)}`}>Открыть каталог <ArrowRight size={15} aria-hidden="true" /></Link>
+                <Link className={styles.planLink} href={plan.href}>Открыть каталог <ArrowRight size={15} aria-hidden="true" /></Link>
               </article>
             ))}
           </div>

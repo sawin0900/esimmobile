@@ -24,6 +24,7 @@
 .planCard { min-width: 0; min-height: 174px; display: flex; flex-direction: column; border: 1px solid rgba(16, 38, 61, .11); border-radius: 12px; padding: 11px; background: var(--white); box-shadow: 0 5px 16px rgba(16, 38, 61, .06); }
 .planTop { min-width: 0; display: flex; align-items: center; gap: 7px; }
 .planTop > div { min-width: 0; display: grid; gap: 2px; }
+.globalPlanIcon { flex: 0 0 auto; color: var(--blue); }
 .planTop strong { overflow: hidden; font-size: 14px; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
 .planTop small { overflow: hidden; color: var(--muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .price { display: flex; align-items: baseline; gap: 5px; margin: 10px 0 7px; color: var(--muted); font-size: 14px; }
