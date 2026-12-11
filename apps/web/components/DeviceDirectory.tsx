@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Check, ChevronDown, CircleAlert, CircleHelp, Search } from "lucide-react";
 import {
   deviceDirectoryCheckedAt,
   deviceManufacturers,
@@ -32,6 +33,7 @@ export default function DeviceDirectory({
   const [query, setQuery] = useState("");
   const [manufacturerId, setManufacturerId] = useState("all");
   const [view, setView] = useState<DirectoryView>("list");
+  const [collapsedManufacturers, setCollapsedManufacturers] = useState<string[]>([]);
   const counts = useMemo(() => getManufacturerCounts(), []);
   const filteredDevices = useMemo(
     () => filterEsimDevices(esimDevices, { query, manufacturerId }),
@@ -71,17 +73,20 @@ export default function DeviceDirectory({
 
   const controls = (
     <div className="deviceDirectoryControls">
-      <label className="deviceSearch">
-        <span>Марка или модель</span>
+      <form className="deviceSearch" onSubmit={(event) => event.preventDefault()} role="search">
+        <label className="sr-only" htmlFor={`device-search-${presentation}`}>Поиск по марке, модели или коду модели</label>
+        <Search className="deviceSearchIcon" aria-hidden="true" />
         <input
+          id={`device-search-${presentation}`}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Например, iPhone 15 или Galaxy S24"
+          placeholder="Введите модель устройства, например: iPhone 15, Galaxy S24, Pixel 9"
           aria-label="Поиск по марке, модели или коду модели"
           autoFocus={presentation === "modal"}
         />
-      </label>
+        <button type="submit">Проверить</button>
+      </form>
 
       <div className="deviceManufacturerFilters" role="group" aria-label="Фильтр по производителю">
         <button
@@ -141,14 +146,24 @@ export default function DeviceDirectory({
       {filteredManufacturers.map((manufacturer) => {
         const categories = [...new Set(manufacturer.devices.map((device) => device.category))];
 
+        const isCollapsed = collapsedManufacturers.includes(manufacturer.id);
+
         return (
           <section className="deviceManufacturerSection" key={manufacturer.id}>
             <header className="deviceManufacturerHeading">
-              <h3>{manufacturer.name} <span>{counts[manufacturer.id]}</span></h3>
-              <a href={manufacturer.sourceUrl} target="_blank" rel="noreferrer">
-                У производителя <span aria-hidden="true">↗</span>
-              </a>
+              <div className="deviceManufacturerIdentity">
+                <span className={`deviceBrandMark deviceBrand-${manufacturer.id}`} aria-hidden="true">{manufacturer.name === "Google Pixel" ? "G" : manufacturer.name.slice(0, 1)}</span>
+                <h3>{manufacturer.name} <span>{counts[manufacturer.id]} моделей</span></h3>
+              </div>
+              <button
+                type="button"
+                className="deviceCollapseButton"
+                aria-expanded={!isCollapsed}
+                aria-label={`${isCollapsed ? "Развернуть" : "Свернуть"} список ${manufacturer.name}`}
+                onClick={() => setCollapsedManufacturers((current) => isCollapsed ? current.filter((id) => id !== manufacturer.id) : [...current, manufacturer.id])}
+              ><ChevronDown aria-hidden="true" /></button>
             </header>
+            {!isCollapsed ? <>
             {categories.map((category) => {
               const devices = manufacturer.devices.filter((device) => device.category === category);
               const notes = [
@@ -175,13 +190,12 @@ export default function DeviceDirectory({
                         rel="noreferrer"
                         key={device.id}
                       >
-                        <span>
-                          {device.model}
-                          {device.modelCode ? <code>{device.modelCode}</code> : null}
+                        <span className="deviceModelName">
+                          <span className={`deviceModelStatus deviceModelStatus-${device.status}`} aria-hidden="true">
+                            {device.status === "confirmed" ? <Check /> : device.status === "regional_limitation" ? <CircleAlert /> : <CircleHelp />}
+                          </span>
+                          <span>{device.model}{device.modelCode ? <code>{device.modelCode}</code> : null}</span>
                         </span>
-                        {device.status === "needs_verification" ? (
-                          <small>{statusLabels[device.status]}</small>
-                        ) : null}
                         <span className="deviceModelArrow" aria-hidden="true">↗</span>
                       </a>
                     ))}
@@ -189,6 +203,7 @@ export default function DeviceDirectory({
                 </section>
               );
             })}
+            </> : null}
           </section>
         );
       })}

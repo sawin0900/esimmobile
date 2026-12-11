@@ -1184,6 +1184,112 @@ button, input, select { font: inherit; }
 }
 
 
+/* Dedicated eSIM compatibility directory */
+.devicePage { max-width:none; padding:0 0 48px; background:#fff; }
+.deviceHero { min-height:226px; display:flex; align-items:center; justify-content:space-between; gap:24px; overflow:hidden; padding:18px max(5vw, 28px); background:#f1f6ff; }
+.deviceHeroCopy { position:relative; z-index:1; width:min(690px, 66%); }
+.deviceBreadcrumbs { display:flex; align-items:center; gap:9px; margin-bottom:17px; color:#697690; font-size:11px; }
+.deviceBreadcrumbs a { color:inherit; text-decoration:none; }
+.deviceBreadcrumbs a:hover { color:var(--primary); }
+.deviceHero .sectionKicker { display:none; }
+.deviceHero h1 { margin:0; color:#071b45; font-size:clamp(28px,3.1vw,38px); line-height:1.15; letter-spacing:-1.35px; }
+.deviceHeroCopy > p { max-width:600px; margin:8px 0 20px; color:#596984; font-size:14px; line-height:1.55; }
+.deviceHeroStats { display:flex; align-items:center; gap:34px; }
+.deviceHeroStats div { display:grid; grid-template-columns:auto auto; align-items:center; column-gap:9px; }
+.deviceHeroStats strong { display:flex; align-items:center; gap:7px; color:#10234b; font-size:17px; line-height:1.15; }
+.deviceHeroStats strong svg { width:22px; height:22px; color:#2873f5; stroke-width:1.8; }
+.deviceHeroStats small { grid-column:2; color:#6a7892; font-size:11px; }
+.deviceHeroArt { width:38%; min-width:300px; min-height:212px; align-self:stretch; background:url('/images/device-compatibility-hero.png') 77% center / 155% auto no-repeat; }
+.devicePageContent { max-width:1220px; margin:0 auto; padding:0 28px; }
+.devicePage .deviceDirectory { margin:0; }
+.devicePage .deviceDirectoryControls { padding:18px 0 12px; border-bottom:0; }
+.devicePage .deviceSearch { display:flex; position:relative; align-items:center; gap:10px; margin:0 0 22px; padding:0 8px 0 15px; min-height:48px; border:1px solid #e3e8f1; border-radius:12px; background:#fff; box-shadow:0 4px 12px rgba(23,57,113,.08); }
+.devicePage .deviceSearchIcon { width:20px; height:20px; flex:0 0 auto; color:#2873f5; stroke-width:2.2; }
+.devicePage .deviceSearch input { min-width:0; min-height:44px; flex:1; border:0; outline:0; padding:7px 0; color:#14274e; background:transparent; font-size:14px; }
+.devicePage .deviceSearch input:focus { outline:0; }
+.devicePage .deviceSearch input::placeholder { color:#8490a7; }
+.devicePage .deviceSearch button { min-height:38px; flex:0 0 auto; border:0; border-radius:9px; padding:0 21px; color:#fff; background:#246cf4; font-size:12px; font-weight:800; cursor:pointer; }
+.devicePage .deviceSearch button:hover { background:#1459dc; }
+.devicePage .deviceManufacturerFilters { gap:8px; }
+.devicePage .deviceManufacturerFilters button { min-height:35px; padding:6px 11px; border-color:#e3e8f1; border-radius:11px; color:#1a2c4d; font-size:11px; box-shadow:0 3px 8px rgba(23,57,113,.05); }
+.devicePage .deviceManufacturerFilters button.isSelected { border-color:#246cf4; color:#fff; background:#246cf4; }
+.devicePage .deviceManufacturerFilters button.isSelected span { color:#fff; background:rgba(255,255,255,.2); }
+.devicePage .deviceResultsBar { margin:10px 0 12px; }
+.devicePage .deviceResultsBar > p { font-size:13px; }
+.devicePage .deviceResultsBar > p strong { color:#132448; font-size:14px; }
+.devicePage .deviceResultActions { display:flex; align-items:center; gap:12px; }
+.devicePage .deviceViewToggle button { min-height:31px; border-color:#e3e8f1; border-radius:9px; padding:5px 11px; color:#596984; font-size:11px; }
+.devicePage .deviceViewToggle button.isSelected { border-color:#cce0ff; color:#1459dc; background:#eaf2ff; }
+.devicePage .deviceClearButton { color:#246cf4; }
+.devicePage .deviceManufacturerResults { gap:13px; padding:5px 0 18px; }
+.devicePage .deviceManufacturerSection { overflow:hidden; border:1px solid #e3eaf5; border-radius:13px; background:#fff; box-shadow:0 3px 10px rgba(28,60,111,.05); }
+.devicePage .deviceManufacturerHeading { min-height:49px; padding:0 14px; border:0; background:#edf3ff; }
+.devicePage .deviceManufacturerIdentity { display:flex; align-items:center; gap:9px; }
+.deviceBrandMark { width:27px; height:27px; display:grid; place-items:center; border-radius:8px; color:#fff; background:#246cf4; font-size:12px; font-weight:900; }
+.devicePage .deviceManufacturerHeading h3 { color:#101f42; font-size:17px; }
+.devicePage .deviceManufacturerHeading h3 span { color:#66738b; font-size:10px; }
+.deviceCollapseButton { width:28px; height:28px; border:0; border-radius:7px; color:#55729e; background:transparent; font-size:19px; cursor:pointer; }
+.deviceCollapseButton[aria-expanded="true"] { transform:rotate(180deg); }
+.deviceCollapseButton svg { width:16px; height:16px; }
+.devicePage .deviceCategory { padding:12px 14px 14px; }
+.devicePage .deviceCategory h4 { color:#18294b; font-size:13px; }
+.devicePage .deviceGroupNote { margin:4px 0 10px; border-radius:8px; padding:9px 11px; color:#364e73; background:#eff5ff; font-size:11px; }
+.devicePage .deviceGroupNote strong { color:#1d3f76; font-size:10px; }
+.devicePage .deviceModelGrid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px 8px; }
+.devicePage .deviceModelLink { min-height:33px; display:flex; justify-content:space-between; gap:6px; border:1px solid #e5eaf3; border-radius:8px; padding:5px 8px; color:#16284c; font-size:10px; }
+.deviceModelName { min-width:0; display:flex; align-items:flex-start; gap:6px; }
+.deviceModelName > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.deviceModelStatus { width:14px; height:14px; flex:0 0 14px; display:grid; place-items:center; margin-top:1px; border-radius:50%; color:#fff; background:#31b968; }
+.deviceModelStatus svg { width:10px; height:10px; stroke-width:3; }
+.deviceModelStatus-regional_limitation { color:#77591e; background:#f4cf75; }
+.deviceModelStatus-needs_verification { color:#fff; background:#8794aa; }
+.devicePage .deviceModelArrow { flex:0 0 auto; color:#8190a8; }
+.devicePage .deviceCardResults { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:6px 0 18px; }
+.devicePage .deviceCardResults .deviceCard { padding:13px; border-radius:12px; }
+.devicePage .deviceCardResults .deviceCard h3 { color:#16284c; }
+.devicePage .deviceDirectoryFooter { padding:15px 0 12px; border:0; background:transparent; }
+.devicePage .deviceCheckDetails summary { color:#205fce; font-size:12px; font-weight:750; }
+.devicePage .deviceCheckDetails ol { font-size:11px; }
+.devicePage .deviceDirectoryFooter > small { font-size:10px; }
+.devicePageLinks { margin:4px 0 0; color:#6b7890; font-size:12px; }
+.devicePageLinks a { color:#246cf4; text-decoration:none; }
+.devicePageLinks a:hover { text-decoration:underline; }
+@media(max-width:900px) {
+  .devicePage .deviceModelGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .deviceHero { padding-inline:28px; }
+  .deviceHeroArt { width:34%; min-width:240px; }
+}
+@media(max-width:620px) {
+  .deviceHero { min-height:0; padding:15px 18px 18px; }
+  .deviceHeroCopy { width:100%; }
+  .deviceBreadcrumbs { margin-bottom:12px; font-size:10px; }
+  .deviceHero h1 { max-width:420px; font-size:28px; }
+  .deviceHeroCopy > p { max-width:440px; font-size:12px; }
+  .deviceHeroArt { display:none; }
+  .deviceHeroStats { flex-wrap:wrap; gap:7px 14px; }
+  .deviceHeroStats strong { font-size:14px; }
+  .deviceHeroStats small { font-size:10px; }
+  .devicePageContent { padding:0 14px; }
+  .devicePage .deviceDirectoryControls { padding-top:12px; }
+  .devicePage .deviceSearch { gap:7px; padding-left:10px; }
+  .devicePage .deviceSearch input { font-size:12px; }
+  .devicePage .deviceSearch button { min-height:35px; padding:0 11px; font-size:11px; }
+  .devicePage .deviceManufacturerFilters { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  .devicePage .deviceManufacturerFilters button { flex:0 0 auto; }
+  .devicePage .deviceResultsBar { align-items:flex-start; flex-wrap:wrap; }
+  .devicePage .deviceResultActions { width:100%; justify-content:space-between; }
+  .devicePage .deviceManufacturerResults { gap:10px; }
+  .devicePage .deviceManufacturerHeading { padding:0 10px; }
+  .devicePage .deviceManufacturerHeading h3 { font-size:15px; }
+  .devicePage .deviceCategory { padding:10px; }
+  .devicePage .deviceModelGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .devicePage .deviceCardResults { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:390px) {
+  .devicePage .deviceModelGrid,.devicePage .deviceCardResults { grid-template-columns:1fr; }
+  .deviceHeroStats { gap:9px; }
+}
+
 /* Homepage visual refresh */
 .heroShowcase {
   min-height: 520px;
