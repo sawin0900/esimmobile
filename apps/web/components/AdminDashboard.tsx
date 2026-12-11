@@ -18,6 +18,7 @@ import {
   ArrowRight,
   BarChart3,
   CircleDollarSign,
+  ClipboardList,
   Globe2,
   Plus,
   ShoppingCart,
@@ -145,17 +146,34 @@ export default function AdminDashboard({
           {(!data.recentOrders || data.recentOrders.length === 0) && <div className="dashboardEmptyTable">Новые заказы появятся здесь.</div>}
         </section>
 
-        <section className="dashboardCard dashboardQuickCard" aria-labelledby="dashboard-quick-title">
-          <div className="dashboardCardHeading"><div><h2 id="dashboard-quick-title">Быстрые действия</h2><p>Переходы к управлению магазином</p></div></div>
-          <div className="dashboardActions">
-            <button type="button" onClick={() => onTabChange("catalog")}><span><Plus aria-hidden="true" /></span><b>Тарифы eSIM</b><ArrowRight aria-hidden="true" className="dashboardActionArrow" /></button>
-            <Link href="/admin/promos"><span><TicketPercent aria-hidden="true" /></span><b>Промокоды</b><ArrowRight aria-hidden="true" className="dashboardActionArrow" /></Link>
-            <button type="button" onClick={() => onTabChange("catalog")}><span><Globe2 aria-hidden="true" /></span><b>Каталог FoxReload</b><ArrowRight aria-hidden="true" className="dashboardActionArrow" /></button>
-            <button type="button" onClick={() => onTabChange("finance")}><span><BarChart3 aria-hidden="true" /></span><b>Финансовый отчёт</b><ArrowRight aria-hidden="true" className="dashboardActionArrow" /></button>
+        <section className="dashboardCard dashboardPopularCard" aria-labelledby="dashboard-popular-title">
+          <div className="dashboardCardHeading">
+            <div><h2 id="dashboard-popular-title">Популярные тарифы</h2><p>Чаще всего встречаются в заказах</p></div>
+            <button type="button" className="dashboardTextLink" onClick={() => onTabChange("catalog")}>Все тарифы <ArrowRight aria-hidden="true" /></button>
           </div>
-          {webhookAlerts > 0 && <div className="dashboardAlertNote"><strong>{webhookAlerts.toLocaleString("ru-RU")}</strong> событий требуют внимания в интеграциях.</div>}
+          {Array.isArray(data.popularProducts) && data.popularProducts.length > 0 ? (
+            <div className="dashboardPopularList">
+              {data.popularProducts.map((item: Row, index: number) => (
+                <div className="dashboardPopularRow" key={item.productName || index}>
+                  <span className="dashboardPopularIcon"><Globe2 aria-hidden="true" /></span>
+                  <strong title={item.productName || "Тариф eSIM"}>{item.productName || "Тариф eSIM"}</strong>
+                  <span>{Number(item.orderCount).toLocaleString("ru-RU")} заказов</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="dashboardPopularEmpty">Популярные тарифы появятся после первых заказов.</div>
+          )}
         </section>
       </div>
+
+      <section className="dashboardActionsBar" aria-label="Быстрые действия">
+        <button type="button" onClick={() => onTabChange("catalog")}><span><Plus aria-hidden="true" /></span><strong>Добавить тариф eSIM</strong><ArrowRight aria-hidden="true" className="dashboardActionArrow" /></button>
+        <Link href="/admin/promos"><span><TicketPercent aria-hidden="true" /></span><strong>Создать промокод</strong><ArrowRight aria-hidden="true" className="dashboardActionArrow" /></Link>
+        <Link href="/admin/reconciliation"><span><ClipboardList aria-hidden="true" /></span><strong>Очередь сверки</strong><ArrowRight aria-hidden="true" className="dashboardActionArrow" /></Link>
+        <button type="button" onClick={() => onTabChange("finance")}><span><BarChart3 aria-hidden="true" /></span><strong>Финансовый отчёт</strong><ArrowRight aria-hidden="true" className="dashboardActionArrow" /></button>
+      </section>
+      {webhookAlerts > 0 && <div className="dashboardAlertNote"><strong>{webhookAlerts.toLocaleString("ru-RU")}</strong> событий требуют внимания в интеграциях.</div>}
     </div>
   );
 }
