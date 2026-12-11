@@ -1,8 +1,9 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Search, ShoppingCart, UserRound, Wifi } from "lucide-react";
+import { ChevronDown, Search, ShoppingCart, UserRound } from "lucide-react";
 import styles from "./header-ui.module.css";
 
 type HeaderUser = { id: string; email: string; name: string | null };
@@ -65,8 +66,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
     <header className={isHome ? `siteHeader ${styles.homeHeader}` : "siteHeader"}>
       <div className="headerInner">
         <Link href="/" className="brand" aria-label="eSIM Mobile">
-          <span className={styles.brandMark}><Wifi aria-hidden="true" /></span>
-          <span className={styles.brandName}><strong>eSIM</strong><small>MOBILE</small></span>
+          <Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} priority className={styles.brandLogo} />
         </Link>
         <nav id="site-navigation" className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
           {isHome ? (

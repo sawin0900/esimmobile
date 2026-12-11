@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export default function Footer() {
@@ -6,8 +7,7 @@ export default function Footer() {
       <div className="footerInner">
         <div className="footerBrand">
           <Link href="/" className="footerBrandLink" aria-label="eSIM Mobile — на главную">
-            <span className="footerBrandMark" aria-hidden="true">e</span>
-            <strong>ESIM MOBILE</strong>
+            <Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} className="footerBrandLogo" />
           </Link>
           <p>Международные eSIM для путешествий и бизнеса. Интернет в 200+ странах.</p>
         </div>

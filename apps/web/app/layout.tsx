@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: { default: "eSIM Mobile — Интернет в путешествиях", template: "%s | eSIM Mobile" },
   description: "Каталог туристических eSIM: сравните тарифы по странам, объёму интернета и сроку действия. Сайт в разработке, заказы и оплата пока недоступны.",
   metadataBase: new URL("https://esimmobile.ru"),
-  icons: { icon: "/icon.png" },
+  icons: { icon: "/favicon.png" },
   alternates: { canonical: "/" },
   openGraph: {
     title: "eSIM Mobile — Интернет в путешествиях",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     siteName: "eSIM Mobile",
     locale: "ru_RU",
     type: "website",
-    images: ["/logo-esim-mobile.png"],
+    images: ["/images/esim-mobile-logo.png"],
   },
   robots: { index: false, follow: false },
 };
