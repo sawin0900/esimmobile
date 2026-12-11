@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, CircleAlert, CircleHelp, Search } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, CircleHelp, LayoutGrid, List, ListFilter, Search } from "lucide-react";
 import {
   deviceDirectoryCheckedAt,
   deviceManufacturers,
@@ -20,6 +20,19 @@ type DeviceDirectoryProps = {
   onClose?: () => void;
 };
 
+const manufacturerLogos: Record<string, string> = {
+  apple: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/apple/dark.svg",
+  samsung: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/samsung/default.svg",
+  google: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/google/default.svg",
+  xiaomi: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/xiaomi/default.svg",
+  honor: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/honor/default.svg",
+  huawei: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/huawei/default.svg",
+  motorola: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/motorola/default.svg",
+  sony: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/sony/default.svg",
+  oneplus: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/oneplus/default.svg",
+  oppo: "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/oppo/default.svg",
+};
+
 const statusLabels: Record<string, string> = {
   confirmed: "Поддержка подтверждена",
   regional_limitation: "Региональные ограничения",
@@ -34,6 +47,7 @@ export default function DeviceDirectory({
   const [manufacturerId, setManufacturerId] = useState("all");
   const [view, setView] = useState<DirectoryView>("list");
   const [collapsedManufacturers, setCollapsedManufacturers] = useState<string[]>([]);
+  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const counts = useMemo(() => getManufacturerCounts(), []);
   const filteredDevices = useMemo(
     () => filterEsimDevices(esimDevices, { query, manufacturerId }),
@@ -95,7 +109,7 @@ export default function DeviceDirectory({
           aria-pressed={manufacturerId === "all"}
           onClick={() => setManufacturerId("all")}
         >
-          Все <span>{esimDevices.length}</span>
+          <ListFilter aria-hidden="true" /> Все <span>{esimDevices.length}</span>
         </button>
         {deviceManufacturers.map((manufacturer) => (
           <button
@@ -105,6 +119,7 @@ export default function DeviceDirectory({
             aria-pressed={manufacturerId === manufacturer.id}
             onClick={() => setManufacturerId(manufacturer.id)}
           >
+            <img className="deviceFilterLogo" src={manufacturerLogos[manufacturer.id]} alt="" loading="lazy" />
             {manufacturer.name} <span>{counts[manufacturer.id] ?? 0}</span>
           </button>
         ))}
@@ -125,7 +140,7 @@ export default function DeviceDirectory({
               aria-pressed={view === "list"}
               onClick={() => setView("list")}
             >
-              Список
+              <List aria-hidden="true" /> Список
             </button>
             <button
               type="button"
@@ -133,7 +148,7 @@ export default function DeviceDirectory({
               aria-pressed={view === "cards"}
               onClick={() => setView("cards")}
             >
-              Карточки
+              <LayoutGrid aria-hidden="true" /> Карточки
             </button>
           </div>
         </div>
@@ -152,7 +167,9 @@ export default function DeviceDirectory({
           <section className="deviceManufacturerSection" key={manufacturer.id}>
             <header className="deviceManufacturerHeading">
               <div className="deviceManufacturerIdentity">
-                <span className={`deviceBrandMark deviceBrand-${manufacturer.id}`} aria-hidden="true">{manufacturer.name === "Google Pixel" ? "G" : manufacturer.name.slice(0, 1)}</span>
+                <span className={`deviceBrandMark deviceBrand-${manufacturer.id}`} aria-hidden="true">
+                  <img src={manufacturerLogos[manufacturer.id]} alt="" loading="lazy" />
+                </span>
                 <h3>{manufacturer.name} <span>{counts[manufacturer.id]} моделей</span></h3>
               </div>
               <button
@@ -166,6 +183,9 @@ export default function DeviceDirectory({
             {!isCollapsed ? <>
             {categories.map((category) => {
               const devices = manufacturer.devices.filter((device) => device.category === category);
+              const categoryKey = `${manufacturer.id}:${category}`;
+              const isExpanded = expandedCategories.includes(categoryKey);
+              const visibleDevices = isExpanded || query.trim() || devices.length <= 10 ? devices : devices.slice(0, 10);
               const notes = [
                 ...new Map(
                   devices.map((device) => [`${device.status}:${device.details}`, device]),
@@ -175,30 +195,50 @@ export default function DeviceDirectory({
               return (
                 <section className="deviceCategory" key={category}>
                   {categories.length > 1 ? <h4>{category} <span>{devices.length}</span></h4> : null}
-                  {notes.map((note) => (
-                    <p className="deviceGroupNote" key={`${note.status}:${note.details}`}>
-                      <strong>{statusLabels[note.status] ?? statusLabels.needs_verification}</strong>
-                      {note.details}
-                    </p>
-                  ))}
-                  <div className="deviceModelGrid">
-                    {devices.map((device) => (
-                      <a
-                        className="deviceModelLink"
-                        href={device.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        key={device.id}
-                      >
-                        <span className="deviceModelName">
-                          <span className={`deviceModelStatus deviceModelStatus-${device.status}`} aria-hidden="true">
-                            {device.status === "confirmed" ? <Check /> : device.status === "regional_limitation" ? <CircleAlert /> : <CircleHelp />}
-                          </span>
-                          <span>{device.model}{device.modelCode ? <code>{device.modelCode}</code> : null}</span>
-                        </span>
-                        <span className="deviceModelArrow" aria-hidden="true">↗</span>
-                      </a>
-                    ))}
+                  <div className="deviceCategoryLayout">
+                    {manufacturer.id === "apple" && category === "iPhone" ? (
+                      <div className="deviceCategoryArtwork">
+                        <img src="/images/device-iphone-card.png" alt="Современный смартфон с ярким экраном" loading="lazy" />
+                      </div>
+                    ) : null}
+                    <div className="deviceCategoryMain">
+                      {notes.map((note) => (
+                        <p className="deviceGroupNote" key={`${note.status}:${note.details}`}>
+                          <strong>{statusLabels[note.status] ?? statusLabels.needs_verification}</strong>
+                          {note.details}
+                        </p>
+                      ))}
+                      <div className="deviceModelGrid">
+                        {visibleDevices.map((device) => (
+                          <a
+                            className="deviceModelLink"
+                            href={device.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            key={device.id}
+                          >
+                            <span className="deviceModelName">
+                              <span className={`deviceModelStatus deviceModelStatus-${device.status}`} aria-hidden="true">
+                                {device.status === "confirmed" ? <Check /> : device.status === "regional_limitation" ? <CircleAlert /> : <CircleHelp />}
+                              </span>
+                              <span>{device.model}{device.modelCode ? <code>{device.modelCode}</code> : null}</span>
+                            </span>
+                            <span className="deviceModelArrow" aria-hidden="true">↗</span>
+                          </a>
+                        ))}
+                      </div>
+                      {!query.trim() && devices.length > 10 ? (
+                        <button
+                          type="button"
+                          className="deviceShowAll"
+                          aria-expanded={isExpanded}
+                          onClick={() => setExpandedCategories((current) => isExpanded ? current.filter((key) => key !== categoryKey) : [...current, categoryKey])}
+                        >
+                          {isExpanded ? "Свернуть список" : `Показать все ${devices.length} моделей`}
+                          <span aria-hidden="true">{isExpanded ? "↑" : "→"}</span>
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 </section>
               );
