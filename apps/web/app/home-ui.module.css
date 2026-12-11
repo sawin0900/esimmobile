@@ -78,12 +78,15 @@
 .feedbackPanel { min-width: 0; display: flex; flex-direction: column; }
 .feedbackHeading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .feedbackHeading > svg { color: var(--blue); }
-.feedbackEmpty { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; border: 1px solid rgba(16, 38, 61, .08); border-radius: 11px; padding: 14px; background: var(--white); }
-.feedbackIcon { width: 37px; height: 37px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 50%; color: var(--blue); background: rgba(8, 120, 249, .08); }
-.feedbackEmpty > strong { font-size: 14px; }
-.feedbackEmpty > p { margin: 5px 0 9px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-.feedbackEmpty > a { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); font-size: 14px; font-weight: 800; text-decoration: none; }
-.feedbackEmpty > a:hover { color: var(--navy); }
+.reviewGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.reviewCard { min-width: 0; min-height: 170px; display: flex; flex-direction: column; align-items: flex-start; border: 1px solid rgba(16, 38, 61, .08); border-radius: 11px; padding: 12px; background: var(--white); box-shadow: 0 5px 16px rgba(16, 38, 61, .05); }
+.reviewStars { display: flex; gap: 2px; color: var(--blue); }
+.reviewCard blockquote { margin: 8px 0 12px; color: var(--navy); font-size: 14px; line-height: 1.5; }
+.reviewAuthor { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.reviewAvatar { width: 31px; height: 31px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; color: var(--blue); background: rgba(8, 120, 249, .1); font-size: 14px; font-weight: 850; }
+.reviewAuthor > span:last-child { display: grid; gap: 2px; }
+.reviewAuthor strong { font-size: 14px; font-weight: 850; }
+.reviewAuthor small { color: var(--muted); font-size: 14px; }
 
 .faqSection { margin-top: 26px; }
 .faqGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; }
@@ -96,7 +99,7 @@
 .faqItem:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 .travelCta { min-height: 126px; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 18px; overflow: hidden; isolation: isolate; margin: 23px 3.8% 0; border-radius: 15px; padding: 18px 4%; color: var(--white); background: var(--blue); }
-.travelImage { position: absolute; z-index: -2; inset: 0 0 0 auto; width: 45%; height: 100%; object-fit: cover; object-position: 74% 45%; }
+.travelImage { position: absolute; z-index: -2; inset: 0 0 0 auto; width: 45%; height: 100%; object-fit: cover; object-position: 78% 45%; }
 .travelCta::before { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #0878f9 0%, #0878f9 48%, rgba(8, 120, 249, .8) 65%, rgba(8, 120, 249, .08) 100%); content: ""; }
 .travelCopy { max-width: 580px; }
 .travelCopy h2 { margin: 0; color: var(--white); font-size: clamp(17px, 2vw, 24px); font-weight: 850; letter-spacing: -.035em; line-height: 1.2; text-wrap: balance; }
@@ -172,8 +175,10 @@
   .benefitCard > span { width: 30px; height: 30px; }
   .benefitCard strong { font-size: 14px; }
   .benefitCard small { font-size: 14px; }
-  .feedbackPanel { min-height: 0; }
-  .feedbackEmpty { min-height: 130px; }
+.reviewGrid { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.reviewCard { min-height: 0; padding: 11px; }
+.reviewCard blockquote { margin: 7px 0 10px; }
+
   .faqSection { margin-top: 23px; }
   .faqGrid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .faqItem { padding: 0 10px; }

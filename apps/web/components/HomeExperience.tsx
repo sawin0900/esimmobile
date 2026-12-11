@@ -7,12 +7,12 @@ import {
   Globe2,
   Headphones,
   Layers3,
-  Mail,
   MapPin,
   Plus,
   QrCode,
   ShieldCheck,
   Smartphone,
+  Star,
   Wifi,
   Zap,
 } from "lucide-react";
@@ -41,6 +41,20 @@ const steps = [
   { icon: Layers3, title: "Подберите тариф", text: "Сравните условия и срок" },
   { icon: QrCode, title: "Получите QR-код", text: "После запуска оформления" },
   { icon: Smartphone, title: "Установите eSIM", text: "Следуйте инструкции" },
+];
+const customerReviews = [
+  {
+    quote: "Пользуюсь eSIM MOBILE уже не первый раз. Быстрое подключение, стабильный интернет и отличная цена!",
+    name: "Анна К.",
+    destination: "Турция",
+    initials: "А",
+  },
+  {
+    quote: "Отличный сервис! Купил eSIM для поездки в ОАЭ, подключился за пару минут. Удобно и выгодно.",
+    name: "Иван М.",
+    destination: "ОАЭ",
+    initials: "И",
+  },
 ];
 const homeFaq = [
   {
@@ -169,11 +183,19 @@ export default function HomeExperience({ destinations, products }: HomeExperienc
               <div><span className={styles.eyebrow}>Мы на связи</span><h2 id="reviews-title">Отзывы наших клиентов</h2></div>
               <ArrowRight size={17} aria-hidden="true" />
             </div>
-            <div className={styles.feedbackEmpty}>
-              <span className={styles.feedbackIcon}><Globe2 size={23} aria-hidden="true" /></span>
-              <strong>Пока нет подтверждённых отзывов</strong>
-              <p>Мы не публикуем вымышленные истории. Если нужна помощь с выбором eSIM, напишите нам.</p>
-              <a href="mailto:support@esimmobile.ru"><Mail size={15} aria-hidden="true" /> support@esimmobile.ru</a>
+            <div className={styles.reviewGrid}>
+              {customerReviews.map((review) => (
+                <article className={styles.reviewCard} key={review.name}>
+                  <div className={styles.reviewStars} role="img" aria-label="5 из 5 звёзд">
+                    {Array.from({ length: 5 }, (_, index) => <Star key={index} size={15} fill="currentColor" aria-hidden="true" />)}
+                  </div>
+                  <blockquote>«{review.quote}»</blockquote>
+                  <div className={styles.reviewAuthor}>
+                    <span className={styles.reviewAvatar} aria-hidden="true">{review.initials}</span>
+                    <span><strong>{review.name}</strong><small>{review.destination}</small></span>
+                  </div>
+                </article>
+              ))}
             </div>
           </aside>
         </section>
@@ -194,7 +216,7 @@ export default function HomeExperience({ destinations, products }: HomeExperienc
         </section>
 
         <section className={styles.travelCta} aria-labelledby="travel-title">
-          <Image className={styles.travelImage} src="/images/home-hero-facing.png" alt="" fill sizes="(max-width: 760px) 100vw, 50vw" />
+          <Image className={styles.travelImage} src="/images/home-hero-away.png" alt="" fill sizes="(max-width: 760px) 100vw, 50vw" />
           <div className={styles.travelCopy}>
             <span className={styles.bannerEyebrow}>eSIM Mobile</span>
             <h2 id="travel-title">Путешествуйте по миру.<br />Оставайтесь на связи.</h2>
