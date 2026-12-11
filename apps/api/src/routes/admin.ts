@@ -46,12 +46,16 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get("/api/admin/overview", async (request, reply) => {
     const user = await requireAdmin(request, reply);
     if (!user) return;
+    const salesFrom = new Date();
+    salesFrom.setUTCHours(0, 0, 0, 0);
+    salesFrom.setUTCDate(salesFrom.getUTCDate() - 29);
     const [
       users,
       orders,
       payments,
       esims,
       paid,
+      salesPayments,
       paidOrderTotals,
       paidOrdersWithoutCostSnapshot,
       orderStatuses,
@@ -67,7 +71,13 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.order.count(),
       prisma.payment.count(),
       prisma.esim.count(),
-      prisma.payment.aggregate({ where: { status: "PAID" }, _sum: { amount: true } }),
+      prisma.payment.aggregate({ where: { status: "PAID", currency: "RUB" }, _sum: { amount: true } }),
+      prisma.payment.findMany({
+        where: { status: "PAID", currency: "RUB", paidAt: { gte: salesFrom } },
+        select: { amount: true, paidAt: true },
+        orderBy: { paidAt: "asc" },
+        take: 10000,
+      }),
       prisma.order.aggregate({ where: { payment: { is: { status: "PAID" } }, supplierCost: { not: null } }, _sum: { total: true, supplierCost: true } }),
       prisma.order.count({ where: { payment: { is: { status: "PAID" } }, supplierCost: null } }),
       prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
@@ -85,6 +95,22 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.foxReloadWebhookEvent.count({ where: { status: { in: ["RECEIVED", "PROCESSING"] } } }),
       prisma.pallyWebhookEvent.count({ where: { verificationStatus: { in: ["REJECTED", "PROCESSING_ERROR"] } } }),
     ]);
+    const salesByDate = new Map<string, { revenue: number; paidCount: number }>();
+    for (const payment of salesPayments) {
+      if (!payment.paidAt) continue;
+      const dateKey = payment.paidAt.toISOString().slice(0, 10);
+      const current = salesByDate.get(dateKey) ?? { revenue: 0, paidCount: 0 };
+      current.revenue += Number(payment.amount);
+      current.paidCount += 1;
+      salesByDate.set(dateKey, current);
+    }
+    const salesTrend = Array.from({ length: 30 }, (_, index) => {
+      const day = new Date(salesFrom);
+      day.setUTCDate(day.getUTCDate() + index);
+      const dateKey = day.toISOString().slice(0, 10);
+      const totals = salesByDate.get(dateKey) ?? { revenue: 0, paidCount: 0 };
+      return { date: dateKey, paidCount: totals.paidCount, revenue: totals.revenue.toFixed(2) };
+    });
     return {
       totals: {
         users, orders, payments, esims,
@@ -98,6 +124,7 @@ export async function adminRoutes(app: FastifyInstance) {
       orderStatuses: orderStatuses.map(x => ({ status: x.status, count: x._count._all })),
       paymentStatuses: paymentStatuses.map(x => ({ status: x.status, count: x._count._all })),
       fulfillmentStatuses: fulfillmentStatuses.map(x => ({ status: x.fulfillmentStatus, count: x._count._all })),
+      salesTrend,
       webhookEvents: { foxreload: { failed: failedWebhooks, pending: pendingWebhooks }, pally: { rejected: rejectedPallyWebhooks } },
       recentOrders: recentOrders.map(x => ({ ...x, total: x.total?.toString() ?? null })),
       recentPayments: recentPayments.map(x => ({ ...x, amount: x.amount.toString() })),

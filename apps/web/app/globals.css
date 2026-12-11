@@ -588,6 +588,30 @@ button, input, select { font: inherit; }
 .registerLogin { margin:0; color:#142849; font-size:13px; font-weight:600; text-align:center; }
 .registerLogin a { font-weight:800; }
 
+.loginPage { min-height:100svh; overflow:hidden; }
+.authLoginShell { min-height:calc(100svh - 42px); grid-template-columns:minmax(250px,1fr) minmax(380px,440px) minmax(250px,1fr); align-items:center; gap:clamp(20px,4vw,64px); padding:30px clamp(24px,5vw,72px); background:linear-gradient(90deg,rgba(238,248,255,.72) 0%,rgba(238,248,255,.48) 34%,rgba(255,255,255,.08) 62%,rgba(8,26,67,.02)),linear-gradient(0deg,rgba(255,255,255,.08),rgba(255,255,255,.08)),url("/images/register-santorini.png") center 48%/cover no-repeat; }
+.authLoginShell .registerBenefits { justify-self:end; }
+.authLoginShell .authCardWrap { grid-column:2; grid-row:1; z-index:1; min-height:0; padding:24px 0; }
+.loginCard { max-width:440px; padding:28px 30px 25px; }
+.loginCard h1 { margin:0 0 7px; color:#081a43; font-size:34px; line-height:1.2; letter-spacing:-1.2px; text-align:center; }
+.loginCard .authLead { margin:0 auto 20px; max-width:345px; color:#142849; font-size:15px; line-height:1.5; text-align:center; }
+.loginCard .authForm { gap:11px; }
+.loginCard .registerField { height:45px; }
+.loginCard .authSubmit { height:46px; margin-top:2px; border-radius:11px; background:#0865f9; font-size:15px; }
+.loginCard .authSubmit:hover { background:#0054df; }
+.loginPasswordToggle { display:grid; flex:0 0 auto; place-items:center; border:0; padding:4px; color:#142849; background:transparent; cursor:pointer; }
+.loginPasswordToggle svg { width:18px; height:18px; }
+.loginPasswordToggle:focus-visible { outline:2px solid #0865f9; outline-offset:2px; border-radius:5px; }
+.loginOptions { display:flex; align-items:center; justify-content:space-between; min-height:22px; color:#142849; font-size:13px; }
+.loginOptions a { color:#005dff; font-weight:700; text-decoration:none; }
+.loginOptions a:hover { text-decoration:underline; }
+.loginRegister { margin-top:20px; }
+.loginRegister a { color:#005dff; text-decoration:none; }
+.loginDemo { margin:9px 0 0; text-align:center; font-size:11px; }
+.loginDemo a { color:#52627a; text-decoration:none; }
+.loginDemo a:hover { color:#005dff; text-decoration:underline; }
+.loginCard .authError { margin:0; }
+
 .accountShell { max-width:1080px; margin:0 auto; padding:44px 34px 84px; }
 .accountShell h1 { margin:0 0 24px; font-size:34px; }
 .accountLayout { display:grid; grid-template-columns:230px minmax(0,1fr); gap:18px; }
@@ -880,22 +904,78 @@ button, input, select { font: inherit; }
 
 
 /* Admin control center */
-.adminPage { min-height:100vh; display:grid; grid-template-columns:252px minmax(0,1fr); background:#f5f6fb; color:#20213b; }
-.adminSidebar { position:sticky; top:0; height:100vh; padding:28px 18px; display:flex; flex-direction:column; background:#17172e; color:#fff; }
+.adminDashboard { display:grid; gap:18px; }
+.dashboardMetrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.dashboardMetric { min-width:0; min-height:96px; display:flex; align-items:center; gap:15px; padding:18px; border:1px solid #f5f6fb; border-radius:16px; background:#fff; box-shadow:0 5px 20px rgba(14,27,53,.04); }
+.dashboardMetricIcon { flex:0 0 52px; width:52px; height:52px; display:grid; place-items:center; border-radius:14px; color:#147af3; background:rgba(20,122,243,.1); }
+.dashboardMetricIcon svg { width:24px; height:24px; stroke-width:2.2; }
+.dashboardMetricIcon.is-green { color:#0b9d69; background:rgba(11,157,105,.11); }
+.dashboardMetricIcon.is-navy { color:#0e1b35; background:rgba(14,27,53,.08); }
+.dashboardMetricCopy { min-width:0; display:grid; gap:7px; }
+.dashboardMetricCopy span { color:rgba(14,27,53,.64); font-size:12px; font-weight:700; }
+.dashboardMetricCopy strong { overflow:hidden; color:#0e1b35; font-size:23px; line-height:1.15; letter-spacing:-.04em; text-overflow:ellipsis; }
+.dashboardMainGrid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); gap:16px; }
+.dashboardLowerGrid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); gap:16px; }
+.dashboardCard { min-width:0; padding:20px; border:1px solid #f5f6fb; border-radius:16px; background:#fff; box-shadow:0 5px 20px rgba(14,27,53,.04); }
+.dashboardCardHeading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.dashboardCardHeading h2 { margin:0; color:#0e1b35; font-size:17px; letter-spacing:-.025em; }
+.dashboardCardHeading p { margin:6px 0 0; color:rgba(14,27,53,.58); font-size:12px; line-height:1.5; }
+.dashboardLegend { display:flex; flex-wrap:wrap; gap:14px; color:rgba(14,27,53,.75); font-size:11px; font-weight:700; }
+.dashboardLegend span { display:flex; align-items:center; gap:7px; }
+.dashboardLegend i { width:9px; height:9px; display:inline-block; border-radius:50%; }
+.dashboardLegend .legendOrders { background:#147af3; opacity:.55; }
+.dashboardLegend .legendRevenue { background:#0b9d69; }
+.dashboardChart { width:100%; height:260px; }
+.dashboardEmptyChart,.dashboardEmptyStatus { min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:rgba(14,27,53,.58); text-align:center; }
+.dashboardEmptyChart svg { width:28px; height:28px; margin-bottom:4px; color:#147af3; }
+.dashboardEmptyChart strong,.dashboardEmptyStatus strong { color:#0e1b35; font-size:13px; }
+.dashboardEmptyChart span,.dashboardEmptyStatus span { font-size:12px; }
+.dashboardStatusContent { display:grid; grid-template-columns:minmax(150px, .95fr) minmax(135px,1fr); align-items:center; gap:10px; min-height:230px; }
+.dashboardDonut { position:relative; width:100%; height:200px; }
+.dashboardDonutTotal { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
+.dashboardDonutTotal strong { color:#0e1b35; font-size:25px; letter-spacing:-.04em; }
+.dashboardDonutTotal span { color:rgba(14,27,53,.6); font-size:11px; }
+.dashboardStatusList { display:grid; gap:15px; }
+.dashboardStatusRow { display:grid; grid-template-columns:9px minmax(0,1fr) auto; align-items:center; gap:8px; color:rgba(14,27,53,.75); font-size:11px; }
+.dashboardStatusRow strong { color:#0e1b35; font-size:11px; }
+.dashboardStatusDot { width:8px; height:8px; border-radius:50%; }
+.dashboardStatusZero { width:68px; height:68px; display:grid; place-items:center; border:9px solid rgba(14,27,53,.08); border-right-color:#147af3; border-radius:50%; color:#0e1b35; font-size:19px; font-weight:800; }
+.dashboardTextLink { display:inline-flex; align-items:center; gap:6px; padding:3px 0; border:0; color:#147af3; background:transparent; font:inherit; font-size:12px; font-weight:800; white-space:nowrap; cursor:pointer; }
+.dashboardTextLink svg { width:15px; height:15px; }
+.dashboardTableWrap table { font-size:12px; }
+.dashboardTableWrap th { color:rgba(14,27,53,.66); background:#f5f6fb; }
+.dashboardTableWrap td { color:#0e1b35; vertical-align:middle; }
+.dashboardTableWrap td strong { color:#0e1b35; font-size:12px; }
+.dashboardOrderStatus { display:inline-flex; padding:5px 9px; border-radius:999px; color:#0e1b35; background:rgba(14,27,53,.08); font-size:10px; font-weight:800; white-space:nowrap; }
+.dashboardEmptyTable { padding:26px 10px; color:rgba(14,27,53,.58); font-size:12px; text-align:center; }
+.dashboardQuickCard { display:flex; flex-direction:column; }
+.dashboardActions { display:grid; gap:9px; }
+.dashboardActions a,.dashboardActions button { width:100%; min-width:0; min-height:54px; display:flex; align-items:center; gap:11px; padding:9px 11px; border:1px solid #e7edf5; border-radius:12px; color:#0e1b35; background:#fff; font:inherit; text-align:left; text-decoration:none; cursor:pointer; transition:background .15s ease,border-color .15s ease,transform .15s ease; }
+.dashboardActions a:hover,.dashboardActions button:hover { border-color:#147af3; background:#f6faff; transform:translateY(-1px); }
+.dashboardActions a > span,.dashboardActions button > span { flex:0 0 36px; width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:#147af3; background:rgba(20,122,243,.1); }
+.dashboardActions a > span svg,.dashboardActions button > span svg { width:19px; height:19px; }
+.dashboardActions b { flex:1; font-size:12px; }
+.dashboardActions .dashboardActionArrow { width:15px; height:15px; color:rgba(14,27,53,.45); }
+.dashboardAlertNote { margin-top:auto; padding:11px 12px; border-radius:10px; color:rgba(14,27,53,.78); background:#f1f5f9; font-size:11px; line-height:1.5; }
+.dashboardAlertNote strong { color:#147af3; }
+
+/* Admin control center */
+.adminPage { min-height:100vh; display:grid; grid-template-columns:252px minmax(0,1fr); background:#f5f6fb; color:#0e1b35; }
+.adminSidebar { position:sticky; top:0; height:100vh; padding:28px 18px; display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain; background:#0e1b35; color:#fff; }
 .adminBrand { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:7px 10px 28px; color:#fff; text-decoration:none; font-size:17px; font-weight:900; letter-spacing:.02em; }
-.adminBrand span { color:#a99aff; }.adminBrand small { flex-basis:100%; color:#9292b1; font-size:9px; letter-spacing:.2em; }
+.adminBrand span { color:#147af3; }.adminBrand small { flex-basis:100%; color:#9292b1; font-size:9px; letter-spacing:.2em; }
 .adminSideCaption { padding:18px 12px 10px; color:#8888a8; font-size:10px; font-weight:900; letter-spacing:.15em; }
 .adminNav { display:grid; gap:5px; }
 .adminNav button { width:100%; padding:12px 13px; border:0; border-radius:11px; color:#c6c6dc; background:transparent; text-align:left; font-size:13px; font-weight:750; cursor:pointer; }
-.adminNav button:hover,.adminNav button.isActive { color:#fff; background:linear-gradient(100deg,#6652df,#5542bb); }
+.adminNav button:hover,.adminNav button.isActive { color:#fff; background:#147af3; }
 .adminSideBottom { margin-top:auto; padding:16px 12px; border-top:1px solid #343450; display:grid; gap:7px; color:#b9b9d0; font-size:12px; }
-.adminSideBottom small { color:#8888a8; line-height:1.5; }.adminSideBottom a { margin-top:10px; color:#c7bcff; text-decoration:none; font-weight:800; }
+.adminSideBottom small { color:#8888a8; line-height:1.5; }.adminSideBottom a { margin-top:10px; color:#147af3; text-decoration:none; font-weight:800; }
 .adminMain { min-width:0; padding:30px clamp(18px,3vw,46px) 20px; }
 .adminTopbar { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:28px; }
 .adminEyebrow { color:#77758f; font-size:10px; font-weight:900; letter-spacing:.16em; }
 .adminTopbar h1 { margin:7px 0 0; font-size:30px; letter-spacing:-1px; }
 .adminTopActions { display:flex; align-items:center; gap:14px; color:#65657d; font-size:12px; }
-.adminTopActions button { padding:11px 15px; border:0; border-radius:10px; color:#fff; background:#5b43df; font-size:12px; font-weight:800; cursor:pointer; }
+.adminTopActions button { padding:11px 15px; border:0; border-radius:10px; color:#fff; background:#147af3; font-size:12px; font-weight:800; cursor:pointer; }
 .adminTopActions button:disabled { opacity:.55; cursor:wait; }
 .adminMetrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
 .adminMetric,.adminPanel { min-width:0; border:1px solid #e8e9f2; border-radius:16px; background:#fff; box-shadow:0 6px 24px rgba(34,35,75,.035); }
@@ -918,8 +998,8 @@ button, input, select { font: inherit; }
 .adminCatalogTotals { display:flex; align-items:center; gap:12px; color:#77778f; font-size:11px; }.adminCatalogTotals b { color:#5b43df; font-size:23px; }
 .adminFootnote { margin:14px 0 0; color:#85859a; font-size:11px; }.adminErrorText { color:#c44848!important; }.adminAlert { padding:16px 18px; border:1px solid #f1d4d4; border-radius:12px; color:#8b3434; background:#fff4f4; font-size:13px; }.adminAlert a { margin-left:12px; color:#5b43df; font-weight:800; }.adminLoading { padding:38px; color:#77778f; text-align:center; }
 .adminFooter { padding:18px 0 4px; color:#9999aa; text-align:center; font-size:10px; }
-@media(max-width:1000px) { .adminPage { grid-template-columns:210px minmax(0,1fr); }.adminSidebar { padding:22px 12px; }.adminMetrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.adminGridTwo { grid-template-columns:1fr; } }
-@media(max-width:700px) { .adminPage { display:block; }.adminSidebar { position:relative; height:auto; padding:12px 14px; }.adminBrand { padding:5px 8px 12px; }.adminSideCaption,.adminSideBottom { display:none; }.adminNav { display:flex; overflow-x:auto; padding-bottom:4px; }.adminNav button { width:auto; flex:0 0 auto; padding:10px 12px; white-space:nowrap; }.adminMain { padding:22px 14px; }.adminTopbar { align-items:flex-start; flex-direction:column; margin-bottom:20px; }.adminTopbar h1 { font-size:25px; }.adminTopActions { width:100%; justify-content:space-between; }.adminMetrics { gap:9px; }.adminMetric { min-height:100px; padding:14px; }.adminMetric strong { font-size:22px; }.adminPanel { padding:15px; }.adminPanelHeading { align-items:flex-start; flex-direction:column; }.adminStateLine { grid-template-columns:10px minmax(0,1fr); }.adminStateLine b { grid-column:2; }.adminCatalogTotals { flex-wrap:wrap; } }
+@media(max-width:1000px) { .adminPage { grid-template-columns:210px minmax(0,1fr); }.adminSidebar { padding:22px 12px; }.adminMetrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.adminGridTwo { grid-template-columns:1fr; }.dashboardMetrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.dashboardMainGrid,.dashboardLowerGrid { grid-template-columns:1fr; } }
+@media(max-width:700px) { .adminPage { display:block; }.adminSidebar { position:relative; height:auto; padding:12px 14px; }.adminBrand { padding:5px 8px 12px; }.adminSideCaption,.adminSideBottom { display:none; }.adminNav { display:flex; overflow-x:auto; padding-bottom:4px; }.adminNav button { width:auto; flex:0 0 auto; padding:10px 12px; white-space:nowrap; }.adminMain { padding:22px 14px; }.adminTopbar { align-items:flex-start; flex-direction:column; margin-bottom:20px; }.adminTopbar h1 { font-size:25px; }.adminTopActions { width:100%; justify-content:space-between; }.adminMetrics { gap:9px; }.adminMetric { min-height:100px; padding:14px; }.adminMetric strong { font-size:22px; }.adminPanel { padding:15px; }.adminPanelHeading { align-items:flex-start; flex-direction:column; }.adminStateLine { grid-template-columns:10px minmax(0,1fr); }.adminStateLine b { grid-column:2; }.adminCatalogTotals { flex-wrap:wrap; }.adminDashboard { gap:12px; }.dashboardMetrics { gap:9px; }.dashboardMetric { min-height:92px; gap:10px; padding:12px; }.dashboardMetricIcon { flex-basis:40px; width:40px; height:40px; border-radius:12px; }.dashboardMetricIcon svg { width:20px; height:20px; }.dashboardMetricCopy span { font-size:10px; }.dashboardMetricCopy strong { font-size:18px; }.dashboardCard { padding:15px; }.dashboardCardHeading { gap:10px; }.dashboardCardHeading h2 { font-size:15px; }.dashboardCardHeading p { font-size:11px; }.dashboardLegend { gap:8px; font-size:10px; }.dashboardChart { height:220px; }.dashboardStatusContent { grid-template-columns:minmax(130px,.9fr) minmax(120px,1fr); gap:4px; }.dashboardDonut { height:170px; }.dashboardStatusList { gap:11px; }.dashboardStatusRow { grid-template-columns:8px minmax(0,1fr) auto; gap:6px; font-size:10px; }.dashboardTableWrap { margin-right:-4px; }.dashboardActions a,.dashboardActions button { min-height:50px; }.dashboardActions b { font-size:11px; } }
 
 .adminPager { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-top:14px; color:#88889b; font-size:11px; }.adminPager div { display:flex; gap:7px; }.adminPager button { padding:8px 12px; border:1px solid #e5e5ef; border-radius:8px; color:#4e4d67; background:#fff; font-size:11px; font-weight:800; cursor:pointer; }.adminPager button:disabled { opacity:.4; cursor:not-allowed; }
 
@@ -1103,6 +1183,128 @@ button, input, select { font: inherit; }
   .deviceCheckGuide { padding:18px; }
 }
 
+
+/* Dedicated eSIM compatibility directory */
+.devicePage { max-width:none; padding:0 0 48px; background:#fff; }
+.deviceHero { min-height:226px; display:flex; align-items:center; justify-content:space-between; gap:24px; overflow:hidden; padding:18px max(5vw, 28px); background:#f1f6ff; }
+.deviceHeroCopy { position:relative; z-index:1; width:min(690px, 66%); }
+.deviceBreadcrumbs { display:flex; align-items:center; gap:9px; margin-bottom:17px; color:#697690; font-size:11px; }
+.deviceBreadcrumbs a { color:inherit; text-decoration:none; }
+.deviceBreadcrumbs a:hover { color:var(--primary); }
+.deviceHero .sectionKicker { display:none; }
+.deviceHero h1 { margin:0; color:#071b45; font-size:clamp(28px,3.1vw,38px); line-height:1.15; letter-spacing:-1.35px; }
+.deviceHeroCopy > p { max-width:600px; margin:8px 0 20px; color:#596984; font-size:14px; line-height:1.55; }
+.deviceHeroStats { display:flex; align-items:center; gap:34px; }
+.deviceHeroStats div { display:grid; grid-template-columns:auto auto; align-items:center; column-gap:9px; }
+.deviceHeroStats strong { display:flex; align-items:center; gap:7px; color:#10234b; font-size:17px; line-height:1.15; }
+.deviceHeroStats strong svg { box-sizing:content-box; width:21px; height:21px; padding:5px; border-radius:9px; color:#2873f5; background:#dceaff; stroke-width:1.8; }
+.deviceHeroStats small { grid-column:2; color:#6a7892; font-size:11px; }
+.deviceHeroArt { width:38%; min-width:300px; min-height:212px; align-self:stretch; background:url('/images/device-compatibility-hero.png') 77% center / 155% auto no-repeat; }
+.devicePageContent { max-width:1220px; margin:0 auto; padding:0 28px; }
+.devicePage .deviceDirectory { margin:0; }
+.devicePage .deviceDirectoryControls { padding:18px 0 12px; border-bottom:0; }
+.devicePage .deviceSearch { display:flex; position:relative; align-items:center; gap:10px; margin:0 0 22px; padding:0 8px 0 15px; min-height:48px; border:1px solid #e3e8f1; border-radius:12px; background:#fff; box-shadow:0 4px 12px rgba(23,57,113,.08); }
+.devicePage .deviceSearchIcon { width:20px; height:20px; flex:0 0 auto; color:#2873f5; stroke-width:2.2; }
+.devicePage .deviceSearch input { min-width:0; min-height:44px; flex:1; border:0; outline:0; padding:7px 0; color:#14274e; background:transparent; font-size:14px; }
+.devicePage .deviceSearch input:focus { outline:0; }
+.devicePage .deviceSearch input::placeholder { color:#8490a7; }
+.devicePage .deviceSearch button { min-height:38px; flex:0 0 auto; border:0; border-radius:9px; padding:0 21px; color:#fff; background:#246cf4; font-size:12px; font-weight:800; cursor:pointer; }
+.devicePage .deviceSearch button:hover { background:#1459dc; }
+.devicePage .deviceManufacturerFilters { gap:8px; }
+.devicePage .deviceManufacturerFilters button { min-height:35px; padding:6px 11px; border-color:#e3e8f1; border-radius:11px; color:#1a2c4d; font-size:11px; box-shadow:0 3px 8px rgba(23,57,113,.05); }
+.devicePage .deviceManufacturerFilters button > svg { width:15px; height:15px; }
+.deviceFilterLogo { width:16px; height:16px; flex:0 0 16px; object-fit:contain; }
+.devicePage .deviceManufacturerFilters button.isSelected .deviceFilterLogo { border-radius:4px; background:#fff; }
+.devicePage .deviceManufacturerFilters button.isSelected { border-color:#246cf4; color:#fff; background:#246cf4; }
+.devicePage .deviceManufacturerFilters button.isSelected span { color:#fff; background:rgba(255,255,255,.2); }
+.devicePage .deviceResultsBar { margin:10px 0 12px; }
+.devicePage .deviceResultsBar > p { font-size:13px; }
+.devicePage .deviceResultsBar > p strong { color:#132448; font-size:14px; }
+.devicePage .deviceResultActions { display:flex; align-items:center; gap:12px; }
+.devicePage .deviceViewToggle button { min-height:31px; border-color:#e3e8f1; border-radius:9px; padding:5px 11px; color:#596984; font-size:11px; }
+.devicePage .deviceViewToggle button.isSelected { border-color:#cce0ff; color:#1459dc; background:#eaf2ff; }
+.devicePage .deviceClearButton { color:#246cf4; }
+.devicePage .deviceManufacturerResults { gap:13px; padding:5px 0 18px; }
+.devicePage .deviceManufacturerSection { overflow:hidden; border:1px solid #e3eaf5; border-radius:13px; background:#fff; box-shadow:0 3px 10px rgba(28,60,111,.05); }
+.devicePage .deviceManufacturerHeading { min-height:49px; padding:0 14px; border:0; background:#edf3ff; }
+.devicePage .deviceManufacturerIdentity { display:flex; align-items:center; gap:9px; }
+.deviceBrandMark { width:29px; height:29px; display:grid; place-items:center; border-radius:8px; color:#16284c; background:#fff; font-size:12px; font-weight:900; }
+.deviceBrandMark img { width:19px; height:19px; object-fit:contain; }
+.deviceBrand-apple img,.deviceFilterLogo[src*="/apple/"] { filter:brightness(0); }
+.deviceCategoryLayout { display:block; }
+.deviceCategoryLayout:has(.deviceCategoryArtwork) { display:grid; grid-template-columns:128px minmax(0,1fr); align-items:start; gap:16px; }
+.deviceCategoryArtwork { min-height:145px; display:flex; align-items:flex-start; justify-content:center; padding-top:3px; }
+.deviceCategoryArtwork img { width:100%; max-width:108px; height:140px; object-fit:contain; }
+.deviceCategoryMain { min-width:0; }
+.deviceShowAll { min-height:31px; display:inline-flex; align-items:center; gap:8px; margin-top:8px; border:0; border-radius:9px; padding:6px 11px; color:#1459dc; background:#eaf2ff; font-size:11px; font-weight:800; cursor:pointer; }
+.deviceShowAll:hover { background:#dceaff; }
+.deviceShowAll span { font-size:15px; line-height:1; }
+.devicePage .deviceManufacturerHeading h3 { color:#101f42; font-size:17px; }
+.devicePage .deviceManufacturerHeading h3 span { color:#66738b; font-size:10px; }
+.deviceCollapseButton { width:28px; height:28px; border:0; border-radius:7px; color:#55729e; background:transparent; font-size:19px; cursor:pointer; }
+.deviceCollapseButton[aria-expanded="true"] { transform:rotate(180deg); }
+.deviceCollapseButton svg { width:16px; height:16px; }
+.devicePage .deviceCategory { padding:12px 14px 14px; }
+.devicePage .deviceCategory h4 { color:#18294b; font-size:13px; }
+.devicePage .deviceGroupNote { margin:4px 0 10px; border-radius:8px; padding:9px 11px; color:#364e73; background:#eff5ff; font-size:11px; }
+.devicePage .deviceGroupNote strong { color:#1d3f76; font-size:10px; }
+.devicePage .deviceModelGrid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px 8px; }
+.devicePage .deviceModelLink { min-height:33px; display:flex; justify-content:space-between; gap:6px; border:1px solid #e5eaf3; border-radius:8px; padding:5px 8px; color:#16284c; font-size:10px; }
+.deviceModelName { min-width:0; display:flex; align-items:flex-start; gap:6px; }
+.deviceModelName > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.deviceModelStatus { width:14px; height:14px; flex:0 0 14px; display:grid; place-items:center; margin-top:1px; border-radius:50%; color:#fff; background:#31b968; }
+.deviceModelStatus svg { width:10px; height:10px; stroke-width:3; }
+.deviceModelStatus-regional_limitation { color:#77591e; background:#f4cf75; }
+.deviceModelStatus-needs_verification { color:#fff; background:#8794aa; }
+.devicePage .deviceModelArrow { flex:0 0 auto; color:#8190a8; }
+.devicePage .deviceCardResults { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:6px 0 18px; }
+.devicePage .deviceCardResults .deviceCard { padding:13px; border-radius:12px; }
+.devicePage .deviceCardResults .deviceCard h3 { color:#16284c; }
+.devicePage .deviceDirectoryFooter { padding:15px 0 12px; border:0; background:transparent; }
+.devicePage .deviceCheckDetails summary { color:#205fce; font-size:12px; font-weight:750; }
+.devicePage .deviceCheckDetails ol { font-size:11px; }
+.devicePage .deviceDirectoryFooter > small { font-size:10px; }
+.devicePageLinks { margin:4px 0 0; color:#6b7890; font-size:12px; }
+.devicePageLinks a { color:#246cf4; text-decoration:none; }
+.devicePageLinks a:hover { text-decoration:underline; }
+@media(max-width:900px) {
+  .devicePage .deviceModelGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .deviceHero { padding-inline:28px; }
+  .deviceHeroArt { width:34%; min-width:240px; }
+}
+@media(max-width:620px) {
+  .deviceHero { min-height:0; padding:15px 18px 18px; }
+  .deviceHeroCopy { width:100%; }
+  .deviceBreadcrumbs { margin-bottom:12px; font-size:10px; }
+  .deviceHero h1 { max-width:420px; font-size:28px; }
+  .deviceHeroCopy > p { max-width:440px; font-size:12px; }
+  .deviceHeroArt { display:none; }
+  .deviceHeroStats { flex-wrap:wrap; gap:7px 14px; }
+  .deviceHeroStats strong { font-size:14px; }
+  .deviceHeroStats small { font-size:10px; }
+  .devicePageContent { padding:0 14px; }
+  .devicePage .deviceDirectoryControls { padding-top:12px; }
+  .devicePage .deviceSearch { gap:7px; padding-left:10px; }
+  .devicePage .deviceSearch input { font-size:12px; }
+  .devicePage .deviceSearch button { min-height:35px; padding:0 11px; font-size:11px; }
+  .devicePage .deviceManufacturerFilters { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  .devicePage .deviceManufacturerFilters button { flex:0 0 auto; }
+  .devicePage .deviceResultsBar { align-items:flex-start; flex-wrap:wrap; }
+  .devicePage .deviceResultActions { width:100%; justify-content:space-between; }
+  .devicePage .deviceManufacturerResults { gap:10px; }
+  .devicePage .deviceManufacturerHeading { padding:0 10px; }
+  .devicePage .deviceManufacturerHeading h3 { font-size:15px; }
+  .devicePage .deviceCategory { padding:10px; }
+  .deviceCategoryLayout:has(.deviceCategoryArtwork) { grid-template-columns:76px minmax(0,1fr); gap:10px; }
+  .deviceCategoryArtwork { min-height:100px; }
+  .deviceCategoryArtwork img { max-width:68px; height:96px; }
+  .devicePage .deviceModelGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .devicePage .deviceCardResults { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:390px) {
+  .devicePage .deviceModelGrid,.devicePage .deviceCardResults { grid-template-columns:1fr; }
+  .deviceHeroStats { gap:9px; }
+}
 
 /* Homepage visual refresh */
 .heroShowcase {
