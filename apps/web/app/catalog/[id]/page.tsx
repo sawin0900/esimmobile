@@ -221,6 +221,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
           <aside className={styles.productDetailSidebar}>
             <PurchasePanel productId={p.id}
+              productName={p.name}
               price={price}
               demo={isDemo}
               internet={trafficLabel(attrs) || "По условиям тарифа"}

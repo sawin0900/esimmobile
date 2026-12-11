@@ -1040,7 +1040,10 @@
 .productRating strong { font-size:11px; }
 .productRating > span:last-child { color:#0878f9; }
 .popularPlanBadge { position:absolute; top:8px; left:9px; grid-column:1 / -1; justify-self:start; border-radius:999px; padding:3px 8px; color:#fff; background:#ef3340; font-size:9px; font-weight:800; }
-.productDetailSidebar :global(.productFavorite) { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:42px; margin-top:9px; border:0; border-radius:10px; color:#12243c; background:#eaf3ff; font:inherit; font-size:12px; font-weight:750; }
+.productDetailSidebar :global(.productFavorite) { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:42px; margin-top:9px; border:0; border-radius:10px; color:#12243c; background:#eaf3ff; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+.productDetailSidebar :global(.productFavorite:hover) { background:#dceaff; }
+.productDetailSidebar :global(.productFavorite:focus-visible) { outline:3px solid #0878f9; outline-offset:2px; }
+.productDetailSidebar :global(.productFavorite:disabled) { cursor:wait; opacity:.72; }
 .productDetailSidebar :global(.productFavorite svg) { width:17px; height:17px; color:#0878f9; stroke-width:2; }
 .productHeroVisual .productHeroImage,.productHeroVisual .productHeroFlag { display:block; border-radius:17px; }
 .productImageBadges { position:absolute; right:9px; bottom:9px; left:9px; display:flex; flex-wrap:wrap; gap:6px; border-radius:12px; padding:7px; background:rgba(8,24,42,.78); backdrop-filter:blur(8px); }

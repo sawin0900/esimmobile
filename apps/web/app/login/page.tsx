@@ -19,7 +19,17 @@ export default function LoginPage() {
     const data = await res.json();
     setLoading(false);
     if (!res.ok) { setErr(data.error || "Не удалось войти. Проверьте введённые данные."); return; }
-    r.push("/account"); r.refresh();
+    const requestedNext = new URLSearchParams(window.location.search).get("next");
+    let destination = "/account";
+    if (requestedNext) {
+      try {
+        const target = new URL(requestedNext, window.location.origin);
+        if (target.origin === window.location.origin) destination = `${target.pathname}${target.search}${target.hash}`;
+      } catch {
+        destination = "/account";
+      }
+    }
+    r.push(destination); r.refresh();
   }
 
   return (

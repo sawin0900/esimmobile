@@ -29,10 +29,16 @@
 .note { color: #5c5970; line-height: 1.55; }
 .link { color: #5b43df; font-weight: 800; }
 .retry { margin-top: 8px; border: 0; border-radius: 10px; padding: 10px 14px; color: #fff; background: #5b43df; font-weight: 800; cursor: pointer; }
+.favoriteActions { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+.favoriteLink { color:#5b43df; font-size:13px; font-weight:800; text-decoration:none; }
+.removeFavorite { border:1px solid #e8e6f2; border-radius:9px; padding:8px 11px; color:#5c5970; background:#fff; font-size:12px; font-weight:750; cursor:pointer; }
+.removeFavorite:hover { color:#c0392b; background:#fff5f5; }
+.removeFavorite:disabled { cursor:wait; opacity:.65; }
 @media (max-width: 760px) {
   .layout { grid-template-columns: 1fr; }
   .sidebar { display: flex; gap: 6px; overflow-x: auto; padding: 8px; }
   .tab, .logout { white-space: nowrap; }
   .title { font-size: 26px; }
   .codeBox { align-items: flex-start; flex-direction: column; }
+  .favoriteActions { align-items: flex-start; flex-direction: column; }
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createApp, type CatalogServices } from "../src/app";
 import { authRoutes } from "../src/routes/auth";
-import { hashToken, prisma } from "../src/lib/auth";
+import { createSession, hashToken, prisma } from "../src/lib/auth";
 import type { RateLimitStore } from "../src/lib/rate-limit";
 import { encryptEsimSecret } from "../src/lib/esim-secrets";
 
@@ -20,6 +20,7 @@ test("auth routes cover registration, login, reset responses, and authenticated 
   const attackerPassword = "AttackerPass123";
   const ownerPassword = "OwnerChosenPass456";
   let userId: string | undefined;
+  let otherUserId: string | undefined;
   let orderId: string | undefined;
   const previousEsimKey = process.env.ESIM_ENCRYPTION_KEY;
   const testEsimKey = "a".repeat(64);
@@ -176,10 +177,77 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     assert.deepEqual(me.json(), { id: user.id, email, name: "Route Test", emailVerified: true });
     assert.equal(me.headers["cache-control"], "no-store, private");
 
+    const anonymousFavorites = await app.inject({ method: "GET", url: "/api/account/favorites" });
+    assert.equal(anonymousFavorites.statusCode, 401);
+    const anonymousSave = await app.inject({
+      method: "POST",
+      url: "/api/account/favorites",
+      payload: { productId: "demo-TR-5gb-7d", productName: "Турция — 5 ГБ" },
+    });
+    assert.equal(anonymousSave.statusCode, 401);
+
     const orders = await app.inject({ method: "GET", url: "/api/account/orders", headers: { cookie } });
     assert.equal(orders.statusCode, 200);
     assert.deepEqual(orders.json(), { items: [] });
     assert.equal(orders.headers["cache-control"], "no-store, private");
+
+    const invalidFavorite = await app.inject({
+      method: "POST",
+      url: "/api/account/favorites",
+      headers: { cookie, origin: "https://esimmobile.ru" },
+      payload: { productId: "../other-user", productName: "Invalid" },
+    });
+    assert.equal(invalidFavorite.statusCode, 400);
+
+    const savedFavorite = await app.inject({
+      method: "POST",
+      url: "/api/account/favorites",
+      headers: { cookie, origin: "https://esimmobile.ru" },
+      payload: { productId: "demo-TR-5gb-7d", productName: "Турция — 5 ГБ на 7 дней" },
+    });
+    assert.equal(savedFavorite.statusCode, 200);
+    assert.equal(savedFavorite.json().item.productId, "demo-TR-5gb-7d");
+
+    const duplicateFavorite = await app.inject({
+      method: "POST",
+      url: "/api/account/favorites",
+      headers: { cookie, origin: "https://esimmobile.ru" },
+      payload: { productId: "demo-TR-5gb-7d", productName: "Тариф Турция 5 ГБ" },
+    });
+    assert.equal(duplicateFavorite.statusCode, 200);
+    const favorites = await app.inject({ method: "GET", url: "/api/account/favorites", headers: { cookie } });
+    assert.equal(favorites.statusCode, 200);
+    assert.equal(favorites.headers["cache-control"], "no-store, private");
+    assert.deepEqual(favorites.json().items.map((item: { productId: string }) => item.productId), ["demo-TR-5gb-7d"]);
+    assert.equal(favorites.json().items[0].productName, "Тариф Турция 5 ГБ");
+
+    const otherUser = await prisma.user.create({
+      data: {
+        email: `favorites-other-${suffix}@example.com`,
+        passwordHash: "not-used-in-this-test",
+      },
+    });
+    otherUserId = otherUser.id;
+    const otherToken = await createSession(otherUser.id, new Date(Date.now() + 60_000));
+    const crossAccountDelete = await app.inject({
+      method: "DELETE",
+      url: "/api/account/favorites",
+      headers: { cookie: `esim_session=${otherToken}`, origin: "https://esimmobile.ru" },
+      payload: { productId: "demo-TR-5gb-7d" },
+    });
+    assert.equal(crossAccountDelete.statusCode, 200);
+    assert.equal(crossAccountDelete.json().deleted, false);
+    assert.equal((await prisma.favoriteProduct.count({ where: { userId, productId: "demo-TR-5gb-7d" } })), 1);
+
+    const removedFavorite = await app.inject({
+      method: "DELETE",
+      url: "/api/account/favorites",
+      headers: { cookie, origin: "https://esimmobile.ru" },
+      payload: { productId: "demo-TR-5gb-7d" },
+    });
+    assert.equal(removedFavorite.statusCode, 200);
+    assert.equal(removedFavorite.json().deleted, true);
+    assert.deepEqual((await app.inject({ method: "GET", url: "/api/account/favorites", headers: { cookie } })).json(), { items: [] });
 
     const profile = await app.inject({ method: "GET", url: "/api/account/profile", headers: { cookie } });
     assert.equal(profile.statusCode, 200);
@@ -356,6 +424,10 @@ test("auth routes cover registration, login, reset responses, and authenticated 
     }
     if (previousEsimKey === undefined) delete process.env.ESIM_ENCRYPTION_KEY;
     else process.env.ESIM_ENCRYPTION_KEY = previousEsimKey;
+    if (otherUserId) {
+      await prisma.session.deleteMany({ where: { userId: otherUserId } });
+      await prisma.user.deleteMany({ where: { id: otherUserId } });
+    }
     if (userId) {
       await prisma.passwordResetToken.deleteMany({ where: { userId } });
       await prisma.session.deleteMany({ where: { userId } });
