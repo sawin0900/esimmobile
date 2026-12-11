@@ -37,10 +37,10 @@ const fallbackPlans = [
   { code: null, name: "Глобальная eSIM", price: "1 990", data: "20 ГБ", period: "30 дней", coverage: "200+ стран", href: "/catalog?q=global" },
 ];
 const benefits = [
-  { icon: Globe2, title: "Связь в поездке", text: "Сравнивайте предложения по направлениям" },
-  { icon: Zap, title: "Быстрое подключение", text: "Установка eSIM по инструкции" },
-  { icon: ShieldCheck, title: "Без физической SIM", text: "Цифровой профиль на совместимом устройстве" },
-  { icon: Headphones, title: "Поддержка", text: "Поможем разобраться с выбором" },
+  { icon: Globe2, title: "Для нужного направления", text: "Сравните тарифы по стране или региону поездки" },
+  { icon: ShieldCheck, title: "Условия до покупки", text: "Объём интернета и срок указаны в карточке тарифа" },
+  { icon: Smartphone, title: "Цифровая SIM-карта", text: "Без пластика — установите профиль на совместимое устройство" },
+  { icon: Headphones, title: "Помощь с выбором", text: "Проверьте совместимость и задайте вопрос поддержке" },
 ];
 const steps = [
   { icon: MapPin, title: "Выберите страну", text: "Найдите страну или регион" },
@@ -119,10 +119,10 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
           </div>
         </section>
         <section className={styles.homeTrustStrip} aria-label="Преимущества eSIM Mobile">
-          <div><Globe2 aria-hidden="true" /><span><strong>200+ стран и регионов</strong><small>Интернет по всему миру</small></span></div>
-          <div><Zap aria-hidden="true" /><span><strong>Мгновенная доставка</strong><small>eSIM на email за минуты</small></span></div>
-          <div><ShieldCheck aria-hidden="true" /><span><strong>Без дорогого роуминга</strong><small>Экономия на связи</small></span></div>
-          <div><Headphones aria-hidden="true" /><span><strong>Поддержка 24/7</strong><small>Помощь в любое время</small></span></div>
+          <div><Globe2 aria-hidden="true" /><span><strong>Выбор направлений</strong><small>Страны и регионы в каталоге</small></span></div>
+          <div><Layers3 aria-hidden="true" /><span><strong>Сравнение тарифов</strong><small>Условия собраны в карточках</small></span></div>
+          <div><ShieldCheck aria-hidden="true" /><span><strong>Без пластиковой SIM</strong><small>Цифровой профиль на устройстве</small></span></div>
+          <div><Smartphone aria-hidden="true" /><span><strong>Проверка совместимости</strong><small>Уточните поддержку eSIM</small></span></div>
         </section>
         <section className={`${styles.section} ${styles.destinationSection}`} aria-labelledby="destinations-title">
           <div className={styles.headingRow}>

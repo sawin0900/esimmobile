@@ -219,7 +219,7 @@
   isolation: isolate;
   margin-top: 0;
   padding: 28px max(5.2%, calc((100vw - 1440px) / 2 + 5.2%));
-  background: #e8f5ff;
+  background: var(--pale);
 }
 .homeHeroImage { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 44%; }
 .homeHero::after { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.89) 31%, rgba(255,255,255,.42) 51%, rgba(255,255,255,0) 75%); content: ""; }
@@ -228,18 +228,18 @@
 .homeHeroContent h1 { margin: 0; color: #10263d; font-size: clamp(32px, 4vw, 45px); font-weight: 900; letter-spacing: -.055em; line-height: 1.03; text-wrap: balance; }
 .homeHeroContent h1 span { color: #0878f9; }
 .homeHeroContent > p { max-width: 440px; margin: 12px 0; color: #10263d; font-size: 14px; font-weight: 550; line-height: 1.45; }
-.heroSearch { min-height: 48px; display: flex; align-items: center; gap: 10px; border: 1px solid #dbe8f9; border-radius: 999px; padding: 4px 5px 4px 14px; color: #0878f9; background: rgba(255,255,255,.96); box-shadow: 0 6px 18px rgba(16,38,61,.1); }
+.heroSearch { min-height: 48px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(8, 120, 249, .16); border-radius: 999px; padding: 4px 5px 4px 14px; color: #0878f9; background: rgba(255,255,255,.96); box-shadow: 0 6px 18px rgba(16,38,61,.1); }
 .heroSearch input { width: 100%; min-width: 0; border: 0; outline: 0; color: #10263d; background: transparent; font: inherit; font-size: 14px; }
-.heroSearch input::placeholder { color: #7d8a98; }
+.heroSearch input::placeholder { color: var(--muted); }
 .heroSearch button { min-height: 38px; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 999px; padding: 0 18px; color: #fff; background: #0878f9; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
-.heroSearch button:hover { background: #075fce; }
+.heroSearch button:hover { background: var(--navy); }
 .heroSearch:focus-within { outline: 2px solid #0878f9; outline-offset: 3px; }
 .heroPopular { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 11px; color: #10263d; font-size: 14px; }
 .heroPopular strong { font-size: 14px; }
 .heroPopular a { display: inline-flex; align-items: center; gap: 5px; color: #10263d; font-weight: 750; text-decoration: none; }
 .heroPopular a:hover { color: #0878f9; }
 .homeTrustStrip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin: 10px 3.8% 0; }
-.homeTrustStrip > div { min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 12px; padding: 8px 10px; background: #f3f8ff; }
+.homeTrustStrip > div { min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 12px; padding: 8px 10px; background: var(--pale); }
 .homeTrustStrip > div > svg { width: 27px; height: 27px; flex: 0 0 auto; color: #0878f9; stroke-width: 1.8; }
 .homeTrustStrip > div > span { display: grid; gap: 2px; }
 .homeTrustStrip strong { color: #10263d; font-size: 14px; font-weight: 850; }
@@ -273,4 +273,144 @@
   .homeTrustStrip small { font-size: 14px; }
   .destinationSection :global(.destinationCard) { flex-basis: 128px; }
   .destinationSection :global(.destinationCard > img) { height: 72px; }
+}
+
+.homePage {
+  --blue: #0878f9;
+  --navy: #10263d;
+  --pale: #f1f7ff;
+  --white: #fff;
+  --muted: #5c6a78;
+  background: linear-gradient(180deg, #fff 0, var(--pale) 430px, #fff 100%);
+}
+.main { padding-bottom: 44px; }
+.section { margin-top: 38px; }
+.headingRow { margin-bottom: 16px; }
+.headingRow h1, .headingRow h2, .compactHeading h2, .feedbackHeading h2, .centerHeading h2 {
+  color: var(--navy);
+  letter-spacing: -.04em;
+}
+.headingRow h2, .compactHeading h2, .feedbackHeading h2, .centerHeading h2 { font-size: clamp(21px, 2.2vw, 27px); }
+.eyebrow { color: var(--blue); letter-spacing: .075em; }
+.homeHero { min-height: 390px; }
+.homeHero::after { background: linear-gradient(90deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.92) 33%, rgba(255,255,255,.5) 55%, rgba(255,255,255,.02) 82%); }
+.homeHeroContent h1 { max-width: 580px; font-size: clamp(38px, 5vw, 58px); line-height: 1.04; }
+.homeHeroContent > p { font-size: 16px; line-height: 1.55; }
+.homeTrustStrip { gap: 12px; margin-top: -24px; position: relative; z-index: 1; }
+.homeTrustStrip > div {
+  min-height: 76px;
+  justify-content: flex-start;
+  border: 1px solid rgba(16,38,61,.07);
+  border-radius: 15px;
+  padding: 14px;
+  background: var(--white);
+  box-shadow: 0 10px 28px rgba(16,38,61,.07);
+}
+.homeTrustStrip > div > svg { width: 30px; height: 30px; padding: 5px; border-radius: 9px; background: var(--pale); }
+.homeTrustStrip strong { font-size: 14px; }
+.homeTrustStrip small { font-size: 14px; line-height: 1.45; }
+.destinationSection { position: relative; margin-top: 40px; padding-top: 28px; }
+.destinationSection::before, .faqSection::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(8,120,249,.24) 18%, rgba(8,120,249,.24) 82%, transparent);
+  content: "";
+}
+.plansSection {
+  margin-top: 34px;
+  border: 1px solid rgba(8,120,249,.1);
+  border-radius: 22px;
+  padding: 24px;
+  background: linear-gradient(145deg, var(--pale), #fff 78%);
+}
+.planGrid { gap: 12px; }
+.planCard { min-height: 190px; border-color: rgba(16,38,61,.09); border-radius: 15px; box-shadow: 0 8px 22px rgba(16,38,61,.055); transition: transform .2s ease, box-shadow .2s ease; }
+.planCard:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(16,38,61,.11); }
+.globalBanner { min-height: 205px; margin-top: 30px; border-radius: 20px; }
+.howSection { margin-top: 36px; }
+.stepsGrid { gap: 12px; }
+.step { min-height: 88px; border: 1px solid rgba(8,120,249,.1); border-radius: 15px; background: linear-gradient(135deg, var(--pale), #fff); }
+.stepIcon { border-radius: 12px; }
+.compatibilityLink { min-height: 58px; border-radius: 13px; background: #fff; }
+.trustSection {
+  margin-top: 40px;
+  gap: 24px;
+  border: 1px solid rgba(16,38,61,.08);
+  border-radius: 22px;
+  padding: 24px;
+  background: linear-gradient(135deg, #fff 0%, var(--pale) 100%);
+  box-shadow: 0 12px 32px rgba(16,38,61,.055);
+}
+.compactHeading, .feedbackHeading { margin-bottom: 14px; }
+.benefitGrid { gap: 10px; }
+.benefitCard {
+  min-height: 84px;
+  align-items: flex-start;
+  border-color: rgba(8,120,249,.09);
+  border-radius: 13px;
+  padding: 12px;
+  background: #fff;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.benefitCard:hover { transform: translateY(-2px); border-color: rgba(8,120,249,.28); box-shadow: 0 8px 20px rgba(16,38,61,.07); }
+.benefitCard > span { width: 38px; height: 38px; border-radius: 11px; background: var(--pale); }
+.benefitCard strong { color: var(--navy); font-size: 14px; line-height: 1.4; }
+.benefitCard small { font-size: 14px; line-height: 1.45; }
+.feedbackPanel { border-radius: 17px; padding: 17px; background: var(--pale); }
+.feedbackHeading { align-items: flex-start; }
+.feedbackHeading > svg { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 10px; padding: 8px; color: var(--blue); background: #fff; }
+.reviewGrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.reviewCard {
+  min-height: 0;
+  position: relative;
+  border: 1px solid rgba(16,38,61,.07);
+  border-radius: 14px;
+  padding: 15px;
+  box-shadow: 0 6px 18px rgba(16,38,61,.045);
+}
+.reviewStars { gap: 3px; color: #0878f9; }
+.reviewCard blockquote { margin: 10px 0 14px; font-size: 14px; line-height: 1.65; }
+.reviewAvatar { width: 36px; height: 36px; background: var(--pale); }
+.reviewAuthor small { color: var(--muted); }
+.faqSection { position: relative; padding-top: 28px; }
+.faqItem { border-color: rgba(16,38,61,.09); border-radius: 12px; transition: border-color .2s ease, box-shadow .2s ease; }
+.faqItem:hover, .faqItem[open] { border-color: rgba(8,120,249,.25); box-shadow: 0 5px 15px rgba(16,38,61,.04); }
+.travelCta { min-height: 150px; margin-top: 32px; border-radius: 20px; background: var(--navy); }
+.travelCta::before { background: linear-gradient(90deg, #10263d 0%, rgba(16,38,61,.97) 44%, rgba(8,120,249,.45) 100%); }
+.travelLink { min-height: 42px; padding-inline: 17px; }
+.footer { margin-top: 36px; border-top-color: rgba(16,38,61,.1); }
+.textLink, .planLink, .globalLink, .travelLink { transition: transform .18s ease, background-color .18s ease, color .18s ease; }
+.textLink:hover, .planLink:hover, .globalLink:hover, .travelLink:hover { transform: translateY(-1px); }
+@media (max-width: 760px) {
+  .main { padding-bottom: 30px; }
+  .section { margin-top: 30px; }
+  .homeHero { min-height: 450px; }
+  .homeHero::after { background: linear-gradient(0deg, rgba(255,255,255,.99) 0%, rgba(255,255,255,.96) 44%, rgba(255,255,255,.4) 78%, rgba(255,255,255,.08) 100%); }
+  .homeHeroContent h1 { font-size: clamp(34px, 9vw, 43px); }
+  .homeTrustStrip { margin: -18px 14px 0; gap: 8px; }
+  .homeTrustStrip > div { min-height: 72px; gap: 8px; border-radius: 12px; padding: 9px; }
+  .homeTrustStrip > div > svg { width: 27px; height: 27px; }
+  .homeTrustStrip small { font-size: 14px; }
+  .destinationSection { margin-top: 26px; padding-top: 22px; }
+  .plansSection { margin: 26px 12px 0; border-radius: 17px; padding: 16px 12px; }
+  .planGrid { gap: 10px; }
+  .planCard { min-height: 180px; }
+  .globalBanner { min-height: 190px; margin-top: 22px; }
+  .howSection { margin-top: 28px; }
+  .trustSection { margin: 30px 12px 0; gap: 16px; border-radius: 18px; padding: 16px 12px; }
+  .benefitGrid { gap: 8px; }
+  .benefitCard { min-height: 90px; padding: 9px; }
+  .benefitCard > span { width: 32px; height: 32px; }
+  .feedbackPanel { padding: 13px; }
+  .reviewCard { padding: 13px; }
+  .faqSection { padding-top: 22px; }
+  .travelCta { min-height: 185px; margin-top: 24px; border-radius: 16px; }
+  .footer { margin-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planCard, .benefitCard, .faqItem, .textLink, .planLink, .globalLink, .travelLink { transition: none; }
+  .planCard:hover, .benefitCard:hover, .textLink:hover, .planLink:hover, .globalLink:hover, .travelLink:hover { transform: none; }
 }
