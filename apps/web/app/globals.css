@@ -588,6 +588,30 @@ button, input, select { font: inherit; }
 .registerLogin { margin:0; color:#142849; font-size:13px; font-weight:600; text-align:center; }
 .registerLogin a { font-weight:800; }
 
+.loginPage { min-height:100svh; overflow:hidden; }
+.authLoginShell { min-height:calc(100svh - 42px); grid-template-columns:minmax(250px,1fr) minmax(380px,440px) minmax(250px,1fr); align-items:center; gap:clamp(20px,4vw,64px); padding:30px clamp(24px,5vw,72px); background:linear-gradient(90deg,rgba(238,248,255,.72) 0%,rgba(238,248,255,.48) 34%,rgba(255,255,255,.08) 62%,rgba(8,26,67,.02)),linear-gradient(0deg,rgba(255,255,255,.08),rgba(255,255,255,.08)),url("/images/register-santorini.png") center 48%/cover no-repeat; }
+.authLoginShell .registerBenefits { justify-self:end; }
+.authLoginShell .authCardWrap { grid-column:2; grid-row:1; z-index:1; min-height:0; padding:24px 0; }
+.loginCard { max-width:440px; padding:28px 30px 25px; }
+.loginCard h1 { margin:0 0 7px; color:#081a43; font-size:34px; line-height:1.2; letter-spacing:-1.2px; text-align:center; }
+.loginCard .authLead { margin:0 auto 20px; max-width:345px; color:#142849; font-size:15px; line-height:1.5; text-align:center; }
+.loginCard .authForm { gap:11px; }
+.loginCard .registerField { height:45px; }
+.loginCard .authSubmit { height:46px; margin-top:2px; border-radius:11px; background:#0865f9; font-size:15px; }
+.loginCard .authSubmit:hover { background:#0054df; }
+.loginPasswordToggle { display:grid; flex:0 0 auto; place-items:center; border:0; padding:4px; color:#142849; background:transparent; cursor:pointer; }
+.loginPasswordToggle svg { width:18px; height:18px; }
+.loginPasswordToggle:focus-visible { outline:2px solid #0865f9; outline-offset:2px; border-radius:5px; }
+.loginOptions { display:flex; align-items:center; justify-content:space-between; min-height:22px; color:#142849; font-size:13px; }
+.loginOptions a { color:#005dff; font-weight:700; text-decoration:none; }
+.loginOptions a:hover { text-decoration:underline; }
+.loginRegister { margin-top:20px; }
+.loginRegister a { color:#005dff; text-decoration:none; }
+.loginDemo { margin:9px 0 0; text-align:center; font-size:11px; }
+.loginDemo a { color:#52627a; text-decoration:none; }
+.loginDemo a:hover { color:#005dff; text-decoration:underline; }
+.loginCard .authError { margin:0; }
+
 .accountShell { max-width:1080px; margin:0 auto; padding:44px 34px 84px; }
 .accountShell h1 { margin:0 0 24px; font-size:34px; }
 .accountLayout { display:grid; grid-template-columns:230px minmax(0,1fr); gap:18px; }
