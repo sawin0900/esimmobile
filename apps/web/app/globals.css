@@ -4,13 +4,21 @@
 
 :root {
   --background: #ffffff;
-  --ink: #171733;
-  --muted: #74758a;
-  --primary: #5b43df;
-  --primary-dark: #4632c3;
-  --blue: #4c7df2;
+  --ink: #071b45;
+  --muted: #64748b;
+  --primary: #0866f5;
+  --primary-dark: #0752c7;
+  --blue: #0866f5;
   --surface: #f7f8fd;
   --line: #e9ebf4;
+  --font-size-h1: 36px;
+  --font-size-h2: 28px;
+  --font-size-h3: 22px;
+  --font-size-h4: 18px;
+  --font-size-body: 16px;
+  --font-size-secondary: 14px;
+  --font-size-caption: 12px;
+  --font-size-price: 24px;
 }
 
 * { box-sizing: border-box; }
@@ -21,7 +29,9 @@ body {
   margin: 0;
   color: var(--ink);
   background: #fff;
-  font-family: "Manrope", "Segoe UI", Arial, sans-serif;
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 body:has(header[class*="homeHeader"]) { background: #f1f7ff; }
@@ -66,7 +76,7 @@ button, input, select { font: inherit; }
 .footerLogo { width: 176px; height: 72px; display: block; object-fit: cover; object-position: center 43%; }
 .brandFooter { overflow: hidden; border-radius: 8px; background: #fff; }
 .mainNav { display: flex; justify-content: center; align-items: center; gap: 34px; }
-.mainNav a { text-decoration: none; font-size: 14px; font-weight: 700; transition: color .2s ease; }
+.mainNav a { text-decoration: none; font-size: 16px; font-weight: 500; transition: color .2s ease; }
 .mainNav a:hover { color: var(--primary); }
 .headerActions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .headerActions .registerLink { display: none; }
@@ -1633,6 +1643,50 @@ button, input, select { font: inherit; }
 @media(max-width:900px) {
   .footerInner { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 23px 26px; padding: 28px 24px; }
   .footerBrand { grid-column: span 1; }
+}
+
+:where(h1, h2, h3, h4) {
+  color: var(--ink);
+  font-weight: 700 !important;
+  letter-spacing: normal;
+  line-height: 1.2 !important;
+}
+
+h1 { font-size: var(--font-size-h1) !important; }
+h2 { font-size: var(--font-size-h2) !important; }
+h3 { font-size: var(--font-size-h3) !important; }
+h4 { font-size: var(--font-size-h4) !important; }
+
+button {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+
+.mainNav a,
+.mobileAccountLink,
+.footerColumn a {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.brandName,
+.footerBrandLink strong {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.productPrice,
+.productBuyPrice,
+.planPrice strong,
+.price strong {
+  font-size: var(--font-size-price) !important;
+  font-weight: 700 !important;
+}
+
+@media (max-width: 640px) {
+  h1 { font-size: 32px !important; }
+  h2 { font-size: 24px !important; }
+  h3 { font-size: 20px !important; }
 }
 @media(max-width:600px) {
   .footerInner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px 18px; padding: 27px 20px; }
