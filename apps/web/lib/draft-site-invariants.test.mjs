@@ -71,7 +71,7 @@ test("header reflects the authenticated session instead of always showing login 
 });
 
 test("homepage links the device compatibility prompt to the existing directory", async () => {
-  const homepage = await source("../app/page.tsx");
+  const homepage = await source("../components/HomeExperience.tsx");
   assert.match(homepage, /Подойдёт ли ваше устройство\?/);
   assert.match(homepage, /Найдите модель в списке и проверьте особенности её версии перед покупкой\./);
   assert.match(homepage, /href="\/compatible-devices-esim"/);

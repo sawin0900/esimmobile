@@ -74,3 +74,69 @@
     pointer-events: none;
   }
 }
+
+.homeHeader {
+  height: 58px !important;
+  width: calc(100% - 28px);
+  max-width: 1440px;
+  margin: 12px auto 0;
+  border: 1px solid rgba(183, 205, 236, .9);
+  border-radius: 28px 28px 0 0;
+  background: rgba(255,255,255,.99) !important;
+  box-shadow: 0 0 0 3px rgba(7, 27, 69, .68), 0 0 24px rgba(93, 153, 238, .16);
+}
+.homeHeader :global(.headerInner) {
+  height: 58px;
+  max-width: 1440px;
+  grid-template-columns: 190px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 0 4.5%;
+}
+.homeHeader :global(.headerLogo) { width: 154px; height: 46px; object-position: center 43%; }
+.homeHeader :global(.mainNav) { gap: clamp(10px, 1.6vw, 23px); }
+.homeHeader :global(.mainNav a) { display: inline-flex; align-items: center; gap: 3px; color: #081a43; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.homeHeader :global(.mainNav a svg) { width: 11px; height: 11px; stroke-width: 2.5; }
+.homeHeader :global(.mainNav a:hover) { color: #0878f9; }
+.homeHeader :global(.headerActions) { gap: 11px; }
+.homeHeader :global(.registerLink) { display: none !important; }
+.homeHeader :global(.loginLink) { height: 30px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-left: 1px solid rgba(7, 27, 69, .12); border-radius: 0; padding: 0 0 0 10px; color: #081a43; background: transparent; font-size: 11px; white-space: nowrap; }
+.homeHeader :global(.loginLink svg) { width: 15px; height: 15px; }
+.headerIconLink { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 30px; color: #081a43; }
+.headerIconLink svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.localeControl { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; color: #081a43; background: transparent; font: inherit;   font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.localeControl img { border-radius: 2px; object-fit: cover; }
+.localeControl svg { width: 11px; height: 11px; stroke-width: 2.5; }
+.homeHeader :global(.menuButton) { display: none; width: 36px; height: 36px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid rgba(7, 27, 69, .12); border-radius: 9px; background: #fff; cursor: pointer; }
+.homeHeader :global(.menuButton span) { width: 17px; height: 2px; border-radius: 2px; background: #081a43; }
+.homeDrawer .panel { border-radius: 0; background: #fff; }
+.homeDrawer .close { color: #081a43; background: #eaf3ff; }
+.homeDrawer .nav a:hover { color: #0878f9; background: #eaf3ff; }
+.homeDrawer .primary { background: #0878f9; }
+.homeDrawer .ghost { color: #081a43; }
+
+@media (max-width: 1100px) {
+  .homeHeader :global(.headerInner) { padding-right: 3%; padding-left: 3%; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 9px; }
+  .homeHeader :global(.headerLogo) { width: 150px; }
+  .homeHeader :global(.mainNav) { gap: 10px; }
+  .homeHeader :global(.mainNav a) { font-size: 10px; }
+}
+
+@media (max-width: 900px) {
+  .homeHeader :global(.headerInner) { grid-template-columns: 1fr auto; }
+  .homeHeader :global(.mainNav) { display: none !important; }
+  .homeHeader :global(.menuButton) { display: inline-flex; }
+  .homeDrawer { display: block !important; pointer-events: auto; }
+}
+
+@media (max-width: 520px) {
+  .homeHeader :global(.headerInner) { padding-right: 16px; padding-left: 16px; }
+  .homeHeader :global(.headerLogo) { width: 142px; }
+  .homeHeader :global(.headerActions) { gap: 7px; }
+  .homeCurrency { font-size: 12px; }
+  .homeCurrency span { font-size: 9px; }
+  .homeHeader :global(.loginLink) { height: 33px; padding: 0 9px; font-size: 10px; }
+  .homeHeader :global(.menuButton) { width: 34px; height: 34px; }
+}
