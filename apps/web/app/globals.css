@@ -4,13 +4,21 @@
 
 :root {
   --background: #ffffff;
-  --ink: #171733;
-  --muted: #74758a;
-  --primary: #5b43df;
-  --primary-dark: #4632c3;
-  --blue: #4c7df2;
+  --ink: #071b45;
+  --muted: #64748b;
+  --primary: #0866f5;
+  --primary-dark: #0752c7;
+  --blue: #0866f5;
   --surface: #f7f8fd;
   --line: #e9ebf4;
+  --font-size-h1: 36px;
+  --font-size-h2: 28px;
+  --font-size-h3: 22px;
+  --font-size-h4: 18px;
+  --font-size-body: 16px;
+  --font-size-secondary: 14px;
+  --font-size-caption: 12px;
+  --font-size-price: 24px;
 }
 
 * { box-sizing: border-box; }
@@ -21,7 +29,9 @@ body {
   margin: 0;
   color: var(--ink);
   background: #fff;
-  font-family: "Manrope", "Segoe UI", Arial, sans-serif;
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 body:has(header[class*="homeHeader"]) { background: #f1f7ff; }
@@ -66,7 +76,7 @@ button, input, select { font: inherit; }
 .footerLogo { width: 176px; height: 72px; display: block; object-fit: cover; object-position: center 43%; }
 .brandFooter { overflow: hidden; border-radius: 8px; background: #fff; }
 .mainNav { display: flex; justify-content: center; align-items: center; gap: 34px; }
-.mainNav a { text-decoration: none; font-size: 14px; font-weight: 700; transition: color .2s ease; }
+.mainNav a { text-decoration: none; font-size: 16px; font-weight: 500; transition: color .2s ease; }
 .mainNav a:hover { color: var(--primary); }
 .headerActions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .headerActions .registerLink { display: none; }
@@ -540,6 +550,44 @@ button, input, select { font: inherit; }
 .authCheck { display:flex!important; grid-template-columns:auto 1fr!important; align-items:start; gap:9px!important; color:var(--muted)!important; line-height:1.5; font-weight:600!important; }
 .authCheck input { margin-top:3px; }
 
+.registerPage { min-height:100svh; color:#081a43; background:#d8edff; }
+.registerPage > .siteHeader { width:100%; max-width:none; height:42px!important; margin:0; border:0; border-radius:0; box-shadow:0 2px 10px rgba(8,26,67,.08); }
+.registerPage > .siteHeader .headerInner { height:42px; }
+.authRegisterShell { position:relative; min-height:calc(100svh - 42px); grid-template-columns:minmax(250px,1fr) minmax(380px,440px) minmax(250px,1fr); align-items:center; gap:clamp(20px,4vw,64px); padding:36px clamp(24px,5vw,72px); overflow:hidden; background:linear-gradient(90deg,rgba(222,242,255,.35),rgba(255,255,255,.08) 48%,rgba(8,26,67,.04)),url("/images/register-santorini.png") center/cover no-repeat; }
+.authRegisterShell::before { position:absolute; inset:0; content:""; background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(10,71,131,.12)); pointer-events:none; }
+.registerBenefits { z-index:1; display:grid; gap:16px; justify-self:end; width:min(100%,310px); }
+.registerBenefit { display:flex; align-items:center; gap:14px; padding:9px 0; color:#081a43; }
+.registerBenefitIcon { width:54px; height:54px; display:grid; flex:0 0 auto; place-items:center; border-radius:15px; color:#0878f9; background:rgba(217,237,255,.9); }
+.registerBenefitIcon svg { width:27px; height:27px; stroke-width:2; }
+.registerBenefit strong,.registerBenefit small { display:block; }
+.registerBenefit strong { font-size:15px; font-weight:800; }
+.registerBenefit small { margin-top:3px; font-size:14px; }
+.authRegisterShell .authCardWrap { z-index:1; min-height:0; padding:24px 0; }
+.registerCard { max-width:440px; border:1px solid rgba(255,255,255,.85); border-radius:18px; padding:28px 30px 24px; background:rgba(255,255,255,.96); box-shadow:0 18px 55px rgba(8,26,67,.16); }
+.registerCard h1 { margin:0 0 7px; color:#081a43; font-size:32px; line-height:1.2; letter-spacing:-1.2px; text-align:center; }
+.registerCard .authLead { margin:0 auto 18px; max-width:330px; color:#263854; font-size:14px; line-height:1.45; text-align:center; }
+.registerCard .authForm { gap:10px; }
+.registerField { position:relative; display:flex!important; align-items:center; gap:10px!important; height:44px; border:1px solid #cbdcf3; border-radius:12px; padding:0 12px; color:#122548!important; background:rgba(255,255,255,.8); }
+.registerField:focus-within { border-color:#0878f9; box-shadow:0 0 0 3px rgba(8,120,249,.1); }
+.registerField > svg { width:18px; height:18px; flex:0 0 auto; }
+.registerField input { width:100%; min-width:0; height:100%; border:0!important; padding:0!important; outline:none; color:#122548; background:transparent!important; font:inherit; font-size:14px; font-weight:500; }
+.registerField input::placeholder { color:#263854; opacity:1; }
+.registerPasswordNote { margin:0; color:#263854; font-size:12px; line-height:1.45; }
+.registerCheck { align-items:flex-start!important; gap:9px!important; color:#142849!important; font-size:12px!important; line-height:1.45; }
+.registerCheck input { width:19px; height:19px; flex:0 0 auto; margin:0!important; accent-color:#0878f9; }
+.registerCheck a,.registerLogin a { color:#005dff; text-decoration:none; }
+.registerCheck a { font-weight:700; }
+.registerCheck a:hover,.registerLogin a:hover { text-decoration:underline; }
+.registerCard .authSubmit { height:46px; margin-top:2px; border-radius:11px; background:#0865f9; font-size:14px; }
+.registerCard .authSubmit:hover { background:#0054df; }
+.registerNotice { margin:0; border-radius:10px; padding:9px 11px; color:#164675; background:#e9f4ff; font-size:12px; line-height:1.45; }
+.registerResend { border:0; padding:0; color:#005dff; background:none; font:inherit; font-size:12px; cursor:pointer; }
+.registerResend:disabled { opacity:.6; cursor:wait; }
+.registerDivider { display:flex; align-items:center; gap:11px; margin:15px 0 13px; color:#52627a; font-size:9px; font-weight:800; letter-spacing:.035em; text-align:center; }
+.registerDivider::before,.registerDivider::after { height:1px; flex:1; content:""; background:#d7e1ef; }
+.registerLogin { margin:0; color:#142849; font-size:13px; font-weight:600; text-align:center; }
+.registerLogin a { font-weight:800; }
+
 .accountShell { max-width:1080px; margin:0 auto; padding:44px 34px 84px; }
 .accountShell h1 { margin:0 0 24px; font-size:34px; }
 .accountLayout { display:grid; grid-template-columns:230px minmax(0,1fr); gap:18px; }
@@ -689,6 +737,27 @@ button, input, select { font: inherit; }
   .authLinks { flex-direction:column; }
   .accountTab { height:40px; font-size:12px; }
   .accountPanel { padding:20px; }
+}
+
+@media (max-width:820px) {
+  .authRegisterShell { min-height:calc(100svh - 72px); grid-template-columns:minmax(0,1fr); gap:12px; padding:24px 18px 38px; }
+  .authRegisterShell .authCardWrap { grid-row:1; justify-content:center; }
+  .registerBenefits { grid-row:2; justify-self:center; width:min(100%,440px); grid-template-columns:1fr 1fr; gap:2px 14px; }
+  .registerBenefit { gap:9px; padding:5px 0; }
+  .registerBenefitIcon { width:42px; height:42px; border-radius:12px; }
+  .registerBenefitIcon svg { width:22px; height:22px; }
+  .registerBenefit strong { font-size:12px; }
+  .registerBenefit small { font-size:12px; }
+}
+
+@media (max-width:480px) {
+  .registerPage > .siteHeader { height:58px!important; }
+  .registerPage > .siteHeader .headerInner { height:58px; }
+  .authRegisterShell { min-height:calc(100svh - 58px); padding:10px 14px 24px; background-position:58% center; }
+  .registerBenefits { display:none; }
+  .authRegisterShell .authCardWrap { padding:14px 0; }
+  .registerCard { padding:24px 19px 21px; }
+  .registerCard h1 { font-size:29px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1633,6 +1702,50 @@ button, input, select { font: inherit; }
 @media(max-width:900px) {
   .footerInner { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 23px 26px; padding: 28px 24px; }
   .footerBrand { grid-column: span 1; }
+}
+
+:where(h1, h2, h3, h4) {
+  color: var(--ink);
+  font-weight: 700 !important;
+  letter-spacing: normal;
+  line-height: 1.2 !important;
+}
+
+h1 { font-size: var(--font-size-h1) !important; }
+h2 { font-size: var(--font-size-h2) !important; }
+h3 { font-size: var(--font-size-h3) !important; }
+h4 { font-size: var(--font-size-h4) !important; }
+
+button {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+
+.mainNav a,
+.mobileAccountLink,
+.footerColumn a {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.brandName,
+.footerBrandLink strong {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.productPrice,
+.productBuyPrice,
+.planPrice strong,
+.price strong {
+  font-size: var(--font-size-price) !important;
+  font-weight: 700 !important;
+}
+
+@media (max-width: 640px) {
+  h1 { font-size: 32px !important; }
+  h2 { font-size: 24px !important; }
+  h3 { font-size: 20px !important; }
 }
 @media(max-width:600px) {
   .footerInner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px 18px; padding: 27px 20px; }

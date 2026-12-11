@@ -53,13 +53,14 @@ test("all web pages identify the draft and remain out of search indexes", async 
   assert.match(robots, /disallow: "\/"/);
 });
 
-test("account tabs stop loading empty results and expose retry after failures", async () => {
+test("account dashboard loads protected orders and eSIM independently", async () => {
   const account = await source("../app/account/page.tsx");
-  assert.match(account, /ordersLoaded/);
-  assert.match(account, /esimsLoaded/);
-  assert.match(account, /tab !== "orders".*ordersLoaded/);
-  assert.match(account, /tab !== "esim".*esimsLoaded/);
-  assert.match(account, /Повторить/);
+  assert.match(account, /\/api\/account\/orders/);
+  assert.match(account, /\/api\/account\/esims/);
+  assert.match(account, /Promise\.allSettled\(\[loadOrders, loadEsims\]\)/);
+  assert.match(account, /response\.status === 401/);
+  assert.match(account, /setOrdersError\(true\)/);
+  assert.match(account, /setEsimsError\(true\)/);
 });
 
 test("header reflects the authenticated session instead of always showing login links", async () => {
