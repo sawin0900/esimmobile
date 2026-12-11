@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
+import { ArrowRight, CalendarDays, Database, Globe2, Search } from "lucide-react";
+import { countryInfo, daysWord, formatPrice, trafficLabel } from "@/lib/countries";
 import CountryFlag from "@/components/CountryFlag";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
 import { buildCatalogUrl } from "@/lib/catalog-query.mjs";
@@ -34,6 +36,21 @@ const POPULAR_DESTINATIONS = [
   { code: "CH", name: "Швейцария" },
   { code: "CA", name: "Канада" },
 ];
+
+const DESTINATION_COVERS: Record<string, string> = {
+  TR: "/images/catalog/TR.png",
+  US: "/images/catalog/US.png",
+  TH: "/images/catalog/TH.png",
+  JP: "/images/catalog/JP.png",
+  AE: "/images/catalog/AE.png",
+  FR: "/images/catalog/FR.png",
+  DE: "/images/catalog/DE.png",
+  ES: "/images/catalog/ES.png",
+  IT: "/images/catalog/IT.png",
+  GB: "/images/catalog/GB.png",
+  ID: "/images/catalog/ID.png",
+  VN: "/images/catalog/VN.png",
+};
 
 type CatalogMeta = {
   total?: number;
@@ -124,6 +141,17 @@ export default function CatalogClient({
   const [page, setPage] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
   const firstRequest = useRef(true);
+  const filterPanelRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const panel = filterPanelRef.current;
+    if (!panel) return;
+    const desktop = window.matchMedia("(min-width: 821px)");
+    const syncPanel = () => { panel.open = desktop.matches; };
+    syncPanel();
+    desktop.addEventListener("change", syncPanel);
+    return () => desktop.removeEventListener("change", syncPanel);
+  }, []);
 
   const retryLoading = () => {
     setIsRetrying(true);
@@ -208,8 +236,36 @@ export default function CatalogClient({
   const hasFilters = activeFilterCount > 0 || sort !== "price-asc";
 
   return (
-    <>
-      <details className={`filterPanel ${styles.mobileCatalogEnhancement}`}>
+    <div className={styles.catalogDiscovery}>
+      <div className={styles.catalogSearch}>
+        <Search size={20} aria-hidden="true" />
+        <input
+          type="search"
+          value={q}
+          onChange={e => { setPage(1); setQ(e.target.value); }}
+          placeholder="Найдите страну, регион или тариф"
+          aria-label="Поиск страны или тарифа"
+        />
+        {q && <button type="button" onClick={() => { setPage(1); setQ(""); }} aria-label="Очистить поиск">×</button>}
+      </div>
+      {loadStatus === "success" && popularDestinations.length > 0 && (
+        <div className={`popularCatalogLinks ${styles.popularCatalogLinks}`} aria-label="Популярные направления">
+          <span className={styles.popularLabel}>Популярные:</span>
+          {popularDestinations.map((destination) => (
+            <button
+              key={destination.code}
+              type="button"
+              className={country === destination.code ? "isActive" : ""}
+              onClick={() => { setPage(1); setCountry(destination.code); setScope("all"); }}
+            >
+              <CountryFlag code={destination.code} size={20} />
+              {destination.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={`${styles.catalogLayout} catalogLayout`}>
+      <details className={`filterPanel ${styles.mobileCatalogEnhancement}`} ref={filterPanelRef}>
         <summary className="filterPanelTitle">
           <strong>Фильтры</strong>
           <span className="filterPanelHint">{activeFilterCount ? `${activeFilterCount} выбрано` : "Настроить параметры"}</span>
@@ -271,18 +327,7 @@ export default function CatalogClient({
         </div>
         </div>
       </details>
-      <div>
-      <div className={styles.catalogSearch}>
-        <span aria-hidden="true">⌕</span>
-        <input
-          type="search"
-          value={q}
-          onChange={e => { setPage(1); setQ(e.target.value); }}
-          placeholder="Куда вы отправляетесь?"
-          aria-label="Поиск страны или тарифа"
-        />
-        {q && <button type="button" onClick={() => { setPage(1); setQ(""); }} aria-label="Очистить поиск">×</button>}
-      </div>
+      <div className={styles.catalogResults}>
         {loadStatus === "loading" && (
           <>
             <div className="catalogLoading" role="status" aria-live="polite">
@@ -307,25 +352,6 @@ export default function CatalogClient({
         )}
         {loadStatus === "success" && (
           <>
-        {popularDestinations.length > 0 && (
-          <div className="popularCatalogLinks" aria-label="Выберите направление">
-            {popularDestinations.map((destination) => (
-              <button
-                key={destination.code}
-                type="button"
-                className={country === destination.code ? "isActive" : ""}
-                onClick={() => {
-                  setPage(1);
-                  setCountry(destination.code);
-                  setScope("all");
-                }}
-              >
-                <CountryFlag code={destination.code} size={22} />
-                {destination.name}
-              </button>
-            ))}
-          </div>
-        )}
         <div className={styles.catalogToolbar}>
           <div className="catalogResultsBar">
             <div>
@@ -362,7 +388,7 @@ export default function CatalogClient({
             {hasFilters && <button type="button" className={styles.emptyAction} onClick={reset}>Сбросить фильтры</button>}
           </div>
         ) : (
-          <div className="productGrid">
+          <div className={`productGrid ${styles.planGrid}`}>
           {visibleProducts.map(p => {
             const regionalCoverage = getRegionalCoverage(p.attributes?.country_code, p.name);
             const countryName = regionalCoverage?.name || countryInfo(p.attributes?.country_code).name;
@@ -370,35 +396,38 @@ export default function CatalogClient({
             const price = formatPrice(p.price);
             const internet = trafficLabel(p.attributes);
             return (
-              <article key={p.id} className={`productCard productCardModern ${styles.cardEnhancement}`}>
-                <div className="productCardTop">
-                  <div className="productCountry">
-                    <CountryFlag code={p.attributes?.country_code} size={38} />
-                    <div>
-                      <strong>{countryName}</strong>
-                      <span>{regionalCoverage?.countryCount ? countryCountLabel(regionalCoverage.countryCount) : "Туристическая eSIM"}</span>
+              <article key={p.id} className={styles.planCard}>
+                <div className={styles.planCover}>
+                  {DESTINATION_COVERS[p.attributes?.country_code?.split(",")[0]?.trim().toUpperCase() || ""] ? (
+                    <Image
+                      src={DESTINATION_COVERS[p.attributes?.country_code?.split(",")[0]?.trim().toUpperCase() || ""]}
+                      alt=""
+                      fill
+                      sizes="(max-width: 520px) 50vw, (max-width: 820px) 33vw, (max-width: 1100px) 25vw, 20vw"
+                    />
+                  ) : (
+                    <div className={styles.planCoverFallback} aria-hidden="true">
+                      <CountryFlag code={p.attributes?.country_code} size={54} />
                     </div>
+                  )}
+                </div>
+                <div className={styles.planCardBody}>
+                  <div className={styles.planTitle}>
+                    <CountryFlag code={p.attributes?.country_code} size={22} />
+                    <strong title={countryName}>{countryName}</strong>
                   </div>
-                  <span className={isUnlimited(p.attributes) ? "productTypePill isUnlimited" : "productTypePill"}>
-                    {isUnlimited(p.attributes) ? "Безлимит" : "Пакет ГБ"}
-                  </span>
-                </div>
-                <p className="productCardName" title={p.name}>{p.name}</p>
-                <p className={styles.coverageNote}>{regionalCoverage ? "Региональное покрытие" : "Покрытие одной страны"}</p>
-                <div className="productOffer">
-                  <span className="productOfferLabel">Интернет</span>
-                  <strong>{internet || "По условиям тарифа"}</strong>
-                </div>
-                <div className="productDuration">
-                  <span>Срок действия</span>
-                  <strong>{days} {daysWord(days)}</strong>
-                </div>
-                <div className="productFooter productFooterModern">
-                  <div>
-                    <span className="productPriceCaption">Стоимость тарифа</span>
-                    <div className="productPrice">{price} <small>₽</small></div>
+                  <p className={styles.planName} title={p.name}>{p.name}</p>
+                  <div className={styles.planFacts}>
+                    <div><Database size={15} aria-hidden="true" /><span>{internet || "Трафик по тарифу"}</span></div>
+                    <div><CalendarDays size={15} aria-hidden="true" /><span>{days} {daysWord(days)}</span></div>
+                    <div><Globe2 size={15} aria-hidden="true" /><span>{regionalCoverage?.countryCount ? countryCountLabel(regionalCoverage.countryCount) : "1 страна"}</span></div>
                   </div>
-                  <Link href={`/catalog/${encodeURIComponent(p.id)}`}>Подробнее <span aria-hidden="true">→</span></Link>
+                  <div className={styles.planCardFooter}>
+                    <div className={styles.planPrice}><span>от</span><strong>{price} <small>₽</small></strong></div>
+                    <Link href={`/catalog/${encodeURIComponent(p.id)}`} aria-label={`Подробнее о тарифе для направления ${countryName}`}>
+                      Подробнее <ArrowRight size={15} aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
               </article>
             );
@@ -420,6 +449,7 @@ export default function CatalogClient({
           </>
         )}
       </div>
-    </>
+      </div>
+    </div>
   );
 }

@@ -1,7 +1,9 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CatalogClient, { type Product } from "@/components/CatalogClient";
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import Image from "next/image";
+import styles from "./catalog-ui.module.css";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
 import { buildCatalogUrl } from "@/lib/catalog-query.mjs";
 
@@ -40,24 +42,34 @@ export default async function CatalogPage({
   return (
     <>
       <Header />
-      <main className="catalogShell">
-        <div className="catalogHeader">
-          <div>
-            <span className="sectionKicker">Международная связь</span>
-            <h1>Каталог eSIM для поездок</h1>
-            <p>Сравните представленные тарифы по направлению, объёму трафика, сроку действия и цене.</p>
+      <main className={`${styles.catalogPage} catalogShell`}>
+        <section className={styles.catalogHero} aria-labelledby="catalog-title">
+          <div className={styles.catalogHeroImage} aria-hidden="true">
+            <Image src="/images/catalog-hero.png" alt="" fill priority sizes="(max-width: 900px) 100vw, 1400px" />
           </div>
-        </div>
-        <div className="catalogLayout">
-          <CatalogClient
-            products={products}
-            meta={meta || undefined}
-            initialQuery={initialQuery}
-            initialCountry={initialCountry}
-            initialScope={initialScope}
-            initialStatus={status}
-          />
-        </div>
+          <div className={styles.catalogHeroContent}>
+            <span className={styles.catalogEyebrow}>Международная связь</span>
+            <h1 id="catalog-title">Каталог eSIM</h1>
+            <p>Выберите страну, регион или глобальный тариф и сравните реальные предложения для поездки.</p>
+            <div className={styles.catalogHeroTags} aria-label="Варианты покрытия">
+              <span>Страна</span><span>Регион</span><span>Весь мир</span>
+            </div>
+          </div>
+        </section>
+        <CatalogClient
+          products={products}
+          meta={meta || undefined}
+          initialQuery={initialQuery}
+          initialCountry={initialCountry}
+          initialScope={initialScope}
+          initialStatus={status}
+        />
+        <section className={styles.catalogBenefits} aria-label="Возможности каталога">
+          <div><strong>Выберите направление</strong><span>Одна страна, несколько стран или регион</span></div>
+          <div><strong>Сравните интернет</strong><span>Фиксированный объём или безлимитный тариф</span></div>
+          <div><strong>Проверьте срок</strong><span>Сравнивайте срок действия до оформления</span></div>
+          <div><strong>Смотрите цену</strong><span>Стоимость тарифа указана в рублях</span></div>
+        </section>
       </main>
       <Footer />
     </>
