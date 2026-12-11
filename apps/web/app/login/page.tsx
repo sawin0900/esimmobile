@@ -65,6 +65,7 @@ export default function LoginPage() {
             <div className="authLinks">
               <Link href="/register">Зарегистрироваться</Link>
               <Link href="/forgot">Забыли пароль?</Link>
+              <Link href="/account/demo">Посмотреть демо кабинета</Link>
             </div>
           </div>
         </div>
