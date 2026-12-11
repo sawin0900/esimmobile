@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import FavoritesPanel from "./FavoritesPanel";
 import styles from "./account-ui.module.css";
 
 type AccountEsim = {
@@ -169,6 +170,7 @@ export default function AccountPage() {
     { id: "profile", label: "Профиль" },
     { id: "orders", label: "Заказы" },
     { id: "esim", label: "Мои eSIM" },
+    { id: "favorites", label: "Избранное" },
     { id: "security", label: "Безопасность" },
     { id: "settings", label: "Настройки" },
   ];
@@ -251,6 +253,7 @@ export default function AccountPage() {
                 ))}
               </div>
             )}
+            {tab === "favorites" && <FavoritesPanel />}
             {tab === "settings" && (
               <div className={styles.empty}>
                 <strong>Настройки</strong>

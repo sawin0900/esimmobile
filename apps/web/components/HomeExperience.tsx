@@ -10,6 +10,7 @@ import {
   MapPin,
   Plus,
   QrCode,
+  Search,
   ShieldCheck,
   Smartphone,
   Star,
@@ -20,7 +21,7 @@ import CountryFlag from "@/components/CountryFlag";
 import type { Product } from "@/components/CatalogClient";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import { getRegionalCoverage } from "@/lib/catalog-country.mjs";
-import type { Destination } from "@/components/DestinationCarousel";
+import DestinationCarousel, { type Destination } from "@/components/DestinationCarousel";
 import styles from "@/app/home-ui.module.css";
 
 type HomeExperienceProps = {
@@ -80,17 +81,61 @@ const homeFaq = [
   },
 ];
 
-export default function HomeExperience({ products }: HomeExperienceProps) {
+export default function HomeExperience({ products, destinations }: HomeExperienceProps) {
   const featuredProducts = products.slice(0, 5);
+  const featuredDestinations = destinations.length ? destinations : [
+    { name: "Турция", code: "TR", image: "/images/turkey.jpg" },
+    { name: "США", code: "US", image: "/images/usa.jpg" },
+    { name: "Таиланд", code: "TH", image: "/images/thailand.jpg" },
+    { name: "Япония", code: "JP", image: "/images/tokyo.jpg" },
+    { name: "ОАЭ", code: "AE", image: "/images/uae.jpg" },
+    { name: "Франция", code: "FR", image: "/images/france-home.png" },
+    { name: "Германия", code: "DE", image: "/images/germany-home.png" },
+    { name: "Испания", code: "ES", image: "/images/spain-home.png" },
+  ];
 
   return (
     <div className={styles.homePage}>
       <main className={styles.main}>
+        <section className={styles.homeHero} aria-labelledby="home-title">
+          <Image className={styles.homeHeroImage} src="/images/home-hero-facing.png" alt="Путешественница у моря с телефоном" fill priority sizes="100vw" />
+          <div className={styles.homeHeroContent}>
+            <span className={styles.heroKicker}>Интернет в путешествиях</span>
+            <h1 id="home-title">Интернет в любой<br />точке мира.<br /><span>Без роуминга.</span></h1>
+            <p>Оставайтесь на связи в поездках по всему миру. Выберите eSIM для следующего путешествия.</p>
+            <form className={styles.heroSearch} action="/catalog" method="get">
+              <Search size={19} aria-hidden="true" />
+              <input name="q" type="search" placeholder="Найдите страну или регион..." aria-label="Найдите страну или регион" />
+              <button type="submit">Найти eSIM <ArrowRight size={16} aria-hidden="true" /></button>
+            </form>
+            <div className={styles.heroPopular} aria-label="Популярные направления">
+              <strong>Популярные:</strong>
+              {featuredDestinations.slice(0, 5).map((destination) => (
+                <Link href={`/catalog?country=${encodeURIComponent(destination.code)}`} key={destination.code}>
+                  <CountryFlag code={destination.code} size={19} />{destination.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section className={styles.homeTrustStrip} aria-label="Преимущества eSIM Mobile">
+          <div><Globe2 aria-hidden="true" /><span><strong>200+ стран и регионов</strong><small>Интернет по всему миру</small></span></div>
+          <div><Zap aria-hidden="true" /><span><strong>Мгновенная доставка</strong><small>eSIM на email за минуты</small></span></div>
+          <div><ShieldCheck aria-hidden="true" /><span><strong>Без дорогого роуминга</strong><small>Экономия на связи</small></span></div>
+          <div><Headphones aria-hidden="true" /><span><strong>Поддержка 24/7</strong><small>Помощь в любое время</small></span></div>
+        </section>
+        <section className={`${styles.section} ${styles.destinationSection}`} aria-labelledby="destinations-title">
+          <div className={styles.headingRow}>
+            <div><h2 id="destinations-title">Популярные направления</h2><p>Выберите страну и оставайтесь на связи в путешествии.</p></div>
+            <Link className={styles.textLink} href="/catalog">Все страны <ArrowRight size={17} aria-hidden="true" /></Link>
+          </div>
+          <DestinationCarousel destinations={featuredDestinations} />
+        </section>
         <section className={`${styles.section} ${styles.plansSection}`} id="plans" aria-labelledby="plans-title">
           <div className={styles.headingRow}>
             <div>
               <span className={styles.eyebrow}>Интернет для поездок</span>
-              <h1 id="plans-title">Популярные тарифы eSIM</h1>
+              <h2 id="plans-title">Популярные тарифы eSIM</h2>
               <p>Подберите интернет для следующего путешествия</p>
             </div>
             <Link className={styles.textLink} href="/catalog">Все тарифы <ArrowRight size={17} aria-hidden="true" /></Link>

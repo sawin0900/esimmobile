@@ -371,6 +371,63 @@ export async function authRoutes(app: FastifyInstance, options: AuthRouteOptions
     return { ok: true };
   });
 
+  app.get("/api/account/favorites", async (req, reply) => {
+    const user = await getUser(req);
+    if (!user) return reply.code(401).send({ error: "Не авторизован" });
+    reply.header("Cache-Control", "no-store, private");
+    const favorites = await prisma.favoriteProduct.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: { id: true, productId: true, productName: true, createdAt: true },
+    });
+    return { items: favorites };
+  });
+
+  app.post("/api/account/favorites", async (req, reply) => {
+    const user = await getUser(req);
+    if (!user) return reply.code(401).send({ error: "Не авторизован" });
+    if (!await enforceRateLimit(req, reply, rateLimitStore, `favorites:${user.id}`, 60, 60_000)) return;
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+      ? req.body as Record<string, unknown>
+      : {};
+    const productId = typeof body.productId === "string" ? body.productId.trim() : "";
+    const productName = typeof body.productName === "string" ? body.productName.trim() : "";
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(productId) ||
+        !productName || productName.length > 200 || /[\x00-\x1f\x7f]/.test(productName)) {
+      return reply.code(400).send({ error: "Некорректный тариф" });
+    }
+    const favoriteKey = { userId_productId: { userId: user.id, productId } };
+    const existingFavorite = await prisma.favoriteProduct.findUnique({ where: favoriteKey, select: { id: true } });
+    if (!existingFavorite) {
+      const favoriteCount = await prisma.favoriteProduct.count({ where: { userId: user.id } });
+      if (favoriteCount >= 100) return reply.code(409).send({ error: "В избранном может быть не более 100 тарифов" });
+    }
+    const favorite = await prisma.favoriteProduct.upsert({
+      where: favoriteKey,
+      create: { userId: user.id, productId, productName },
+      update: { productName },
+      select: { id: true, productId: true, productName: true, createdAt: true },
+    });
+    reply.header("Cache-Control", "no-store, private");
+    return { item: favorite };
+  });
+
+  app.delete("/api/account/favorites", async (req, reply) => {
+    const user = await getUser(req);
+    if (!user) return reply.code(401).send({ error: "Не авторизован" });
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+      ? req.body as Record<string, unknown>
+      : {};
+    const productId = typeof body.productId === "string" ? body.productId.trim() : "";
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(productId)) {
+      return reply.code(400).send({ error: "Некорректный тариф" });
+    }
+    const result = await prisma.favoriteProduct.deleteMany({ where: { userId: user.id, productId } });
+    reply.header("Cache-Control", "no-store, private");
+    return { ok: true, deleted: result.count === 1 };
+  });
+
   app.get("/api/account/orders", async (req, reply) => {
     const user = await getUser(req);
     if (!user) return reply.code(401).send({ error: "Не авторизован" });

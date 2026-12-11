@@ -21,6 +21,19 @@ model User {
   sessions      Session[]
   resetTokens   PasswordResetToken[]
   orders        Order[]
+  favorites     FavoriteProduct[]
+}
+
+model FavoriteProduct {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId   String
+  productName String
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
 }
 
 model PendingRegistration {

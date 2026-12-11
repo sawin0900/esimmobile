@@ -5,34 +5,40 @@ export default function Footer() {
     <footer className="siteFooter">
       <div className="footerInner">
         <div className="footerBrand">
-          <Link href="/" className="brand brandFooter">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="footerLogo" src="/logo-esim-mobile.webp" alt="eSIM Mobile" width={600} height={338} />
+          <Link href="/" className="footerBrandLink" aria-label="eSIM Mobile — на главную">
+            <span className="footerBrandMark" aria-hidden="true">e</span>
+            <strong>ESIM MOBILE</strong>
           </Link>
-          <p>Каталог туристических eSIM. Сейчас доступен только для ознакомления.</p>
+          <p>Международные eSIM для путешествий и бизнеса. Интернет в 200+ странах.</p>
         </div>
-        <div className="footerColumn">
-          <strong>Навигация</strong>
-          <Link href="/catalog">Каталог eSIM</Link>
-          <Link href="/compatible-devices-esim">Совместимость устройств</Link>
-          <Link href="/how-to-install-esim">Как установить eSIM</Link>
-          <Link href="/account">Личный кабинет</Link>
-        </div>
-        <div className="footerColumn">
-          <strong>Помощь</strong>
-          <Link href="/faq">Частые вопросы</Link>
+        <nav className="footerColumn" aria-label="Продукты">
+          <strong>Продукты</strong>
+          <Link href="/catalog?scope=country">Страны</Link>
+          <Link href="/catalog?scope=region">Региональные eSIM</Link>
+          <Link href="/catalog?scope=all">Глобальная eSIM</Link>
+          <Link href="/catalog">Популярные тарифы</Link>
+        </nav>
+        <nav className="footerColumn" aria-label="Информация">
+          <strong>Информация</strong>
+          <Link href="/faq">Как это работает</Link>
+          <Link href="/how-to-install-esim">Установка eSIM</Link>
+          <Link href="/compatible-devices-esim">Совместимые устройства</Link>
+          <Link href="/faq">FAQ</Link>
+        </nav>
+        <nav className="footerColumn" aria-label="Компания">
+          <strong>Компания</strong>
+          <Link href="/">О нас</Link>
           <Link href="/contacts">Контакты</Link>
-          <Link href="/terms">Документы</Link>
-          <Link href="/privacy">Конфиденциальность</Link>
-          <Link href="/delete-account">Удаление аккаунта</Link>
-        </div>
-        <div className="footerColumn">
-          <strong>Контакты</strong>
-          <a href="mailto:support@esimmobile.ru">support@esimmobile.ru</a>
-          <span>Покупки пока недоступны</span>
-        </div>
+          <Link href="/contacts">Поддержка 24/7</Link>
+        </nav>
+        <nav className="footerColumn" aria-label="Юридическая информация">
+          <strong>Юридическая информация</strong>
+          <Link href="/privacy">Политика конфиденциальности</Link>
+          <Link href="/terms">Условия использования</Link>
+          <Link href="/terms">Политика возврата</Link>
+        </nav>
       </div>
-      <div className="footerBottom">© {new Date().getFullYear()} eSIM Mobile · Сайт в разработке</div>
+      <div className="footerBottom">© {new Date().getFullYear()} eSIM Mobile</div>
     </footer>
   );
 }
