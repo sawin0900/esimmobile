@@ -414,3 +414,10 @@
   .planCard, .benefitCard, .faqItem, .textLink, .planLink, .globalLink, .travelLink { transition: none; }
   .planCard:hover, .benefitCard:hover, .textLink:hover, .planLink:hover, .globalLink:hover, .travelLink:hover { transform: none; }
 }
+.stepNumber { top: 7px; right: 8px; left: auto; z-index: 2; }
+.step > div { padding-right: 32px; }
+@media (max-width: 760px) {
+  .step { padding-right: 30px; }
+  .stepNumber { top: 6px; right: 6px; }
+  .step > div { padding-right: 22px; }
+}
