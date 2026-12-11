@@ -43,9 +43,9 @@ const steps = [
 ];
 
 export default function HomeExperience({ destinations, products }: HomeExperienceProps) {
-  const quickDestinationSource = destinations.length ? destinations : HOME_DESTINATIONS;
+  const featuredDestinations = destinations.length ? destinations : HOME_DESTINATIONS;
   const quickDestinations = quickDestinationCodes
-    .map((code) => quickDestinationSource.find((destination) => destination.code === code))
+    .map((code) => featuredDestinations.find((destination) => destination.code === code))
     .filter((destination): destination is Destination => Boolean(destination));
   const featuredProducts = products.slice(0, 5);
 
@@ -74,7 +74,7 @@ export default function HomeExperience({ destinations, products }: HomeExperienc
 
         <section className={styles.section} id="destinations" aria-labelledby="destinations-title">
           <div className={styles.headingRow}><div><h2 id="destinations-title">Популярные направления</h2><p>Выберите страну для следующей поездки</p></div><Link className={styles.textLink} href="/catalog">Все страны <ArrowRight size={17} aria-hidden="true" /></Link></div>
-          {destinations.length ? <div className={styles.destinationGrid}>{destinations.map((destination) => <Link className={styles.destinationCard} key={destination.code} href={`/catalog?country=${encodeURIComponent(destination.code)}`}><span className={styles.destinationPhoto}><Image src={destination.image} alt={`${destination.name} — популярное направление`} fill sizes="(max-width: 640px) 46vw, (max-width: 1050px) 24vw, 16vw" /></span><span className={styles.destinationLabel}><CountryFlag code={destination.code} size={21} /><strong>{destination.name}</strong></span></Link>)}</div> : <div className={styles.emptyCatalog}><MapPin size={20} aria-hidden="true" /><p>Направления появятся, когда каталог будет доступен.</p><Link href="/catalog">Открыть каталог <ArrowRight size={15} /></Link></div>}
+          {featuredDestinations.length ? <div className={styles.destinationGrid}>{featuredDestinations.map((destination) => <Link className={styles.destinationCard} key={destination.code} href={`/catalog?country=${encodeURIComponent(destination.code)}`}><span className={styles.destinationPhoto}><Image src={destination.image} alt={`${destination.name} — популярное направление`} fill sizes="(max-width: 640px) 46vw, (max-width: 1050px) 24vw, 16vw" /></span><span className={styles.destinationLabel}><CountryFlag code={destination.code} size={21} /><strong>{destination.name}</strong></span></Link>)}</div> : <div className={styles.emptyCatalog}><MapPin size={20} aria-hidden="true" /><p>Направления появятся, когда каталог будет доступен.</p><Link href="/catalog">Открыть каталог <ArrowRight size={15} /></Link></div>}
         </section>
 
         <section className={styles.section} id="plans" aria-labelledby="plans-title">

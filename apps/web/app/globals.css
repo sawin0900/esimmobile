@@ -22,7 +22,7 @@ body {
   font-family: "Manrope", "Segoe UI", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-body:has(header[class*="homeHeader"]) { background: #e9eef2; }
+body:has(header[class*="homeHeader"]) { background: #eaf4ff; }
 a { color: inherit; }
 button, input, select { font: inherit; }
 .draftBanner {
