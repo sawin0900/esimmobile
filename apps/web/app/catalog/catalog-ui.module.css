@@ -927,3 +927,32 @@
   .planFacts div { font-size: 14px; }
   .planCardFooter a { min-height: 36px; font-size: 14px; }
 }
+
+.filterPanelHeading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding: 4px 0 11px; border-bottom:1px solid #e6edf5; color:#10263d; font-size:16px; }
+.filterPanelHeading button { border:0; padding:4px 0; color:#0878f9; background:transparent; font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
+.filterSection { display:grid; gap:7px; padding:12px 0 10px; border-bottom:1px solid #edf1f6; }
+.filterSection h3 { margin:0 0 1px; color:#10263d; font-size:12px; font-weight:850; }
+.filterOption { min-height:18px; display:flex; align-items:center; gap:8px; color:#263d56; font-size:11px; line-height:1.35; cursor:pointer; }
+.filterOption input { width:14px; height:14px; flex:0 0 14px; margin:0; accent-color:#0878f9; }
+.filterSection select { width:100%; min-height:37px; border:1px solid #dce7f5; border-radius:8px; padding:0 9px; color:#263d56; background:#fff; font:inherit; font-size:11px; }
+.filterRange { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.filterRange input { min-width:0; height:36px; border:1px solid #dce7f5; border-radius:8px; padding:0 9px; color:#263d56; font:inherit; font-size:11px; }
+.catalogPage :global(.filterPanel) { padding:11px 12px 12px; background:#fff; }
+.catalogPage :global(.filterPanelTitle) { display:none; }
+.catalogPage :global(.filterPanelContent) { display:grid; padding:0; }
+@media(max-width:760px) {
+  .catalogPage :global(.filterPanel) { padding:0; }
+  .catalogPage :global(.filterPanelTitle) { min-height:50px; display:flex; align-items:center; padding:0 14px; }
+  .catalogPage :global(.filterPanelContent) { padding:0 14px 14px; }
+  .filterPanelHeading { display:none; }
+  .filterSection { padding:10px 0 8px; }
+}
+.catalogTopSearch { display:flex; align-items:center; gap:18px; margin-bottom:15px; }
+.catalogSearch { flex:0 1 465px; margin:0; }
+.catalogSearch .submitSearch { min-height:40px; display:flex; flex:0 0 auto; align-items:center; justify-content:center; gap:6px; border:0; border-radius:999px; padding:0 17px; color:#fff; background:#0878f9; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
+.catalogSearch .submitSearch:hover { background:#075fce; }
+.clearSearch { border:0; background:transparent; cursor:pointer; }
+.popularCatalogLinks { flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin:0; }
+.popularLabel { flex:0 0 auto; color:#10263d; font-size:11px; font-weight:750; }
+@media(max-width:940px) { .catalogTopSearch { align-items:flex-start; flex-direction:column; gap:9px; } .catalogSearch { width:100%; flex-basis:auto; } }
+@media(max-width:520px) { .catalogSearch { min-height:49px; gap:8px; padding:0 9px; } .catalogSearch input { font-size:12px; } .submitSearch { min-height:36px; padding:0 12px; font-size:11px; } .popularCatalogLinks { flex-wrap:nowrap; width:100%; overflow-x:auto; padding-bottom:5px; } }

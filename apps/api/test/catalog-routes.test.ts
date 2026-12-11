@@ -138,6 +138,11 @@ test("GET /api/catalog/products filters and sorts across the full catalog", asyn
     { getAllEsimProducts: async () => ({ items: products }) },
   );
   assert.deepEqual(ranged.json().items.map((product: { id: string }) => product.id), ["turkey-daily"]);
+
+  const durationRange = await getResponse("/api/catalog/products?country=TR&minDays=8&maxDays=15", {
+    getAllEsimProducts: async () => ({ items: products }),
+  });
+  assert.deepEqual(durationRange.json().items.map((product: { id: string }) => product.id), ["turkey-unlimited"]);
 });
 
 test("GET /api/catalog/products applies price filters to displayed retail prices", async () => {

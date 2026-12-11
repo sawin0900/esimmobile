@@ -50,6 +50,9 @@ const DESTINATION_COVERS: Record<string, string> = {
   GB: "/images/catalog/GB.png",
   ID: "/images/catalog/ID.png",
   VN: "/images/catalog/VN.png",
+  SG: "/images/catalog/SG.png",
+  CN: "/images/catalog/CN.png",
+  CA: "/images/catalog/CA.png",
 };
 
 type CatalogMeta = {
@@ -154,6 +157,7 @@ export default function CatalogClient({
   const [sort, setSort] = useState<"price-asc" | "price-desc" | "gb-desc" | "days-desc">("price-asc");
   const [minGb, setMinGb] = useState("");
   const [maxGb, setMaxGb] = useState("");
+  const [minDays, setMinDays] = useState("");
   const [maxDays, setMaxDays] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -187,6 +191,7 @@ export default function CatalogClient({
     type,
     minGb,
     maxGb,
+    minDays,
     maxDays,
     minPrice,
     maxPrice,
@@ -245,105 +250,136 @@ export default function CatalogClient({
   const reset = () => {
     setPage(1);
     setQ(""); setCountry(""); setScope("all"); setType("all"); setSort("price-asc");
-    setMinGb(""); setMaxGb(""); setMaxDays(""); setMinPrice(""); setMaxPrice("");
+    setMinGb(""); setMaxGb(""); setMinDays(""); setMaxDays(""); setMinPrice(""); setMaxPrice("");
   };
 
   const activeFilterCount = [
     Boolean(q.trim()), Boolean(country), scope !== "all", type !== "all",
-    Boolean(minGb), Boolean(maxGb), Boolean(maxDays), Boolean(minPrice), Boolean(maxPrice),
+    Boolean(minGb), Boolean(maxGb), Boolean(minDays), Boolean(maxDays), Boolean(minPrice), Boolean(maxPrice),
   ].filter(Boolean).length;
   const hasFilters = activeFilterCount > 0 || sort !== "price-asc";
 
   return (
     <div className={styles.catalogDiscovery}>
-      <div className={styles.catalogSearch}>
-        <Search size={20} aria-hidden="true" />
-        <input
-          type="search"
-          value={q}
-          onChange={e => { setPage(1); setQ(e.target.value); }}
-          placeholder="Найдите страну, регион или тариф"
-          aria-label="Поиск страны или тарифа"
-        />
-        {q && <button type="button" onClick={() => { setPage(1); setQ(""); }} aria-label="Очистить поиск">×</button>}
+      <div className={styles.catalogTopSearch}>
+        <form className={styles.catalogSearch} onSubmit={event => { event.preventDefault(); setPage(1); }}>
+          <Search size={20} aria-hidden="true" />
+          <input
+            type="search"
+            value={q}
+            onChange={e => { setPage(1); setQ(e.target.value); }}
+            placeholder="Найдите страну, регион или тариф"
+            aria-label="Поиск страны или тарифа"
+          />
+          {q && <button className={styles.clearSearch} type="button" onClick={() => { setPage(1); setQ(""); }} aria-label="Очистить поиск">×</button>}
+          <button className={styles.submitSearch} type="submit">Найти <ArrowRight size={15} aria-hidden="true" /></button>
+        </form>
+        {loadStatus === "success" && popularDestinations.length > 0 && (
+          <div className={`popularCatalogLinks ${styles.popularCatalogLinks}`} aria-label="Популярные направления">
+            <span className={styles.popularLabel}>Популярные:</span>
+            {popularDestinations.map((destination) => (
+              <button
+                key={destination.code}
+                type="button"
+                className={country === destination.code ? "isActive" : ""}
+                onClick={() => { setPage(1); setCountry(destination.code); setScope("all"); }}
+              >
+                <CountryFlag code={destination.code} size={20} />
+                {destination.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      {loadStatus === "success" && popularDestinations.length > 0 && (
-        <div className={`popularCatalogLinks ${styles.popularCatalogLinks}`} aria-label="Популярные направления">
-          <span className={styles.popularLabel}>Популярные:</span>
-          {popularDestinations.map((destination) => (
-            <button
-              key={destination.code}
-              type="button"
-              className={country === destination.code ? "isActive" : ""}
-              onClick={() => { setPage(1); setCountry(destination.code); setScope("all"); }}
-            >
-              <CountryFlag code={destination.code} size={20} />
-              {destination.name}
-            </button>
-          ))}
-        </div>
-      )}
       <div className={`${styles.catalogLayout} catalogLayout`}>
       <details className={`filterPanel ${styles.mobileCatalogEnhancement}`} ref={filterPanelRef}>
         <summary className="filterPanelTitle">
           <strong>Фильтры</strong>
-          <span className="filterPanelHint">{activeFilterCount ? `${activeFilterCount} выбрано` : "Настроить параметры"}</span>
+          <span className="filterPanelHint">{activeFilterCount ? `${activeFilterCount} выбрано` : "Все тарифы"}</span>
         </summary>
         <div className="filterPanelContent">
-        {hasFilters && <button className={styles.filterResetButton} type="button" onClick={reset}>Сбросить все параметры</button>}
-        <div className="filterGroup">
-          <label>Страна</label>
-          <select value={country} onChange={e => { setPage(1); setCountry(e.target.value); }}>
-            <option value="">Все страны</option>
-            {countries.map(c => {
-              const info = countryInfo(c);
-              return <option key={c} value={c}>{info.name}</option>;
-            })}
-          </select>
-        </div>
-        <div className="filterGroup">
-          <label>География действия</label>
-          <select value={scope} onChange={e => { setPage(1); setScope(e.target.value as "all" | "country" | "region"); }}>
-            <option value="all">Любая география</option>
-            <option value="country">Одна страна</option>
-            <option value="region">Регион или несколько стран</option>
-          </select>
-        </div>
-        <div className="filterGroup">
-          <label>Тип тарифа</label>
-          <select value={type} onChange={e => { setPage(1); setType(e.target.value as "all" | "normal" | "unlimited"); }}>
-            <option value="all">Все типы</option>
-            <option value="normal">С фиксированным объёмом</option>
-            <option value="unlimited">Безлимитные</option>
-          </select>
-        </div>
-        <div className="filterGroup">
-          <label>Сортировка</label>
-          <select value={sort} onChange={e => { setPage(1); setSort(e.target.value as "price-asc" | "price-desc" | "gb-desc" | "days-desc"); }}>
-            <option value="price-asc">Сначала дешёвые</option>
-            <option value="price-desc">Сначала дорогие</option>
-            <option value="gb-desc">Сначала больше трафика</option>
-            <option value="days-desc">Сначала больший срок</option>
-          </select>
-        </div>
-        <div className="filterGroup">
-          <label>Объём трафика, ГБ</label>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-            <input type="number" placeholder="От" value={minGb} onChange={e => { setPage(1); setMinGb(e.target.value); }} />
-            <input type="number" placeholder="До" value={maxGb} onChange={e => { setPage(1); setMaxGb(e.target.value); }} />
+          <div className={styles.filterPanelHeading}>
+            <strong>Фильтры</strong>
+            <button type="button" onClick={reset}>Сбросить все</button>
           </div>
-        </div>
-        <div className="filterGroup">
-          <label>Срок действия, не более (дней)</label>
-          <input type="number" placeholder="Например, 30" value={maxDays} onChange={e => { setPage(1); setMaxDays(e.target.value); }} />
-        </div>
-        <div className="filterGroup">
-          <label>Цена, ₽</label>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-            <input type="number" placeholder="От" value={minPrice} onChange={e => { setPage(1); setMinPrice(e.target.value); }} />
-            <input type="number" placeholder="До" value={maxPrice} onChange={e => { setPage(1); setMaxPrice(e.target.value); }} />
+          <div className={styles.filterSection}>
+            <h3>Регион</h3>
+            {[
+              ["all", "Все регионы"],
+              ["country", "Одна страна"],
+              ["region", "Регион / несколько стран"],
+            ].map(([value, label]) => (
+              <label key={value} className={styles.filterOption}>
+                <input type="checkbox" checked={scope === value} onChange={() => { setPage(1); setScope(scope === value ? "all" : value as "all" | "country" | "region"); }} />
+                <span>{label}</span>
+              </label>
+            ))}
           </div>
-        </div>
+          <div className={styles.filterSection}>
+            <h3>Страна</h3>
+            <select value={country} onChange={e => { setPage(1); setCountry(e.target.value); }} aria-label="Выберите страну">
+              <option value="">Все страны</option>
+              {countries.map(c => <option key={c} value={c}>{countryInfo(c).name}</option>)}
+            </select>
+          </div>
+          <div className={styles.filterSection}>
+            <h3>Объём интернета</h3>
+            {[
+              ["", "", "Любой объём"],
+              ["1", "3", "до 3 ГБ"],
+              ["3", "10", "3 – 10 ГБ"],
+              ["10", "20", "10 – 20 ГБ"],
+              ["20", "", "от 20 ГБ"],
+            ].map(([min, max, label]) => (
+              <label key={label} className={styles.filterOption}>
+                <input type="checkbox" checked={minGb === min && maxGb === max} onChange={() => { setPage(1); if (minGb === min && maxGb === max) { setMinGb(""); setMaxGb(""); } else { setMinGb(min); setMaxGb(max); } }} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+          <div className={styles.filterSection}>
+            <h3>Срок действия</h3>
+            {[
+              ["", "7", "до 7 дней"],
+              ["8", "15", "8 – 15 дней"],
+              ["16", "30", "16 – 30 дней"],
+              ["30", "", "от 30 дней"],
+            ].map(([min, max, label]) => (
+              <label key={label} className={styles.filterOption}>
+                <input type="checkbox" checked={minDays === min && maxDays === max} onChange={() => { setPage(1); if (minDays === min && maxDays === max) { setMinDays(""); setMaxDays(""); } else { setMinDays(min); setMaxDays(max); } }} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+          <div className={styles.filterSection}>
+            <h3>Тип тарифа</h3>
+            {[
+              ["all", "Все типы"],
+              ["normal", "Обычный"],
+              ["unlimited", "Безлимитный"],
+            ].map(([value, label]) => (
+              <label key={value} className={styles.filterOption}>
+                <input type="checkbox" checked={type === value} onChange={() => { setPage(1); setType(type === value && value !== "all" ? "all" : value as "all" | "normal" | "unlimited"); }} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+          <div className={styles.filterSection}>
+            <h3>Цена, ₽</h3>
+            <div className={styles.filterRange}>
+              <input aria-label="Цена от" type="number" min="0" placeholder="От" value={minPrice} onChange={e => { setPage(1); setMinPrice(e.target.value); }} />
+              <input aria-label="Цена до" type="number" min="0" placeholder="До" value={maxPrice} onChange={e => { setPage(1); setMaxPrice(e.target.value); }} />
+            </div>
+          </div>
+          <div className={styles.filterSection}>
+            <h3>Сортировка</h3>
+            <select value={sort} onChange={e => { setPage(1); setSort(e.target.value as "price-asc" | "price-desc" | "gb-desc" | "days-desc"); }} aria-label="Сортировка тарифов">
+              <option value="price-asc">По популярности</option>
+              <option value="price-desc">Сначала дорогие</option>
+              <option value="gb-desc">Больше интернета</option>
+              <option value="days-desc">Дольше действует</option>
+            </select>
+          </div>
         </div>
       </details>
       <div className={styles.catalogResults}>

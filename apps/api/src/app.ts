@@ -871,6 +871,7 @@ export function createApp(
       const type = query.type === "normal" || query.type === "unlimited" ? query.type : "all";
       const minGb = catalogNumber(query.minGb);
       const maxGb = catalogNumber(query.maxGb);
+      const minDays = catalogNumber(query.minDays);
       const maxDays = catalogNumber(query.maxDays);
       const minPrice = catalogNumber(query.minPrice);
       const maxPrice = catalogNumber(query.maxPrice);
@@ -895,6 +896,7 @@ export function createApp(
       });
       if (minGb !== undefined && minGb > 0) filtered = filtered.filter((product) => Number(product.attributes.internet_gb || 0) >= minGb);
       if (maxGb !== undefined && maxGb > 0) filtered = filtered.filter((product) => Number(product.attributes.internet_gb || 0) <= maxGb);
+      if (minDays !== undefined && minDays > 0) filtered = filtered.filter((product) => Number(product.attributes.package_period_days || 0) >= minDays);
       if (maxDays !== undefined && maxDays > 0) filtered = filtered.filter((product) => Number(product.attributes.package_period_days || 999) <= maxDays);
       if (minPrice !== undefined && minPrice >= 0) filtered = filtered.filter((product) => Number(product.price) >= minPrice);
       if (maxPrice !== undefined && maxPrice > 0) filtered = filtered.filter((product) => Number(product.price) <= maxPrice);
