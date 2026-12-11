@@ -2,6 +2,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BadgeCheck, Globe2, Headset, Smartphone, Wifi, Zap } from "lucide-react";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import CountryFlag from "@/components/CountryFlag";
 import { descriptionToText } from "@/lib/catalog-description.mjs";
@@ -125,23 +126,31 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <div className={styles.productDetailLayout}>
           <div className={styles.productDetailContent}>
             <section className={styles.productHero} aria-labelledby="product-title">
-              {isTurkey ? (
-                <img
-                  className={styles.productHeroImage}
-                  src="/turkey-istanbul.png"
-                  alt="Вечерний вид на Голубую мечеть в Стамбуле"
-                />
-              ) : (
-                <div className={styles.productHeroFlag} aria-hidden="true"><CountryFlag code={attrs.country_code} size={72} /></div>
-              )}
+              <div className={styles.productHeroVisual}>
+                {isTurkey ? (
+                  <img
+                    className={styles.productHeroImage}
+                    src="/turkey-istanbul.png"
+                    alt="Вечерний вид на Голубую мечеть в Стамбуле"
+                  />
+                ) : (
+                  <div className={styles.productHeroFlag} aria-hidden="true"><CountryFlag code={attrs.country_code} size={72} /></div>
+                )}
+                <div className={styles.productImageBadges} aria-label="Особенности тарифа">
+                  <span><Wifi size={14} aria-hidden="true" /> Интернет</span>
+                  <span><Zap size={14} aria-hidden="true" /> Установка</span>
+                  <span><Smartphone size={14} aria-hidden="true" /> eSIM</span>
+                </div>
+              </div>
               <div className={styles.productHeroCopy}>
                 <span className={styles.productEyebrow}>ТУРИСТИЧЕСКАЯ eSIM</span>
                 <h1 id="product-title">eSIM для {destinationInGenitive}</h1>
                 <p>Мобильный интернет в поездке без физической SIM-карты. Выберите объём и срок действия тарифа.</p>
-                <div className={styles.productQuickFacts}>
-                  {trafficLabel(attrs) && <span>{trafficLabel(attrs)} интернета</span>}
-                  {hasDays && <span>{days} {daysWord(days)}</span>}
-                  <span>{coverageLabel}</span>
+                <div className={styles.productFeatureRow} aria-label="Преимущества eSIM">
+                  <div><Globe2 aria-hidden="true" /><span>Интернет<br />в поездке</span></div>
+                  <div><Zap aria-hidden="true" /><span>Установка<br />по инструкции</span></div>
+                  <div><Smartphone aria-hidden="true" /><span>Без физической<br />SIM-карты</span></div>
+                  <div><Headset aria-hidden="true" /><span>Поддержка<br />24/7</span></div>
                 </div>
               </div>
             </section>
@@ -192,10 +201,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                   </ul>
                 </article>
                 <aside className={styles.productCoverageBox} id="coverage">
-                  <strong>Покрытие: {coverageName}</strong>
+                  <strong className={styles.coverageTitle}><Globe2 aria-hidden="true" /> Покрытие: {coverageName}</strong>
                   {coverageCodes.length > 1 ? (
                     <ul>{coverageCodes.slice(0, 8).map((code) => <li key={code}><CountryFlag code={code} size={16} /> {countryInfo(code).name}</li>)}</ul>
                   ) : <p>Доступность сети зависит от местного оператора и зоны покрытия.</p>}
+                  <div className={styles.coverageConfirmation}><BadgeCheck aria-hidden="true" /><span>Направление входит в выбранный тариф</span></div>
                 </aside>
               </div>
               <div className={styles.productInstallNotes} id="install">
@@ -207,7 +217,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           </div>
 
           <aside className={styles.productDetailSidebar}>
-            <PurchasePanel productId={p.id} price={price} demo={isDemo} />
+            <PurchasePanel productId={p.id}
+              price={price}
+              demo={isDemo}
+              internet={trafficLabel(attrs) || "По условиям тарифа"}
+              duration={hasDays ? `${days} ${daysWord(days)}` : "По условиям тарифа"}
+              coverage={coverageName}
+            />
             <section className={styles.productHowItWorks} aria-labelledby="how-heading">
               <h2 id="how-heading">Как это работает?</h2>
               <ol>

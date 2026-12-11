@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { CalendarDays, Database, Globe2, ScanLine } from "lucide-react";
 
 type PaymentMethod = "BANK_CARD" | "SBP";
 
 const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
 
-export default function PurchasePanel({ productId, price, demo = false }: { productId: string; price: string; demo?: boolean }) {
+export default function PurchasePanel({ productId, price, demo = false, internet, duration, coverage }: { productId: string; price: string; demo?: boolean; internet: string; duration: string; coverage: string }) {
   const canCheckout = checkoutEnabled && !demo;
   const [method, setMethod] = useState<PaymentMethod>("BANK_CARD");
   const [loading, setLoading] = useState(false);
@@ -49,7 +50,14 @@ export default function PurchasePanel({ productId, price, demo = false }: { prod
 
   return (
     <aside className="productBuyCard">
+      <h2 className="purchaseCardTitle">Тариф eSIM</h2>
       <div className="productBuyPrice">{price} ₽</div>
+      <ul className="purchaseFacts" aria-label="Условия тарифа">
+        <li><Database aria-hidden="true" /><span>Объём интернета: <strong>{internet}</strong></span></li>
+        <li><CalendarDays aria-hidden="true" /><span>Срок действия: <strong>{duration}</strong></span></li>
+        <li><Globe2 aria-hidden="true" /><span>Направление: <strong>{coverage}</strong></span></li>
+        <li><ScanLine aria-hidden="true" /><span>Установка: <strong>по инструкции</strong></span></li>
+      </ul>
       {canCheckout ? (
         <>
           <p className="productBuyNote">Выберите удобный способ оплаты</p>
