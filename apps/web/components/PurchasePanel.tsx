@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CalendarDays, Database, Globe2, ScanLine } from "lucide-react";
+import { CalendarDays, Database, Globe2, Heart, ScanLine } from "lucide-react";
 
 type PaymentMethod = "BANK_CARD" | "SBP";
 
@@ -87,6 +87,10 @@ export default function PurchasePanel({ productId, price, demo = false, internet
           </p>
         </>
       )}
+      <div className="productFavorite" aria-label="Тариф можно добавить в избранное">
+        <Heart aria-hidden="true" />
+        <span>В избранное</span>
+      </div>
     </aside>
   );
 }

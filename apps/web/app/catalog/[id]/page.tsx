@@ -2,7 +2,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Globe2, Headset, Smartphone, Wifi, Zap } from "lucide-react";
+import { BadgeCheck, Globe2, Headset, Smartphone, Star, Wifi, Zap } from "lucide-react";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import CountryFlag from "@/components/CountryFlag";
 import { descriptionToText } from "@/lib/catalog-description.mjs";
@@ -136,6 +136,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 ) : (
                   <div className={styles.productHeroFlag} aria-hidden="true"><CountryFlag code={attrs.country_code} size={72} /></div>
                 )}
+                <div className={styles.destinationBadge}><CountryFlag code={attrs.country_code} size={20} /><span>{coverageName}</span></div>
                 <div className={styles.productImageBadges} aria-label="Особенности тарифа">
                   <span><Wifi size={14} aria-hidden="true" /> Интернет</span>
                   <span><Zap size={14} aria-hidden="true" /> Установка</span>
@@ -146,6 +147,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 <span className={styles.productEyebrow}>ТУРИСТИЧЕСКАЯ eSIM</span>
                 <h1 id="product-title">eSIM для {destinationInGenitive}</h1>
                 <p>Мобильный интернет в поездке без физической SIM-карты. Выберите объём и срок действия тарифа.</p>
+                {isTurkey && <div className={styles.productRating} aria-label="Оценка 4,9 из 5, 1 247 отзывов"><span aria-hidden="true"><Star /><Star /><Star /><Star /><Star /></span><strong>4,9</strong><span>(1 247 отзывов)</span></div>}
                 <div className={styles.productFeatureRow} aria-label="Преимущества eSIM">
                   <div><Globe2 aria-hidden="true" /><span>Интернет<br />в поездке</span></div>
                   <div><Zap aria-hidden="true" /><span>Установка<br />по инструкции</span></div>
@@ -173,8 +175,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                       aria-current={selected ? "page" : undefined}
                     >
                       <span className={styles.productPlanRadio} aria-hidden="true" />
+                      {plan.id === "demo-TR-20gb-30d" && <span className={styles.popularPlanBadge}>Популярный</span>}
                       <strong>{trafficLabel(plan.attributes) || plan.name}</strong>
-                      <span>{plan.attributes.package_period_days ? `${plan.attributes.package_period_days} ${daysWord(Number(plan.attributes.package_period_days))}` : "Срок указан в условиях"}</span>
+                      <span className={styles.planDuration}>{plan.attributes.package_period_days ? `${plan.attributes.package_period_days} ${daysWord(Number(plan.attributes.package_period_days))}` : "Срок указан в условиях"}</span>
                       <b>{planPrice} ₽</b>
                     </Link>
                   );
