@@ -55,6 +55,29 @@ const DESTINATION_COVERS: Record<string, string> = {
   CA: "/images/catalog/CA.png",
 };
 
+function DestinationCover({ code, name }: { code?: string; name: string }) {
+  const countryCode = code?.split(",")[0]?.trim().toUpperCase() || "";
+  const localCover = DESTINATION_COVERS[countryCode];
+  const [imageFailed, setImageFailed] = useState(false);
+  const coverSrc = localCover || (!imageFailed && countryCode ? `/api/catalog/country-image?code=${encodeURIComponent(countryCode)}` : null);
+
+  if (!coverSrc) {
+    return <div className={styles.planCoverFallback} aria-hidden="true"><CountryFlag code={countryCode} size={54} /></div>;
+  }
+
+  return (
+    <Image
+      src={coverSrc}
+      alt=""
+      fill
+      unoptimized={!localCover}
+      sizes="(max-width: 520px) 50vw, (max-width: 820px) 33vw, (max-width: 1100px) 25vw, 20vw"
+      onError={() => setImageFailed(true)}
+      aria-label={`${name} — фотография направления`}
+    />
+  );
+}
+
 type CatalogMeta = {
   total?: number;
   catalogTotal?: number;
@@ -426,9 +449,7 @@ export default function CatalogClient({
                 return (
                   <article key={product.id} className={styles.planCard}>
                     <div className={styles.planCover}>
-                      {DESTINATION_COVERS[product.attributes.country_code?.toUpperCase() || ""] ? (
-                        <Image src={DESTINATION_COVERS[product.attributes.country_code?.toUpperCase() || ""]} alt="" fill sizes="(max-width: 520px) 50vw, (max-width: 820px) 33vw, (max-width: 1100px) 25vw, 20vw" />
-                      ) : <div className={styles.planCoverFallback} aria-hidden="true"><CountryFlag code={product.attributes.country_code} size={54} /></div>}
+                      <DestinationCover code={product.attributes.country_code} name={countryName} />
                     </div>
                     <div className={styles.planCardBody}>
                       <div className={styles.planTitle}><CountryFlag code={product.attributes.country_code} size={22} /><strong title={countryName}>{countryName}</strong></div>
@@ -495,18 +516,7 @@ export default function CatalogClient({
             return (
               <article key={p.id} className={styles.planCard}>
                 <div className={styles.planCover}>
-                  {DESTINATION_COVERS[p.attributes?.country_code?.split(",")[0]?.trim().toUpperCase() || ""] ? (
-                    <Image
-                      src={DESTINATION_COVERS[p.attributes?.country_code?.split(",")[0]?.trim().toUpperCase() || ""]}
-                      alt=""
-                      fill
-                      sizes="(max-width: 520px) 50vw, (max-width: 820px) 33vw, (max-width: 1100px) 25vw, 20vw"
-                    />
-                  ) : (
-                    <div className={styles.planCoverFallback} aria-hidden="true">
-                      <CountryFlag code={p.attributes?.country_code} size={54} />
-                    </div>
-                  )}
+                  <DestinationCover code={p.attributes?.country_code} name={countryName} />
                 </div>
                 <div className={styles.planCardBody}>
                   <div className={styles.planTitle}>
