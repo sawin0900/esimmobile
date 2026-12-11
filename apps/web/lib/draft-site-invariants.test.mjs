@@ -70,8 +70,29 @@ test("header reflects the authenticated session instead of always showing login 
   assert.match(header, /onClick=\{logout\}/);
 });
 
+test("regional navigation preserves region scope and support links to contacts", async () => {
+  const [header, catalogPage, catalogClient] = await Promise.all([
+    source("../components/Header.tsx"),
+    source("../app/catalog/page.tsx"),
+    source("../components/CatalogClient.tsx"),
+  ]);
+
+  assert.equal((header.match(/href="\/catalog\?scope=region"/g) ?? []).length, 2);
+  assert.match(header, /href="\/contacts" onClick=\{close\}>Поддержка<\/Link>/);
+  assert.doesNotMatch(header, /href="\/#trust"/);
+  assert.match(catalogPage, /params\.scope === "region"/);
+  assert.match(catalogPage, /scope: initialScope/);
+  assert.match(catalogClient, /initialScope\?: "all" \| "country" \| "region"/);
+  assert.match(catalogClient, /useState<"all" \| "country" \| "region">\(initialScope\)/);
+});
+
+test("mobile home header hides secondary controls to prevent overflow", async () => {
+  const styles = await source("../components/header-ui.module.css");
+  assert.match(styles, /@media \(max-width: 520px\)[\s\S]*?\.homeHeader \.headerIconLink,[\s\S]*?\.homeHeader \.localeControl \{\s*display: none;/);
+});
+
 test("homepage links the device compatibility prompt to the existing directory", async () => {
-  const homepage = await source("../app/page.tsx");
+  const homepage = await source("../components/HomeExperience.tsx");
   assert.match(homepage, /Подойдёт ли ваше устройство\?/);
   assert.match(homepage, /Найдите модель в списке и проверьте особенности её версии перед покупкой\./);
   assert.match(homepage, /href="\/compatible-devices-esim"/);

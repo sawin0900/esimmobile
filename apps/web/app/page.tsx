@@ -1,155 +1,46 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import HeroCarousel from "@/components/HeroCarousel";
-import DestinationCarousel, { Destination } from "@/components/DestinationCarousel";
-import DeviceCompatibilityLauncher from "@/components/DeviceCompatibilityLauncher";
+import HomeExperience from "@/components/HomeExperience";
+import { loadCatalog } from "@/lib/catalog-loader.mjs";
+import { buildCatalogUrl } from "@/lib/catalog-query.mjs";
+import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
 import { filterHomeDestinations } from "@/lib/home-destinations.mjs";
-import Link from "next/link";
-import { Wifi, Wallet, Zap, Headphones } from "lucide-react";
-import styles from "./home-ui.module.css";
+import type { Product } from "@/components/CatalogClient";
 
-const benefits = [
-  { title: "Направления поездок", text: "Выбирайте страну или регион и переходите к доступным предложениям.", icon: Wifi },
-  { title: "Сравнение тарифов", text: "Изучайте объём интернета, срок действия и особенности пакета.", icon: Wallet },
-  { title: "Понятные условия", text: "Открывайте карточку тарифа, чтобы увидеть дополнительные сведения.", icon: Zap },
-  { title: "Личный кабинет", text: "Войдите или зарегистрируйтесь для доступа к профилю.", icon: Headphones },
-];
+export const metadata: Metadata = {
+  title: "eSIM для путешествий по миру",
+  description: "Сравните доступные туристические eSIM по направлениям, объёму интернета, сроку действия и цене. Каталог работает в ознакомительном режиме.",
+  alternates: { canonical: "/" },
+};
 
-async function getAvailableDestinations(): Promise<Destination[]> {
+type HomeCatalog = {
+  products: Product[];
+  destinations: ReturnType<typeof filterHomeDestinations>;
+};
+
+async function getHomeCatalog(): Promise<HomeCatalog> {
   try {
-    const response = await fetch("http://127.0.0.1:3001/api/catalog/products", { cache: "no-store" });
-    if (!response.ok) return [];
-    const data = await response.json();
-    return filterHomeDestinations(data?.popularDestinationCodes);
+    const data = await loadCatalog<Product>(
+      fetch,
+      buildCatalogUrl("http://127.0.0.1:3001/api/catalog/products", { page: 1, limit: 100, sort: "price-asc" }),
+    );
+    const products = data.items.filter(isDisplayableCatalogProduct);
+    return {
+      products,
+      destinations: filterHomeDestinations(data.meta?.popularDestinationCodes),
+    };
   } catch {
-    return [];
+    return { products: [], destinations: [] };
   }
 }
 
 export default async function Home() {
-  const availableDestinations = await getAvailableDestinations();
+  const { products, destinations } = await getHomeCatalog();
+
   return (
     <>
-      <Header />
-      <main className="pageMain">
-        <HeroCarousel />
-
-        <section className="destinationsSection">
-          <div className="sectionHeading">
-            <div><span className="sectionKicker">Популярные направления</span><h2>Куда летите дальше?</h2></div>
-            <Link href="/catalog">Все страны <span>→</span></Link>
-          </div>
-          <DestinationCarousel destinations={availableDestinations} />
-        </section>
-
-        <section className="deviceCheckSection" aria-labelledby="device-check-title">
-          <div>
-            <span className="sectionKicker">Совместимость eSIM</span>
-            <h2 id="device-check-title">Подойдёт ли ваше устройство?</h2>
-            <p>Найдите модель в списке и проверьте особенности её версии перед покупкой.</p>
-          </div>
-          <Link href="/compatible-devices-esim" className="deviceCheckLink">
-            Проверить устройство <span aria-hidden="true">→</span>
-          </Link>
-        </section>
-
-        <section className="benefitsSection">
-          <div className="sectionHeading">
-            <div><span className="sectionKicker">Возможности каталога</span><h2>Всё важное о тарифах — в одном месте</h2></div>
-          </div>
-          <div className="benefitsGrid">
-            {benefits.map((benefit) => {
-              const Icon = benefit.icon;
-              return (
-                <article key={benefit.title}>
-                  <div className="benefitIcon"><Icon size={28} strokeWidth={1.5} /></div>
-                  <h3>{benefit.title}</h3>
-                  <p>{benefit.text}</p>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="guideSection" aria-labelledby="esim-guide-title">
-          <div className="guideIntro">
-            <span className="sectionKicker">Коротко об eSIM</span>
-            <h2 id="esim-guide-title">Интернет в поездке начинается с подготовки</h2>
-            <p>eSIM — это встроенный цифровой модуль SIM-карты. Совместимый смартфон может использовать мобильный тариф без физической SIM-карты.</p>
-          </div>
-          <div className="guideGrid">
-            <article><span className="guideNumber">01</span><h3>Проверьте устройство</h3><p>Уточните поддержку eSIM для точной модели и региона покупки телефона. У разных версий одной модели возможности могут отличаться.</p></article>
-            <article><span className="guideNumber">02</span><h3>Проверьте блокировку</h3><p>Для использования тарифа другого оператора устройство должно поддерживать нужные сети и не иметь ограничений оператора.</p></article>
-            <article><span className="guideNumber">03</span><h3>Изучите покрытие</h3><p>Проверьте страну или регион действия, срок тарифа, объём данных и ограничения скорости в описании конкретного предложения.</p></article>
-            <article><span className="guideNumber">04</span><h3>Подготовьтесь заранее</h3><p>Перед поездкой сохраните инструкции оператора и убедитесь, что у вас есть доступ к Wi-Fi для настройки eSIM.</p></article>
-          </div>
-          <p className="guideDisclaimer">Важно: совместимость, покрытие, активация и условия использования зависят от устройства и конкретного тарифа. Проверяйте сведения у производителя и поставщика.</p>
-        </section>
-
-        <section className="howSection" id="how">
-          <div className="howIntro">
-            <span className="sectionKicker">Навигация по сайту</span>
-            <h2>Выберите направление и изучите условия</h2>
-            <p>Сайт находится в разработке: каталог доступен для ознакомления, оформление и оплата отключены.</p>
-            <Link href="/catalog" className="primaryLink">Открыть каталог</Link>
-          </div>
-          <div className="howSteps">
-            {[
-              ["1", "Откройте каталог", "Посмотрите доступные направления и товары."],
-              ["2", "Сравните параметры", "Изучите данные о покрытии, объёме и сроке."],
-              ["3", "Покупки отключены", "Оформить заказ и оплатить тариф сейчас нельзя."],
-              ["4", "Документы в работе", "Условия не опубликованы: страницы остаются черновиками."],
-            ].map(([number, title, text]) => (
-              <article key={number}>
-                <span>{number}</span>
-                <div><h3>{title}</h3><p>{text}</p></div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <DeviceCompatibilityLauncher />
-
-        <section className={styles.faq} aria-labelledby="faq-title">
-          <div className={styles.heading}>
-            <span className="sectionKicker">Ответы на вопросы</span>
-            <h2 id="faq-title">Что важно знать об eSIM</h2>
-            <p>Короткие ответы помогут подготовиться к поездке и разобраться в параметрах тарифов.</p>
-          </div>
-          <div className={styles.list}>
-            <details className={styles.item}>
-              <summary>Что такое eSIM?</summary>
-              <p>Это цифровой профиль мобильного оператора, который можно установить на совместимое устройство без физической SIM-карты.</p>
-            </details>
-            <details className={styles.item}>
-              <summary>Как проверить, поддерживает ли телефон eSIM?</summary>
-              <p>Проверьте точную модель и регион устройства на сайте производителя или в настройках телефона. Поддержка может отличаться у разных версий одной модели.</p>
-            </details>
-            <details className={styles.item}>
-              <summary>На что смотреть при выборе тарифа?</summary>
-              <p>Проверьте список стран и сетей, объём данных, срок действия, ограничения скорости и условия начала действия тарифа.</p>
-            </details>
-            <details className={styles.item}>
-              <summary>Можно ли уже заказать и оплатить eSIM на сайте?</summary>
-              <p>Пока нет. Сайт находится в разработке: каталог доступен для ознакомления, оформление заказов и оплата отключены.</p>
-            </details>
-            <details className={styles.item}>
-              <summary>Когда активируется установленная eSIM?</summary>
-              <p>Это зависит от условий конкретного тарифа и оператора. Перед установкой изучите инструкцию и правила активации поставщика.</p>
-            </details>
-          </div>
-        </section>
-
-        <section className="trustSection" id="trust">
-          <div>
-            <span className="sectionKicker">Мы на связи</span>
-            <h2>Остались вопросы?</h2>
-          </div>
-          <p>Напишите нам по адресу support@esimmobile.ru. Обратите внимание: сайт пока работает в ознакомительном режиме, покупки недоступны.</p>
-          <Link href="/contacts">Контакты проекта</Link>
-        </section>
-      </main>
-      <Footer />
+      <Header variant="home" />
+      <HomeExperience destinations={destinations} products={products} />
     </>
   );
 }

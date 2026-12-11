@@ -97,12 +97,14 @@ export default function CatalogClient({
   meta,
   initialQuery = "",
   initialCountry = "",
+  initialScope = "all",
   initialStatus = "success",
 }: {
   products: Product[];
   meta?: CatalogMeta;
   initialQuery?: string;
   initialCountry?: string;
+  initialScope?: "all" | "country" | "region";
   initialStatus?: "success" | "error";
 }) {
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(products);
@@ -111,7 +113,7 @@ export default function CatalogClient({
   const [isRetrying, setIsRetrying] = useState(false);
   const [q, setQ] = useState(initialQuery);
   const [country, setCountry] = useState(initialCountry.toUpperCase());
-  const [scope, setScope] = useState<"all" | "country" | "region">("all");
+  const [scope, setScope] = useState<"all" | "country" | "region">(initialScope);
   const [type, setType] = useState<"all" | "normal" | "unlimited">("all");
   const [sort, setSort] = useState<"price-asc" | "price-desc" | "gb-desc" | "days-desc">("price-asc");
   const [minGb, setMinGb] = useState("");

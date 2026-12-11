@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown, Search, ShoppingCart, UserRound, Wifi } from "lucide-react";
 import styles from "./header-ui.module.css";
 
 type HeaderUser = { id: string; email: string; name: string | null };
 
-export default function Header() {
+export default function Header({ variant = "default" }: { variant?: "default" | "home" }) {
+  const isHome = variant === "home";
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<HeaderUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -60,32 +62,56 @@ export default function Header() {
   const close = () => setOpen(false);
 
   return (
-    <header className="siteHeader">
+    <header className={isHome ? `siteHeader ${styles.homeHeader}` : "siteHeader"}>
       <div className="headerInner">
         <Link href="/" className="brand" aria-label="eSIM Mobile">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="headerLogo" src="/logo-esim-mobile.webp" alt="eSIM Mobile" width={600} height={338} />
+          <span className={styles.brandMark}><Wifi aria-hidden="true" /></span>
+          <span className={styles.brandName}><strong>eSIM</strong><small>MOBILE</small></span>
         </Link>
         <nav id="site-navigation" className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
-          <Link href="/catalog" onClick={close}>Каталог</Link>
-          <Link href="/#how" onClick={close}>Как выбрать тариф</Link>
-          <Link href="/#trust" onClick={close}>Поддержка</Link>
-          <Link href="/terms" onClick={close}>Документы</Link>
-          <Link href="/contacts" onClick={close}>Контакты</Link>
-          <Link href="/account" className="mobileAccountLink" onClick={close}>Личный кабинет</Link>
+          {isHome ? (
+            <>
+              <Link href="/catalog" onClick={close}>Страны <ChevronDown aria-hidden="true" /></Link>
+              <Link href="/catalog?scope=region" onClick={close}>Региональные eSIM <ChevronDown aria-hidden="true" /></Link>
+              <Link href="/catalog?q=global" onClick={close}>Глобальная eSIM</Link>
+              <Link href="/#how" onClick={close}>Как это работает</Link>
+              <Link href="/contacts" onClick={close}>Поддержка</Link>
+            </>
+          ) : (
+            <>
+              <Link href="/catalog" onClick={close}>Каталог</Link>
+              <Link href="/#how" onClick={close}>Как выбрать тариф</Link>
+              <Link href="/contacts" onClick={close}>Поддержка</Link>
+              <Link href="/terms" onClick={close}>Документы</Link>
+              <Link href="/contacts" onClick={close}>Контакты</Link>
+              <Link href="/account" className="mobileAccountLink" onClick={close}>Личный кабинет</Link>
+            </>
+          )}
         </nav>
         <div className="headerActions">
+          {isHome && (
+            <>
+              <Link href="/catalog" className={styles.headerIconLink} aria-label="Поиск направлений"><Search aria-hidden="true" /></Link>
+              <span className={styles.localeControl} aria-label="Язык: русский">
+                <span>Русский</span><ChevronDown aria-hidden="true" />
+              </span>
+              <span className={styles.localeControl} aria-label="Валюта: российский рубль">
+                <span>RUB (₽)</span><ChevronDown aria-hidden="true" />
+              </span>
+            </>
+          )}
           {authChecked && (user ? (
             <>
-              <Link href="/account" className="loginLink">Личный кабинет</Link>
+              <Link href="/account" className="loginLink">{isHome && <UserRound aria-hidden="true" />} Личный кабинет</Link>
               <button type="button" className="registerLink" onClick={logout}>Выйти</button>
             </>
           ) : (
             <>
-              <Link href="/login" className="loginLink">Войти</Link>
+              <Link href="/login" className="loginLink">{isHome && <UserRound aria-hidden="true" />} Войти</Link>
               <Link href="/register" className="registerLink">Регистрация</Link>
             </>
           ))}
+          {isHome && <Link href="/catalog" className={styles.headerIconLink} aria-label="Открыть каталог eSIM"><ShoppingCart aria-hidden="true" /></Link>}
           <button className="menuButton" type="button" aria-label={open ? "Закрыть меню" : "Открыть меню"} aria-controls="site-navigation" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span /><span />
           </button>
@@ -93,16 +119,29 @@ export default function Header() {
       </div>
 
       {open && (
-        <div className={styles.drawer} onClick={close}>
+        <div className={`${styles.drawer} ${isHome ? styles.homeDrawer : ""}`} onClick={close}>
           <div className={styles.panel} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Меню">
             <button type="button" className={styles.close} onClick={close} aria-label="Закрыть">×</button>
             <nav className={styles.nav}>
-              <Link href="/catalog" onClick={close}>Каталог</Link>
-              <Link href="/compatible-devices-esim" onClick={close}>Совместимость</Link>
-              <Link href="/how-to-install-esim" onClick={close}>Как установить</Link>
-              <Link href="/faq" onClick={close}>Вопросы</Link>
-              <Link href="/contacts" onClick={close}>Контакты</Link>
-              <Link href="/terms" onClick={close}>Документы</Link>
+              {isHome ? (
+                <>
+                  <Link href="/catalog" onClick={close}>Страны</Link>
+                  <Link href="/catalog?scope=region" onClick={close}>Региональные eSIM</Link>
+                  <Link href="/catalog?q=global" onClick={close}>Глобальная eSIM</Link>
+                  <Link href="/#how" onClick={close}>Как это работает</Link>
+                  <Link href="/contacts" onClick={close}>Поддержка</Link>
+                  <Link href="/faq" onClick={close}>Частые вопросы</Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/catalog" onClick={close}>Каталог</Link>
+                  <Link href="/compatible-devices-esim" onClick={close}>Совместимость</Link>
+                  <Link href="/how-to-install-esim" onClick={close}>Как установить</Link>
+                  <Link href="/faq" onClick={close}>Вопросы</Link>
+                  <Link href="/contacts" onClick={close}>Контакты</Link>
+                  <Link href="/terms" onClick={close}>Документы</Link>
+                </>
+              )}
             </nav>
             <div className={styles.actions}>
               {user ? (
