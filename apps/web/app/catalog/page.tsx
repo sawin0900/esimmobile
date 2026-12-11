@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/catalog" },
 };
 
-async function load(query: { q?: string; country?: string }) {
+async function load(query: { q?: string; country?: string; scope?: "all" | "country" | "region" }) {
   try {
     const data = await loadCatalog<Product>(
       fetch,
@@ -30,12 +30,13 @@ async function load(query: { q?: string; country?: string }) {
 export default async function CatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; country?: string }>;
+  searchParams: Promise<{ q?: string; country?: string; scope?: string }>;
 }) {
   const params = await searchParams;
   const initialQuery = typeof params.q === "string" ? params.q : "";
   const initialCountry = typeof params.country === "string" ? params.country.toUpperCase() : "";
-  const { products, meta, status } = await load({ q: initialQuery, country: initialCountry });
+  const initialScope = params.scope === "region" || params.scope === "country" ? params.scope : "all";
+  const { products, meta, status } = await load({ q: initialQuery, country: initialCountry, scope: initialScope });
   return (
     <>
       <Header />
@@ -53,6 +54,7 @@ export default async function CatalogPage({
             meta={meta || undefined}
             initialQuery={initialQuery}
             initialCountry={initialCountry}
+            initialScope={initialScope}
             initialStatus={status}
           />
         </div>

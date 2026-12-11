@@ -57,7 +57,7 @@
   text-decoration: none;
   font-weight: 800;
 }
-.primary { color: #fff; background: linear-gradient(135deg, #6a54e0, #4f38c8); }
+.primary { color: #fff; background: #0878f9; }
 .ghost { border: 1px solid #e6e3f2; color: #252341; background: #fff; }
 .logout {
   min-height: 48px;
@@ -75,24 +75,38 @@
   }
 }
 
+.brandMark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  color: #fff;
+  background: #0878f9;
+}
+.brandMark svg { width: 21px; height: 21px; stroke-width: 2.2; }
+.brandName { display: flex; flex-direction: column; gap: 2px; color: #10263d; line-height: 1; }
+.brandName strong { font-size: 17px; font-weight: 850; letter-spacing: -.045em; }
+.brandName small { color: #5c6a78; font-size: 8px; font-weight: 800; letter-spacing: .19em; }
 .homeHeader {
-  height: 58px !important;
-  width: calc(100% - 28px);
+  height: 62px !important;
+  width: calc(100% - 36px);
   max-width: 1440px;
-  margin: 12px auto 0;
-  border: 1px solid rgba(183, 205, 236, .9);
-  border-radius: 28px 28px 0 0;
-  background: rgba(255,255,255,.99) !important;
-  box-shadow: 0 0 0 3px rgba(7, 27, 69, .68), 0 0 24px rgba(93, 153, 238, .16);
+  margin: 14px auto 0;
+  border: 1px solid #dce4ea;
+  border-radius: 18px;
+  background: #fff !important;
+  box-shadow: 0 5px 18px rgba(8, 26, 67, .07);
 }
 .homeHeader :global(.headerInner) {
-  height: 58px;
+  height: 62px;
   max-width: 1440px;
-  grid-template-columns: 190px minmax(0, 1fr) auto;
+  grid-template-columns: 170px minmax(0, 1fr) auto;
   gap: 12px;
   padding: 0 4.5%;
 }
-.homeHeader :global(.headerLogo) { width: 154px; height: 46px; object-position: center 43%; }
+.homeHeader :global(.brand) { color: #10263d; }
 .homeHeader :global(.mainNav) { gap: clamp(10px, 1.6vw, 23px); }
 .homeHeader :global(.mainNav a) { display: inline-flex; align-items: center; gap: 3px; color: #081a43; font-size: 11px; font-weight: 750; white-space: nowrap; }
 .homeHeader :global(.mainNav a svg) { width: 11px; height: 11px; stroke-width: 2.5; }
@@ -112,14 +126,13 @@
 .homeHeader :global(.menuButton) { display: none; width: 36px; height: 36px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid rgba(7, 27, 69, .12); border-radius: 9px; background: #fff; cursor: pointer; }
 .homeHeader :global(.menuButton span) { width: 17px; height: 2px; border-radius: 2px; background: #081a43; }
 .homeDrawer .panel { border-radius: 0; background: #fff; }
-.homeDrawer .close { color: #081a43; background: #eaf3ff; }
-.homeDrawer .nav a:hover { color: #0878f9; background: #eaf3ff; }
+.homeDrawer .close { color: #10263d; background: #e9eef2; }
+.homeDrawer .nav a:hover { color: #0878f9; background: #e9eef2; }
 .homeDrawer .primary { background: #0878f9; }
 .homeDrawer .ghost { color: #081a43; }
 
 @media (max-width: 1100px) {
   .homeHeader :global(.headerInner) { padding-right: 3%; padding-left: 3%; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 9px; }
-  .homeHeader :global(.headerLogo) { width: 150px; }
   .homeHeader :global(.mainNav) { gap: 10px; }
   .homeHeader :global(.mainNav a) { font-size: 10px; }
 }
@@ -133,8 +146,9 @@
 
 @media (max-width: 520px) {
   .homeHeader :global(.headerInner) { padding-right: 16px; padding-left: 16px; }
-  .homeHeader :global(.headerLogo) { width: 142px; }
   .homeHeader :global(.headerActions) { gap: 7px; }
+  .homeHeader .headerIconLink,
+  .homeHeader .localeControl { display: none; }
   .homeCurrency { font-size: 12px; }
   .homeCurrency span { font-size: 9px; }
   .homeHeader :global(.loginLink) { height: 33px; padding: 0 9px; font-size: 10px; }

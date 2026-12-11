@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Search, ShoppingCart, UserRound } from "lucide-react";
+import { ChevronDown, Search, ShoppingCart, UserRound, Wifi } from "lucide-react";
 import styles from "./header-ui.module.css";
 
 type HeaderUser = { id: string; email: string; name: string | null };
@@ -65,14 +65,14 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
     <header className={isHome ? `siteHeader ${styles.homeHeader}` : "siteHeader"}>
       <div className="headerInner">
         <Link href="/" className="brand" aria-label="eSIM Mobile">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="headerLogo" src="/logo-esim-mobile.webp" alt="eSIM Mobile" width={600} height={338} />
+          <span className={styles.brandMark}><Wifi aria-hidden="true" /></span>
+          <span className={styles.brandName}><strong>eSIM</strong><small>MOBILE</small></span>
         </Link>
         <nav id="site-navigation" className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
           {isHome ? (
             <>
               <Link href="/catalog" onClick={close}>Страны <ChevronDown aria-hidden="true" /></Link>
-              <Link href="/catalog?q=Европа" onClick={close}>Региональные eSIM <ChevronDown aria-hidden="true" /></Link>
+              <Link href="/catalog?scope=region" onClick={close}>Региональные eSIM <ChevronDown aria-hidden="true" /></Link>
               <Link href="/catalog?q=global" onClick={close}>Глобальная eSIM</Link>
               <Link href="/#how" onClick={close}>Как это работает</Link>
               <Link href="/contacts" onClick={close}>Поддержка</Link>
@@ -81,7 +81,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
             <>
               <Link href="/catalog" onClick={close}>Каталог</Link>
               <Link href="/#how" onClick={close}>Как выбрать тариф</Link>
-              <Link href="/#trust" onClick={close}>Поддержка</Link>
+              <Link href="/contacts" onClick={close}>Поддержка</Link>
               <Link href="/terms" onClick={close}>Документы</Link>
               <Link href="/contacts" onClick={close}>Контакты</Link>
               <Link href="/account" className="mobileAccountLink" onClick={close}>Личный кабинет</Link>
@@ -126,7 +126,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
               {isHome ? (
                 <>
                   <Link href="/catalog" onClick={close}>Страны</Link>
-                  <Link href="/catalog?q=Европа" onClick={close}>Региональные eSIM</Link>
+                  <Link href="/catalog?scope=region" onClick={close}>Региональные eSIM</Link>
                   <Link href="/catalog?q=global" onClick={close}>Глобальная eSIM</Link>
                   <Link href="/#how" onClick={close}>Как это работает</Link>
                   <Link href="/contacts" onClick={close}>Поддержка</Link>
