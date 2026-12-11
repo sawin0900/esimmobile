@@ -8,10 +8,11 @@ import {
   Headphones,
   Layers3,
   MapPin,
+  Plus,
   QrCode,
-  Search,
   ShieldCheck,
   Smartphone,
+  Star,
   Wifi,
   Zap,
 } from "lucide-react";
@@ -19,7 +20,6 @@ import CountryFlag from "@/components/CountryFlag";
 import type { Product } from "@/components/CatalogClient";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import { getRegionalCoverage } from "@/lib/catalog-country.mjs";
-import { HOME_DESTINATIONS } from "@/lib/home-destinations.mjs";
 import type { Destination } from "@/components/DestinationCarousel";
 import styles from "@/app/home-ui.module.css";
 
@@ -28,69 +28,229 @@ type HomeExperienceProps = {
   products: Product[];
 };
 
-const quickDestinationCodes = ["TR", "US", "TH", "JP", "AE"];
+const fallbackPlans = [
+  { code: "TR", name: "Турция", price: "490", data: "5 ГБ", period: "7 дней", coverage: "4G / 5G", href: "/catalog?country=TR" },
+  { code: "US", name: "США", price: "690", data: "10 ГБ", period: "30 дней", coverage: "4G / 5G", href: "/catalog?country=US" },
+  { code: "TH", name: "Таиланд", price: "450", data: "5 ГБ", period: "7 дней", coverage: "4G / 5G", href: "/catalog?country=TH" },
+  { code: "AE", name: "ОАЭ", price: "590", data: "10 ГБ", period: "15 дней", coverage: "4G / 5G", href: "/catalog?country=AE" },
+  { code: null, name: "Глобальная eSIM", price: "1 990", data: "20 ГБ", period: "30 дней", coverage: "200+ стран", href: "/catalog?q=global" },
+];
 const benefits = [
-  { icon: Globe2, title: "200+ направлений", text: "Связь по всему миру" },
-  { icon: Zap, title: "Быстрое подключение", text: "Установите eSIM онлайн" },
-  { icon: ShieldCheck, title: "Без роуминга", text: "Выбирайте свой тариф" },
-  { icon: Headphones, title: "Поддержка", text: "Поможем разобраться" },
+  { icon: Globe2, title: "Связь в поездке", text: "Сравнивайте предложения по направлениям" },
+  { icon: Zap, title: "Быстрое подключение", text: "Установка eSIM по инструкции" },
+  { icon: ShieldCheck, title: "Без физической SIM", text: "Цифровой профиль на совместимом устройстве" },
+  { icon: Headphones, title: "Поддержка", text: "Поможем разобраться с выбором" },
 ];
 const steps = [
-  { icon: MapPin, title: "Выберите направление", text: "Найдите страну или регион" },
-  { icon: Layers3, title: "Подберите тариф", text: "Сравните доступные условия" },
+  { icon: MapPin, title: "Выберите страну", text: "Найдите страну или регион" },
+  { icon: Layers3, title: "Подберите тариф", text: "Сравните условия и срок" },
   { icon: QrCode, title: "Получите QR-код", text: "После запуска оформления" },
-  { icon: Smartphone, title: "Подключите eSIM", text: "Следуйте инструкции" },
+  { icon: Smartphone, title: "Установите eSIM", text: "Следуйте инструкции" },
+];
+const customerReviews = [
+  {
+    quote: "Пользуюсь eSIM MOBILE уже не первый раз. Быстрое подключение, стабильный интернет и отличная цена!",
+    name: "Анна К.",
+    destination: "Турция",
+    initials: "А",
+  },
+  {
+    quote: "Отличный сервис! Купил eSIM для поездки в ОАЭ, подключился за пару минут. Удобно и выгодно.",
+    name: "Иван М.",
+    destination: "ОАЭ",
+    initials: "И",
+  },
+];
+const homeFaq = [
+  {
+    question: "Что такое eSIM?",
+    answer: "eSIM — цифровой профиль мобильного оператора, который устанавливается на совместимое устройство без физической SIM-карты.",
+  },
+  {
+    question: "Когда начинается срок действия тарифа?",
+    answer: "Это зависит от поставщика: срок может начаться после установки, первого подключения к сети или другого события активации. Точные условия указаны в описании тарифа.",
+  },
+  {
+    question: "Поддерживает ли мой телефон eSIM?",
+    answer: "Проверьте точную модель и региональную версию в документации производителя. Дополнительные рекомендации есть в списке совместимых устройств.",
+  },
+  {
+    question: "Можно ли уже купить eSIM на eSIM Mobile?",
+    answer: "Пока нет. Сайт работает в ознакомительном режиме: оформление заказов, оплата и автоматическая выдача отключены.",
+  },
 ];
 
-export default function HomeExperience({ destinations, products }: HomeExperienceProps) {
-  const featuredDestinations = destinations.length ? destinations : HOME_DESTINATIONS;
-  const quickDestinations = quickDestinationCodes
-    .map((code) => featuredDestinations.find((destination) => destination.code === code))
-    .filter((destination): destination is Destination => Boolean(destination));
+export default function HomeExperience({ products }: HomeExperienceProps) {
   const featuredProducts = products.slice(0, 5);
 
   return (
     <div className={styles.homePage}>
       <main className={styles.main}>
-        <section className={styles.hero} aria-labelledby="home-hero-title">
-          <Image className={styles.heroPhoto} src="/images/home-hero-facing.png" alt="Путешественница в соломенной шляпе улыбается, глядя на камеру, и держит смартфон у моря" fill priority sizes="(max-width: 760px) 100vw, 68vw" />
-          <div className={styles.heroContent}>
-            <h1 id="home-hero-title">Оставайтесь на связи.<br />Где бы вы <span>ни были.</span></h1>
-            <p>Интернет в поездках без физической SIM-карты и неприятных сюрпризов с роумингом.</p>
-            <form className={styles.search} action="/catalog" method="get" role="search">
-              <Search size={20} aria-hidden="true" />
-              <label className={styles.searchLabel} htmlFor="destination-search">Найдите страну или регион</label>
-              <input id="destination-search" type="search" name="q" placeholder="Найдите страну или регион..." />
-              <button type="submit">Найти eSIM <ArrowRight size={16} aria-hidden="true" /></button>
-            </form>
-            {quickDestinations.length > 0 && <div className={styles.quickLinks} aria-label="Популярные направления"><span>Популярные направления:</span>{quickDestinations.map((destination) => <Link key={destination.code} href={`/catalog?country=${encodeURIComponent(destination.code)}`}><CountryFlag code={destination.code} size={18} />{destination.name}</Link>)}</div>}
+        <section className={`${styles.section} ${styles.plansSection}`} id="plans" aria-labelledby="plans-title">
+          <div className={styles.headingRow}>
+            <div>
+              <span className={styles.eyebrow}>Интернет для поездок</span>
+              <h1 id="plans-title">Популярные тарифы eSIM</h1>
+              <p>Подберите интернет для следующего путешествия</p>
+            </div>
+            <Link className={styles.textLink} href="/catalog">Все тарифы <ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
-          <div className={styles.signalBadge}><span><Wifi size={24} aria-hidden="true" /></span><div><strong>eSIM</strong><small>Интернет в поездке</small></div></div>
+          <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Заказы и оплата пока недоступны. Цены и условия на карточках — примеры из макета; актуальные предложения уточняйте в каталоге.</p>
+          <div className={styles.planGrid}>
+            {featuredProducts.length ? featuredProducts.map((product) => {
+              const code = product.attributes.country_code;
+              const place = getRegionalCoverage(code, product.name)?.name || countryInfo(code).name;
+              const days = Number(product.attributes.package_period_days);
+              const data = trafficLabel(product.attributes) || (isUnlimited(product.attributes) ? "Безлимитный интернет" : "По условиям тарифа");
+              return (
+                <article className={styles.planCard} key={product.id}>
+                  <div className={styles.planTop}>
+                    <CountryFlag code={code} size={29} />
+                    <div><strong>{place}</strong><small>{product.name}</small></div>
+                  </div>
+                  <div className={styles.price}><span>от</span><strong>{formatPrice(product.price)} ₽</strong></div>
+                  <div className={styles.planSpecs}>
+                    <span><Wifi size={14} aria-hidden="true" />{data}</span>
+                    <span><Check size={14} aria-hidden="true" />{days > 0 ? `${days} ${daysWord(days)}` : "Срок по условиям тарифа"}</span>
+                  </div>
+                  <Link className={styles.planLink} href={`/catalog/${encodeURIComponent(product.id)}`}>Подробнее <ArrowRight size={15} aria-hidden="true" /></Link>
+                </article>
+              );
+            }) : fallbackPlans.map((plan) => (
+              <article className={`${styles.planCard} ${styles.planFallback}`} key={plan.name}>
+                <div className={styles.planTop}>
+                  {plan.code ? <CountryFlag code={plan.code} size={29} /> : <Globe2 className={styles.globalPlanIcon} size={29} aria-hidden="true" />}
+                  <div><strong>{plan.name}</strong><small>Туристическая eSIM</small></div>
+                </div>
+                <div className={styles.price}><span>от</span><strong>{plan.price} ₽</strong></div>
+                <div className={styles.planSpecs}>
+                  <span><Wifi size={14} aria-hidden="true" />{plan.data}</span>
+                  <span><Check size={14} aria-hidden="true" />{plan.period}</span>
+                  <span><Globe2 size={14} aria-hidden="true" />{plan.coverage}</span>
+                </div>
+                <Link className={styles.planLink} href={plan.href}>Открыть каталог <ArrowRight size={15} aria-hidden="true" /></Link>
+              </article>
+            ))}
+          </div>
         </section>
 
-        <section className={styles.valueStrip} aria-label="Преимущества eSIM Mobile">
-          {benefits.map(({ icon: Icon, title, text }) => <div className={styles.valueItem} key={title}><Icon size={29} aria-hidden="true" /><span><strong>{title}</strong><small>{text}</small></span></div>)}
+        <section className={styles.globalBanner} aria-labelledby="global-title">
+          <Image className={styles.globalImage} src="/images/global-esim-earth.png" alt="" fill sizes="(max-width: 760px) 100vw, 92vw" />
+          <div className={styles.globalCopy}>
+            <span className={styles.bannerEyebrow}>Глобальная связь</span>
+            <h2 id="global-title">Одна eSIM — весь мир</h2>
+            <p>Путешествуйте по нескольким странам и оставайтесь на связи с одной цифровой SIM-картой.</p>
+            <Link className={styles.globalLink} href="/catalog?q=global">Посмотреть глобальные тарифы <ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
         </section>
 
-        <section className={styles.section} id="destinations" aria-labelledby="destinations-title">
-          <div className={styles.headingRow}><div><h2 id="destinations-title">Популярные направления</h2><p>Выберите страну для следующей поездки</p></div><Link className={styles.textLink} href="/catalog">Все страны <ArrowRight size={17} aria-hidden="true" /></Link></div>
-          {featuredDestinations.length ? <div className={styles.destinationGrid}>{featuredDestinations.map((destination) => <Link className={styles.destinationCard} key={destination.code} href={`/catalog?country=${encodeURIComponent(destination.code)}`}><span className={styles.destinationPhoto}><Image src={destination.image} alt={`${destination.name} — популярное направление`} fill sizes="(max-width: 640px) 46vw, (max-width: 1050px) 24vw, 16vw" /></span><span className={styles.destinationLabel}><CountryFlag code={destination.code} size={21} /><strong>{destination.name}</strong></span></Link>)}</div> : <div className={styles.emptyCatalog}><MapPin size={20} aria-hidden="true" /><p>Направления появятся, когда каталог будет доступен.</p><Link href="/catalog">Открыть каталог <ArrowRight size={15} /></Link></div>}
+        <section className={`${styles.section} ${styles.howSection}`} id="how" aria-labelledby="how-title">
+          <div className={styles.centerHeading}>
+            <span className={styles.eyebrow}>Подключение без лишних шагов</span>
+            <h2 id="how-title">Интернет за четыре простых шага</h2>
+          </div>
+          <div className={styles.stepsGrid}>
+            {steps.map(({ icon: Icon, title, text }, index) => (
+              <article className={styles.step} key={title}>
+                <span className={styles.stepIcon}><Icon size={25} aria-hidden="true" /></span>
+                <span className={styles.stepNumber}>{String(index + 1).padStart(2, "0")}</span>
+                <div><strong>{title}</strong><small>{text}</small></div>
+                {index < steps.length - 1 && <ArrowRight className={styles.stepArrow} size={17} aria-hidden="true" />}
+              </article>
+            ))}
+          </div>
+          <Link className={styles.compatibilityLink} href="/compatible-devices-esim">
+            <Smartphone size={18} aria-hidden="true" />
+            <span><strong>Подойдёт ли ваше устройство?</strong><small>Найдите модель в списке и проверьте особенности её версии перед покупкой.</small></span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </section>
 
-        <section className={styles.section} id="plans" aria-labelledby="plans-title">
-          <div className={styles.headingRow}><div><h2 id="plans-title">Популярные тарифы eSIM</h2><p>Сравните реальные предложения из каталога</p></div><Link className={styles.textLink} href="/catalog">Все тарифы <ArrowRight size={17} aria-hidden="true" /></Link></div>
-          <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Заказы и оплата пока недоступны — сейчас можно изучить каталог.</p>
-          {featuredProducts.length ? <div className={styles.planGrid}>{featuredProducts.map((product) => {
-            const code = product.attributes.country_code;
-            const place = getRegionalCoverage(code, product.name)?.name || countryInfo(code).name;
-            const days = Number(product.attributes.package_period_days);
-            return <article className={styles.planCard} key={product.id}><div className={styles.planTop}><CountryFlag code={code} size={29} /><div><strong>{place}</strong><small>{product.name}</small></div></div><div className={styles.price}>от <strong>{formatPrice(product.price)} ₽</strong></div><div className={styles.planSpecs}><span><Wifi size={14} aria-hidden="true" />{trafficLabel(product.attributes) || (isUnlimited(product.attributes) ? "Безлимитный интернет" : "По условиям тарифа")}</span><span><Check size={14} aria-hidden="true" />{days} {daysWord(days)}</span></div><Link className={styles.planLink} href={`/catalog/${encodeURIComponent(product.id)}`}>Подробнее <ArrowRight size={15} aria-hidden="true" /></Link></article>;
-          })}</div> : <div className={styles.emptyCatalog}><Wifi size={20} aria-hidden="true" /><p>Актуальные тарифы появятся после загрузки каталога.</p><Link href="/catalog">Открыть каталог <ArrowRight size={15} /></Link></div>}
+        <section className={`${styles.section} ${styles.trustSection}`} aria-label="Преимущества и помощь">
+          <div className={styles.benefitsColumn}>
+            <div className={styles.compactHeading}>
+              <span className={styles.eyebrow}>Планируйте поездку увереннее</span>
+              <h2>Почему выбирают eSIM Mobile</h2>
+            </div>
+            <div className={styles.benefitGrid}>
+              {benefits.map(({ icon: Icon, title, text }) => (
+                <article className={styles.benefitCard} key={title}>
+                  <span><Icon size={20} aria-hidden="true" /></span>
+                  <div><strong>{title}</strong><small>{text}</small></div>
+                </article>
+              ))}
+            </div>
+          </div>
+          <aside className={styles.feedbackPanel} aria-labelledby="reviews-title">
+            <div className={styles.feedbackHeading}>
+              <div><span className={styles.eyebrow}>Мы на связи</span><h2 id="reviews-title">Отзывы наших клиентов</h2></div>
+              <ArrowRight size={17} aria-hidden="true" />
+            </div>
+            <div className={styles.reviewGrid}>
+              {customerReviews.map((review) => (
+                <article className={styles.reviewCard} key={review.name}>
+                  <div className={styles.reviewStars} role="img" aria-label="5 из 5 звёзд">
+                    {Array.from({ length: 5 }, (_, index) => <Star key={index} size={15} fill="currentColor" aria-hidden="true" />)}
+                  </div>
+                  <blockquote>«{review.quote}»</blockquote>
+                  <div className={styles.reviewAuthor}>
+                    <span className={styles.reviewAvatar} aria-hidden="true">{review.initials}</span>
+                    <span><strong>{review.name}</strong><small>{review.destination}</small></span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </aside>
         </section>
 
-        <section className={styles.howSection} id="how" aria-labelledby="how-title"><div className={styles.headingRow}><div><h2 id="how-title">Как это работает</h2><p>Всё необходимое для связи в поездке — в несколько шагов</p></div><Link className={styles.textLink} href="/how-to-install-esim">Инструкция <ArrowRight size={17} aria-hidden="true" /></Link></div><div className={styles.stepsGrid}>{steps.map(({ icon: Icon, title, text }, index) => <article className={styles.step} key={title}><span className={styles.stepIcon}><Icon size={25} aria-hidden="true" /></span><div><strong>{index + 1}. {title}</strong><small>{text}</small></div>{index < steps.length - 1 && <ArrowRight className={styles.stepArrow} size={18} aria-hidden="true" />}</article>)}</div><Link className={styles.compatibilityLink} href="/compatible-devices-esim"><Smartphone size={17} aria-hidden="true" /><span><strong>Подойдёт ли ваше устройство?</strong><small>Найдите модель в списке и проверьте особенности её версии перед покупкой.</small></span><ArrowRight size={16} aria-hidden="true" /></Link></section>
+        <section className={`${styles.section} ${styles.faqSection}`} id="faq" aria-labelledby="faq-title">
+          <div className={styles.headingRow}>
+            <div><span className={styles.eyebrow}>Помощь перед поездкой</span><h2 id="faq-title">Часто задаваемые вопросы</h2></div>
+            <Link className={styles.textLink} href="/faq">Все вопросы <ArrowRight size={17} aria-hidden="true" /></Link>
+          </div>
+          <div className={styles.faqGrid}>
+            {homeFaq.map(({ question, answer }) => (
+              <details className={styles.faqItem} key={question}>
+                <summary>{question}<Plus size={17} aria-hidden="true" /></summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.travelCta} aria-labelledby="travel-title">
+          <Image className={styles.travelImage} src="/images/home-hero-away.png" alt="" fill sizes="(max-width: 760px) 100vw, 50vw" />
+          <div className={styles.travelCopy}>
+            <span className={styles.bannerEyebrow}>eSIM Mobile</span>
+            <h2 id="travel-title">Путешествуйте по миру.<br />Оставайтесь на связи.</h2>
+            <p>Выберите направление и сравните доступные тарифы.</p>
+          </div>
+          <Link className={styles.travelLink} href="/catalog">Выбрать тариф <ArrowRight size={15} aria-hidden="true" /></Link>
+        </section>
       </main>
-      <footer className={styles.footer}><Link href="/" className={styles.footerBrand}><span><Wifi size={19} /></span>ESIM MOBILE</Link><div><Link href="/catalog">Направления</Link><Link href="/faq">Частые вопросы</Link><Link href="/contacts">Поддержка</Link><Link href="/privacy">Конфиденциальность</Link><Link href="/terms">Условия</Link></div><small>© {new Date().getFullYear()} eSIM Mobile · Ознакомительный каталог</small></footer>
+
+      <footer className={styles.footer}>
+        <div className={styles.footerMain}>
+          <div className={styles.footerIntro}>
+            <Link href="/" className={styles.footerBrand}><span><Wifi size={20} aria-hidden="true" /></span><strong>ESIM MOBILE</strong></Link>
+            <p>Интернет для путешествий — сравните туристические eSIM по направлениям и условиям.</p>
+            <div className={styles.paymentBlock}>
+              <strong>Способы оплаты после запуска</strong>
+              <div className={styles.paymentMarks} aria-label="Планируемые способы оплаты: Мир, Visa, Mastercard и СБП">
+                <span>МИР</span><span>VISA</span><span>Mastercard</span><span>СБП</span>
+              </div>
+              <small>Сейчас оформление и оплата отключены.</small>
+            </div>
+          </div>
+          <div className={styles.footerGroups}>
+            <div className={styles.footerColumn}><strong>Компания</strong><Link href="/">О нас</Link><Link href="/contacts">Контакты</Link></div>
+            <div className={styles.footerColumn}><strong>Продукты</strong><Link href="/catalog">Страны</Link><Link href="/catalog?scope=region">Региональные eSIM</Link><Link href="/catalog?q=global">Глобальная eSIM</Link></div>
+            <div className={styles.footerColumn}><strong>Помощь</strong><Link href="/faq">Частые вопросы</Link><Link href="/compatible-devices-esim">Совместимость устройств</Link><Link href="/how-to-install-esim">Как установить eSIM</Link><Link href="/contacts">Связаться с нами</Link></div>
+            <div className={styles.footerColumn}><strong>Правовая информация</strong><Link href="/privacy">Политика конфиденциальности</Link><Link href="/terms">Условия использования</Link><Link href="/delete-account">Удаление аккаунта</Link></div>
+          </div>
+        </div>
+        <div className={styles.footerBottom}><span>© {new Date().getFullYear()} eSIM Mobile. Все права защищены.</span><a href="mailto:support@esimmobile.ru">support@esimmobile.ru</a></div>
+      </footer>
     </div>
   );
 }

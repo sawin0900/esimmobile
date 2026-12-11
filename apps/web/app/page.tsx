@@ -9,7 +9,7 @@ import type { Product } from "@/components/CatalogClient";
 
 export const metadata: Metadata = {
   title: "eSIM для путешествий по миру",
-  description: "Сравните доступные туристические eSIM по направлениям, объёму интернета, сроку действия и цене. Каталог работает в ознакомительном режиме.",
+  description: "Сравните туристические eSIM по направлениям, объёму интернета и сроку действия. Подберите связь для поездки и узнайте, как установить eSIM.",
   alternates: { canonical: "/" },
 };
 

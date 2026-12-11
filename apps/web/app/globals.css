@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --background: #ffffff;
   --ink: #171733;
   --muted: #74758a;
   --primary: #5b43df;
@@ -14,6 +15,7 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+html.bg-background { background-color: var(--background); }
 body:has(header[class*="homeHeader"]) > .draftBanner { display: none; }
 body {
   margin: 0;
@@ -22,7 +24,7 @@ body {
   font-family: "Manrope", "Segoe UI", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-body:has(header[class*="homeHeader"]) { background: #eaf4ff; }
+body:has(header[class*="homeHeader"]) { background: #f1f7ff; }
 a { color: inherit; }
 button, input, select { font: inherit; }
 .draftBanner {
