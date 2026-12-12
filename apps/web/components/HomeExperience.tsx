@@ -157,16 +157,17 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
             </div>
             <Link className={styles.plansBannerLink} href="/catalog">Все тарифы <ArrowRight size={19} aria-hidden="true" /></Link>
           </div>
-          <div className={styles.plansBenefits} aria-label="Преимущества eSIM Mobile">
-            <span><BadgeCheck aria-hidden="true" />Мгновенное подключение</span>
-            <span><Infinity aria-hidden="true" />Без роуминга</span>
-            <span><Wifi aria-hidden="true" />Стабильный интернет</span>
-            <span><ShieldCheck aria-hidden="true" />Надёжное покрытие в популярных странах</span>
-          </div>
-          <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Оформление заказов и оплата пока недоступны. Цены и условия на карточках загружаются из каталога.</p>
-          {featuredProducts.length ? (
-            <div className={styles.planGrid}>
-              {featuredProducts.map((product, index) => {
+          <div className={styles.plansShowcase}>
+            <div className={styles.plansBenefits} aria-label="Преимущества eSIM Mobile">
+              <span><BadgeCheck aria-hidden="true" />Мгновенное подключение</span>
+              <span><Infinity aria-hidden="true" />Без роуминга</span>
+              <span><Wifi aria-hidden="true" />Стабильный интернет</span>
+              <span><ShieldCheck aria-hidden="true" />Надёжное покрытие в популярных странах</span>
+            </div>
+            <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Оформление заказов и оплата пока недоступны. Цены и условия на карточках загружаются из каталога.</p>
+            {featuredProducts.length ? (
+              <div className={styles.planGrid}>
+                {featuredProducts.map((product, index) => {
                 const code = product.attributes.country_code;
                 const isGlobal = /global|world|мир|глобал/i.test(product.name);
                 const place = isGlobal ? "Глобальная eSIM" : getRegionalCoverage(code, product.name)?.name || countryInfo(code).name;
@@ -195,11 +196,12 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
                     </div>
                   </article>
                 );
-              })}
-            </div>
-          ) : (
-            <p className={styles.emptyPlans}>Сейчас нет доступных тарифов для этих направлений. Посмотрите все предложения в каталоге.</p>
-          )}
+                })}
+              </div>
+            ) : (
+              <p className={styles.emptyPlans}>Сейчас нет доступных тарифов для этих направлений. Посмотрите все предложения в каталоге.</p>
+            )}
+          </div>
         </section>
 
         <section className={styles.globalBanner} aria-labelledby="global-title">
