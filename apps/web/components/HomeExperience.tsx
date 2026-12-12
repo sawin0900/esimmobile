@@ -46,6 +46,22 @@ const planImages: Record<string, string> = {
   EU: "/images/europe.jpg",
   GLOBAL: "/images/mountains.jpg",
 };
+
+const demoHomepageProducts: Product[] = [
+  { id: "demo-home-tr", name: "Туристическая eSIM — Турция", price: 490, currency: "RUB", attributes: { country_code: "TR", internet_gb: 30, package_period_days: 30 } },
+  { id: "demo-home-us", name: "Туристическая eSIM — США", price: 690, currency: "RUB", attributes: { country_code: "US", internet_gb: 50, package_period_days: 30 } },
+  { id: "demo-home-th", name: "Туристическая eSIM — Таиланд", price: 450, currency: "RUB", attributes: { country_code: "TH", internet_gb: 30, package_period_days: 30 } },
+  { id: "demo-home-ae", name: "Туристическая eSIM — ОАЭ", price: 990, currency: "RUB", attributes: { country_code: "AE", internet_gb: 50, package_period_days: 30 } },
+  { id: "demo-home-global", name: "Глобальная eSIM", price: 1990, currency: "RUB", attributes: { country_code: "GLOBAL", internet_gb: 100, package_period_days: 30 } },
+];
+
+const demoPlanDetails: Record<string, { duration: string; coverage: string }> = {
+  "demo-home-tr": { duration: "От 1 до 30 дней", coverage: "" },
+  "demo-home-us": { duration: "От 1 до 30 дней", coverage: "" },
+  "demo-home-th": { duration: "От 1 до 30 дней", coverage: "" },
+  "demo-home-ae": { duration: "От 1 до 30 дней", coverage: "" },
+  "demo-home-global": { duration: "", coverage: "Более 100 стран" },
+};
 const steps = [
   { icon: MapPin, title: "Выберите страну", text: "Найдите страну или регион", tone: "blue" },
   { icon: Layers3, title: "Подберите тариф", text: "Сравните условия и срок", tone: "violet" },
@@ -103,12 +119,14 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
     { name: "Франция", code: "FR", image: "/images/france-home.png" },
     { name: "Германия", code: "DE", image: "/images/germany-home.png" },
   ];
-  const featuredProducts = ["TR", "US", "TH", "AE"].flatMap((code) => {
+  const liveFeaturedProducts = ["TR", "US", "TH", "AE"].flatMap((code) => {
     const product = products.find((item) => item.attributes.country_code === code);
     return product ? [product] : [];
   });
   const globalProduct = products.find((product) => /global|world|мир|глобал/i.test(product.name));
-  if (globalProduct) featuredProducts.push(globalProduct);
+  if (globalProduct) liveFeaturedProducts.push(globalProduct);
+  const showingDemoPlans = liveFeaturedProducts.length === 0;
+  const featuredProducts = showingDemoPlans ? demoHomepageProducts : liveFeaturedProducts;
 
   return (
     <div className={styles.homePage}>
@@ -164,7 +182,7 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
               <span><Wifi aria-hidden="true" />Стабильный интернет</span>
               <span><ShieldCheck aria-hidden="true" />Надёжное покрытие в популярных странах</span>
             </div>
-            <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Оформление заказов и оплата пока недоступны. Цены и условия на карточках загружаются из каталога.</p>
+            <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> {showingDemoPlans ? "Оформление и оплата пока отключены. Демо-карточки показывают будущий вид каталога; реальные цены появятся после подключения данных." : "Оформление заказов и оплата пока недоступны. Цены и условия на карточках загружаются из каталога."}</p>
             {featuredProducts.length ? (
               <div className={styles.planGrid}>
                 {featuredProducts.map((product, index) => {
@@ -173,8 +191,14 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
                 const place = isGlobal ? "Глобальная eSIM" : getRegionalCoverage(code, product.name)?.name || countryInfo(code).name;
                 const days = Number(product.attributes.package_period_days);
                 const data = trafficLabel(product.attributes) || (isUnlimited(product.attributes) ? "Безлимитный интернет" : "По условиям тарифа");
+                const demoDetails = demoPlanDetails[product.id];
                 const imageCode = isGlobal ? "GLOBAL" : code || "GLOBAL";
                 const image = planImages[imageCode] || "/images/mountains.jpg";
+                const planHref = product.id.startsWith("demo-home-")
+                  ? isGlobal ? "/catalog?q=global" : `/catalog?country=${encodeURIComponent(code || "")}`
+                  : `/catalog/${encodeURIComponent(product.id)}`;
+                const durationText = demoDetails ? demoDetails.duration : `${days} ${daysWord(days)}`;
+                const coverageText = demoDetails ? demoDetails.coverage : "Сеть по условиям тарифа";
                 return (
                   <article className={`${styles.planCard} ${index === 0 ? styles.planCardPopular : ""}`} key={product.id}>
                     <div className={styles.planPhoto}>
@@ -189,10 +213,10 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
                       <div className={styles.price}><span>от</span><strong>{formatPrice(product.price)} ₽</strong></div>
                       <div className={styles.planSpecs}>
                         <span><Wifi size={16} aria-hidden="true" />{data}</span>
-                        <span><CalendarDays size={16} aria-hidden="true" />{days} {daysWord(days)}</span>
-                        <span><Signal size={16} aria-hidden="true" />Сеть по условиям тарифа</span>
+                        {(durationText || coverageText) && <span>{demoDetails?.duration ? <CalendarDays size={16} aria-hidden="true" /> : isGlobal ? <Globe2 size={16} aria-hidden="true" /> : <Signal size={16} aria-hidden="true" />}{durationText || coverageText}</span>}
+                        {!demoDetails && <span><Signal size={16} aria-hidden="true" />{coverageText}</span>}
                       </div>
-                      <Link className={styles.planLink} href={`/catalog/${encodeURIComponent(product.id)}`}>Открыть тарифы <ArrowRight size={17} aria-hidden="true" /></Link>
+                      <Link className={styles.planLink} href={planHref}>Открыть тарифы <ArrowRight size={17} aria-hidden="true" /></Link>
                     </div>
                   </article>
                 );
