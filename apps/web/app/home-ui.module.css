@@ -461,8 +461,18 @@
 }
 .step { padding-right: 10px; }
 .step > div { padding-right: 0; }
-.trustSection { display: block; }
-.reviewGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stepArrow { width: 34px; height: 34px; margin-right: -22px; border: 5px solid #fff; border-radius: 50%; padding: 4px; background: #fff; box-sizing: content-box; }
+.stepArtwork { width: 68px; height: 68px; }
+.trustSection { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr); gap: 16px; align-items: stretch; }
+.benefitsPanel { min-width: 0; }
+.benefitGrid { gap: 12px; }
+.benefitCard { min-height: 112px; padding: 14px; }
+.benefitCard > div { max-width: calc(100% - 26px); }
+.benefitArtwork { width: 68px; height: 68px; }
+.reviewGrid { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 760px) {
+  .trustSection { grid-template-columns: minmax(0, 1fr); }
   .reviewGrid { grid-template-columns: minmax(0, 1fr); }
+  .stepArrow { display: none; }
+  .benefitCard { min-height: 96px; }
 }

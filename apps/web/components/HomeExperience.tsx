@@ -5,8 +5,10 @@ import {
   Check,
   CircleHelp,
   Globe2,
+  Headphones,
   Layers3,
   MapPin,
+  Plane,
   Plus,
   QrCode,
   Search,
@@ -40,6 +42,12 @@ const steps = [
   { icon: Layers3, title: "Подберите тариф", text: "Сравните условия и срок", tone: "violet" },
   { icon: QrCode, title: "Получите QR-код", text: "После запуска оформления", tone: "teal" },
   { icon: Smartphone, title: "Установите eSIM", text: "Следуйте инструкции", tone: "orange" },
+];
+const benefits = [
+  { icon: Plane, artwork: Globe2, title: "Для нужного направления", text: "Сравните тарифы по стране или региону поездки", tone: "blue" },
+  { icon: ShieldCheck, artwork: ShieldCheck, title: "Условия до покупки", text: "Объём интернета и срок указаны в карточке тарифа", tone: "teal" },
+  { icon: QrCode, artwork: Smartphone, title: "Цифровая SIM-карта", text: "Без пластика — установите профиль на совместимое устройство", tone: "violet" },
+  { icon: Headphones, artwork: Headphones, title: "Помощь с выбором", text: "Проверьте совместимость и задайте вопрос поддержке", tone: "orange" },
 ];
 const customerReviews = [
   {
@@ -192,8 +200,10 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
           <div className={styles.stepsGrid}>
             {steps.map(({ icon: Icon, title, text, tone }, index) => (
               <article className={styles.step} data-tone={tone} key={title}>
+                <span className={styles.stepNumber} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <span className={styles.stepIcon}><Icon size={25} aria-hidden="true" /></span>
                 <div><strong>{title}</strong><small>{text}</small></div>
+                <Icon className={styles.stepArtwork} size={68} strokeWidth={1.5} aria-hidden="true" />
                 {index < steps.length - 1 && <ArrowRight className={styles.stepArrow} size={17} aria-hidden="true" />}
               </article>
             ))}
@@ -205,7 +215,22 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
           </Link>
         </section>
 
-        <section className={`${styles.section} ${styles.trustSection}`} aria-label="Отзывы клиентов">
+        <section className={`${styles.section} ${styles.trustSection}`} aria-label="Преимущества и отзывы клиентов">
+          <article className={styles.benefitsPanel} aria-labelledby="benefits-title">
+            <div className={styles.compactHeading}>
+              <span className={styles.eyebrow}>Планируйте поездку увереннее</span>
+              <h2 id="benefits-title">Почему выбирают eSIM Mobile</h2>
+            </div>
+            <div className={styles.benefitGrid}>
+              {benefits.map(({ icon: Icon, artwork: Artwork, title, text, tone }) => (
+                <article className={styles.benefitCard} data-tone={tone} key={title}>
+                  <span><Icon size={23} aria-hidden="true" /></span>
+                  <div><strong>{title}</strong><small>{text}</small></div>
+                  <Artwork className={styles.benefitArtwork} size={68} strokeWidth={1.5} aria-hidden="true" />
+                </article>
+              ))}
+            </div>
+          </article>
           <aside className={styles.feedbackPanel} aria-labelledby="reviews-title">
             <div className={styles.feedbackHeading}>
               <div><span className={styles.eyebrow}>Мы на связи</span><h2 id="reviews-title">Отзывы наших клиентов</h2></div>
