@@ -99,6 +99,24 @@ test("mobile home header keeps cart accessible while hiding locale controls", as
   assert.match(mobileRules, /\.homeHeader \.headerIconLink \{\s*display: inline-flex;/);
 });
 
+test("persistent cart is wired to layout, navigation, and catalogue actions", async () => {
+  const [layout, provider, header, catalog, productPage] = await Promise.all([
+    source("../app/layout.tsx"),
+    source("../components/CartProvider.tsx"),
+    source("../components/Header.tsx"),
+    source("../components/CatalogClient.tsx"),
+    source("../app/catalog/[id]/page.tsx"),
+  ]);
+
+  assert.match(layout, /<CartProvider>\{children\}<\/CartProvider>/);
+  assert.match(provider, /localStorage/);
+  assert.match(provider, /esimmobile-cart-v1/);
+  assert.match(header, /href="\/cart"/);
+  assert.match(header, /useCart\(\)/);
+  assert.match(catalog, /addItem\(/);
+  assert.match(productPage, /<PurchasePanel productId=/);
+});
+
 test("homepage links the device compatibility prompt to the existing directory", async () => {
   const homepage = await source("../components/HomeExperience.tsx");
   assert.match(homepage, /Подойдёт ли ваше устройство\?/);
