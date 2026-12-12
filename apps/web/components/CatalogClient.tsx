@@ -170,6 +170,7 @@ export default function CatalogClient({
   initialQuery = "",
   initialCountry = "",
   initialScope = "all",
+  initialPage = 1,
   initialStatus = "success",
 }: {
   products: Product[];
@@ -177,6 +178,7 @@ export default function CatalogClient({
   initialQuery?: string;
   initialCountry?: string;
   initialScope?: "all" | "country" | "region";
+  initialPage?: number;
   initialStatus?: "success" | "error";
 }) {
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(products);
@@ -195,7 +197,7 @@ export default function CatalogClient({
   const [maxDays, setMaxDays] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage);
   const [retryCount, setRetryCount] = useState(0);
   const firstRequest = useRef(true);
   const filterPanelRef = useRef<HTMLDetailsElement>(null);
@@ -292,6 +294,14 @@ export default function CatalogClient({
   const catalogTotal = catalogMeta?.catalogTotal ?? uniqueProducts.length;
   const pageCount = Math.max(1, catalogMeta?.pageCount ?? Math.ceil(total / PAGE_SIZE));
   const visibleProducts = uniqueProducts;
+
+  // Keep the current catalog page shareable and restorable after a browser refresh.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (page > 1) url.searchParams.set("page", String(page));
+    else url.searchParams.delete("page");
+    window.history.replaceState(window.history.state, "", url);
+  }, [page]);
 
   useEffect(() => {
     if (page > pageCount) setPage(pageCount);
