@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import "./readability.css";
+import { CartProvider } from "@/components/CartProvider";
 
 export const metadata: Metadata = {
   title: { default: "eSIM Mobile — Интернет в путешествиях", template: "%s | eSIM Mobile" },
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ru" className="bg-background">
       <body className={`${inter.variable} font-sans`}>
-        {children}
+        <CartProvider>{children}</CartProvider>
       </body>
     </html>
   );
