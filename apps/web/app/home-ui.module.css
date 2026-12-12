@@ -568,3 +568,52 @@
   .plansBannerLink, .plansSection .planCard, .planPhoto > img { transition: none; }
   .plansBannerLink:hover, .plansSection .planCard:hover { transform: none; }
 }
+
+ .destinationSection { --blue: #0866f5; --navy: #071b45; --muted: #64748b; }
+.plansSection { --blue: #0866f5; --navy: #071b45; --muted: #64748b; }
+.destinationSection .headingRow h2 { font-size: 28px; }
+.destinationSection :global(.destinationCard) { height: 194px; border-radius: 16px; }
+.destinationSection :global(.destinationCard > img) { height: 142px; flex-basis: 142px; }
+.destinationSection :global(.destinationMeta) { justify-content: flex-start; padding-inline: 14px; }
+.plansSection .planGrid { padding-bottom: 8px; }
+.plansSection .planCard { border-radius: 16px; }
+.planBody { padding-bottom: 18px; }
+.popularBadge { color: #fff; background: #ed3444; }
+.popularBadge svg { color: #fff; }
+.destinationSection :global(.destinationMeta strong) { font-size: 17px; font-weight: 650; }
+.plansBanner { min-height: 160px; border-radius: 24px; }
+.plansBannerCopy h2 { font-size: clamp(27px, 2.4vw, 32px); }
+.plansBannerLink { min-height: 46px; border-radius: 12px; padding-inline: 20px; color: #fff; background: var(--blue); box-shadow: none; font-size: 15px; }
+.plansBannerLink:hover { color: #fff; background: #0752c7; box-shadow: 0 8px 18px rgba(8,102,245,.2); }
+.plansBenefits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 16px 0 18px; }
+.plansBenefits span { min-height: 36px; justify-content: center; padding: 0 14px; font-size: 14px; }
+.plansBenefits span + span { border-left: 1px solid #dce6f4; }
+.plansBenefits svg { color: #0866f5; }
+.plansSection .planGrid { gap: 14px; }
+.plansSection .planCard { border-radius: 16px; }
+.plansSection .planTop strong { font-size: 17px; }
+.plansSection .price strong { color: #0866f5; }
+.plansSection .planLink { min-height: 44px; border-radius: 11px; background: #0866f5; }
+.emptyPlans { margin: 0; border: 1px solid #dce6f4; border-radius: 16px; padding: 18px; color: var(--muted); background: #fff; font-size: 15px; line-height: 1.5; }
+@media (max-width: 900px) and (min-width: 761px) {
+  .plansSection .planGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plansBenefits span { justify-content: flex-start; }
+}
+@media (max-width: 760px) {
+  .destinationSection .headingRow h2 { font-size: 20px; }
+  .destinationSection .textLink { gap: 2px; font-size: 12px; }
+  .destinationSection .textLink svg { width: 15px; }
+  .destinationSection :global(.destinationCard) { height: 180px; }
+  .destinationSection :global(.destinationCard > img) { height: 128px; flex-basis: 128px; }
+  .plansBanner { min-height: 230px; }
+  .plansBannerLink { min-height: 46px; }
+  .plansBenefits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 0; }
+  .plansBenefits span { justify-content: flex-start; padding: 0 10px; }
+  .plansBenefits span:nth-child(odd) { border-left: 0; }
+  .plansBenefits span:nth-child(even) { border-left: 1px solid #dce6f4; }
+  .plansSection .planGrid { margin-right: -14px; }
+  .plansSection .planCard { flex-basis: 78%; }
+}
+@media (max-width: 390px) {
+  .plansSection .planCard { flex-basis: 84%; }
+}

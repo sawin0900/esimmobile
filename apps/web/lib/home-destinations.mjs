@@ -6,7 +6,6 @@ export const HOME_DESTINATIONS = [
   { name: "ОАЭ", code: "AE", image: "/images/uae.jpg" },
   { name: "Франция", code: "FR", image: "/images/france-home.png" },
   { name: "Германия", code: "DE", image: "/images/germany-home.png" },
-  { name: "Испания", code: "ES", image: "/images/spain-home.png" },
 ];
 
 export function filterHomeDestinations(popularDestinationCodes) {

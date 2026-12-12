@@ -34,13 +34,6 @@ type HomeExperienceProps = {
   products: Product[];
 };
 
-const fallbackPlans = [
-  { code: "TR", name: "Турция", price: "490", data: "5 ГБ", period: "7 дней", coverage: "4G / 5G", href: "/catalog?country=TR" },
-  { code: "US", name: "США", price: "690", data: "10 ГБ", period: "30 дней", coverage: "4G / 5G", href: "/catalog?country=US" },
-  { code: "TH", name: "Таиланд", price: "450", data: "5 ГБ", period: "7 дней", coverage: "4G / 5G", href: "/catalog?country=TH" },
-  { code: "AE", name: "ОАЭ", price: "590", data: "10 ГБ", period: "15 дней", coverage: "4G / 5G", href: "/catalog?country=AE" },
-  { code: null, name: "Глобальная eSIM", price: "1 990", data: "20 ГБ", period: "30 дней", coverage: "200+ стран", href: "/catalog?q=global" },
-];
 const planImages: Record<string, string> = {
   TR: "/images/turkey.jpg",
   US: "/images/usa.jpg",
@@ -101,7 +94,6 @@ const homeFaq = [
 ];
 
 export default function HomeExperience({ products, destinations }: HomeExperienceProps) {
-  const featuredProducts = products.slice(0, 5);
   const featuredDestinations = destinations.length ? destinations : [
     { name: "Турция", code: "TR", image: "/images/turkey.jpg" },
     { name: "США", code: "US", image: "/images/usa.jpg" },
@@ -110,8 +102,13 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
     { name: "ОАЭ", code: "AE", image: "/images/uae.jpg" },
     { name: "Франция", code: "FR", image: "/images/france-home.png" },
     { name: "Германия", code: "DE", image: "/images/germany-home.png" },
-    { name: "Испания", code: "ES", image: "/images/spain-home.png" },
   ];
+  const featuredProducts = ["TR", "US", "TH", "AE"].flatMap((code) => {
+    const product = products.find((item) => item.attributes.country_code === code);
+    return product ? [product] : [];
+  });
+  const globalProduct = products.find((product) => /global|world|мир|глобал/i.test(product.name));
+  if (globalProduct) featuredProducts.push(globalProduct);
 
   return (
     <div className={styles.homePage}>
@@ -166,58 +163,43 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
             <span><Wifi aria-hidden="true" />Стабильный интернет</span>
             <span><ShieldCheck aria-hidden="true" />Надёжное покрытие в популярных странах</span>
           </div>
-          <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Заказы и оплата пока недоступны. Цены и условия на карточках — примеры из макета; актуальные предложения уточняйте в каталоге.</p>
-          <div className={styles.planGrid}>
-            {featuredProducts.length ? featuredProducts.map((product, index) => {
-              const code = product.attributes.country_code;
-              const place = getRegionalCoverage(code, product.name)?.name || countryInfo(code).name;
-              const days = Number(product.attributes.package_period_days);
-              const data = trafficLabel(product.attributes) || (isUnlimited(product.attributes) ? "Безлимитный интернет" : "По условиям тарифа");
-              const imageCode = /global|world|мир|глобал/i.test(`${product.name} ${place}`) ? "GLOBAL" : code || "GLOBAL";
-              const image = planImages[imageCode] || "/images/mountains.jpg";
-              return (
-                <article className={`${styles.planCard} ${index === 0 ? styles.planCardPopular : ""}`} key={product.id}>
-                  <div className={styles.planPhoto}>
-                    <Image src={image} alt={`Пейзаж направления: ${place}`} fill sizes="(max-width: 760px) 69vw, (max-width: 1120px) 30vw, 18vw" />
-                    {index === 0 && <span className={styles.popularBadge}><Zap size={15} fill="currentColor" aria-hidden="true" />Популярный</span>}
-                  </div>
-                  <div className={styles.planBody}>
-                    <div className={styles.planTop}>
-                      <CountryFlag code={code} size={25} />
-                      <div><strong>{place}</strong><small>Туристический тариф</small></div>
+          <p className={styles.draftNotice}><CircleHelp size={15} aria-hidden="true" /> Оформление заказов и оплата пока недоступны. Цены и условия на карточках загружаются из каталога.</p>
+          {featuredProducts.length ? (
+            <div className={styles.planGrid}>
+              {featuredProducts.map((product, index) => {
+                const code = product.attributes.country_code;
+                const isGlobal = /global|world|мир|глобал/i.test(product.name);
+                const place = isGlobal ? "Глобальная eSIM" : getRegionalCoverage(code, product.name)?.name || countryInfo(code).name;
+                const days = Number(product.attributes.package_period_days);
+                const data = trafficLabel(product.attributes) || (isUnlimited(product.attributes) ? "Безлимитный интернет" : "По условиям тарифа");
+                const imageCode = isGlobal ? "GLOBAL" : code || "GLOBAL";
+                const image = planImages[imageCode] || "/images/mountains.jpg";
+                return (
+                  <article className={`${styles.planCard} ${index === 0 ? styles.planCardPopular : ""}`} key={product.id}>
+                    <div className={styles.planPhoto}>
+                      <Image src={image} alt={`Пейзаж направления: ${place}`} fill sizes="(max-width: 760px) 78vw, (max-width: 1120px) 30vw, 18vw" />
+                      {index === 0 && <span className={styles.popularBadge}><Zap size={15} fill="currentColor" aria-hidden="true" />Популярный</span>}
                     </div>
-                    <div className={styles.price}><span>от</span><strong>{formatPrice(product.price)} ₽</strong></div>
-                    <div className={styles.planSpecs}>
-                      <span><Wifi size={16} aria-hidden="true" />{data}</span>
-                      <span><CalendarDays size={16} aria-hidden="true" />{days > 0 ? `От 1 до ${days} ${daysWord(days)}` : "Срок по условиям тарифа"}</span>
-                      <span><Signal size={16} aria-hidden="true" />4G / 5G</span>
+                    <div className={styles.planBody}>
+                      <div className={styles.planTop}>
+                        {imageCode === "GLOBAL" ? <Globe2 className={styles.globalPlanIcon} size={25} aria-hidden="true" /> : <CountryFlag code={code} size={25} />}
+                        <div><strong>{place}</strong><small>Туристический тариф</small></div>
+                      </div>
+                      <div className={styles.price}><span>от</span><strong>{formatPrice(product.price)} ₽</strong></div>
+                      <div className={styles.planSpecs}>
+                        <span><Wifi size={16} aria-hidden="true" />{data}</span>
+                        <span><CalendarDays size={16} aria-hidden="true" />{days} {daysWord(days)}</span>
+                        <span><Signal size={16} aria-hidden="true" />Сеть по условиям тарифа</span>
+                      </div>
+                      <Link className={styles.planLink} href={`/catalog/${encodeURIComponent(product.id)}`}>Открыть тарифы <ArrowRight size={17} aria-hidden="true" /></Link>
                     </div>
-                    <Link className={styles.planLink} href={`/catalog/${encodeURIComponent(product.id)}`}>Открыть тарифы <ArrowRight size={17} aria-hidden="true" /></Link>
-                  </div>
-                </article>
-              );
-            }) : fallbackPlans.map((plan, index) => (
-              <article className={`${styles.planCard} ${styles.planFallback} ${index === 0 ? styles.planCardPopular : ""}`} key={plan.name}>
-                <div className={styles.planPhoto}>
-                  <Image src={planImages[plan.code ?? "GLOBAL"]} alt={`Пейзаж направления: ${plan.name}`} fill sizes="(max-width: 760px) 69vw, (max-width: 1120px) 30vw, 18vw" />
-                  {index === 0 && <span className={styles.popularBadge}><Zap size={15} fill="currentColor" aria-hidden="true" />Популярный</span>}
-                </div>
-                <div className={styles.planBody}>
-                  <div className={styles.planTop}>
-                    {plan.code ? <CountryFlag code={plan.code} size={25} /> : <Globe2 className={styles.globalPlanIcon} size={25} aria-hidden="true" />}
-                    <div><strong>{plan.name}</strong><small>Туристический тариф</small></div>
-                  </div>
-                  <div className={styles.price}><span>от</span><strong>{plan.price} ₽</strong></div>
-                  <div className={styles.planSpecs}>
-                    <span><Wifi size={16} aria-hidden="true" />{plan.data}</span>
-                    <span><CalendarDays size={16} aria-hidden="true" />{plan.period}</span>
-                    <span><Signal size={16} aria-hidden="true" />{plan.coverage === "200+ стран" ? "Более 100 стран" : plan.coverage}</span>
-                  </div>
-                  <Link className={styles.planLink} href={plan.href}>Открыть тарифы <ArrowRight size={17} aria-hidden="true" /></Link>
-                </div>
-              </article>
-            ))}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className={styles.emptyPlans}>Сейчас нет доступных тарифов для этих направлений. Посмотрите все предложения в каталоге.</p>
+          )}
         </section>
 
         <section className={styles.globalBanner} aria-labelledby="global-title">
@@ -330,7 +312,7 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
       <footer className={styles.footer}>
         <div className={styles.footerMain}>
           <div className={styles.footerIntro}>
-            <Link href="/" className={styles.footerBrand} aria-label="eSIM Mobile — на главную"><Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} className={styles.footerBrandLogo} /></Link>
+            <Link href="/" className={styles.footerBrand} aria-label="eSIM Mobile — на главную"><Image src="/logo-esim-mobile.png" alt="" width={1774} height={887} className={styles.footerBrandLogo} /></Link>
             <p>Интернет для путешествий — сравните туристические eSIM по направлениям и условиям.</p>
             <div className={styles.paymentBlock}>
               <strong>Способы оплаты после запуска</strong>
