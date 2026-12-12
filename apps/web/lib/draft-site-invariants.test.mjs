@@ -20,21 +20,24 @@ test("legal pages are visibly drafts and do not assert unconfirmed seller facts"
   assert.match(terms, /цены, сроки, гарантии, правила оплаты и возврата .* не включены/i);
 });
 
-test("product detail shows a demo cart while checkout remains interface-only", async () => {
-  const [productPage, purchasePanel, cartPreview] = await Promise.all([
+test("product detail adds tariffs to the persistent cart without enabling checkout", async () => {
+  const [productPage, purchasePanel, cartAction, cartProvider] = await Promise.all([
     source("../app/catalog/[id]/page.tsx"),
     source("../components/PurchasePanel.tsx"),
     source("../components/CartCheckoutPreview.tsx"),
+    source("../components/CartProvider.tsx"),
   ]);
 
   assert.match(productPage, /<PurchasePanel productId=/);
   assert.match(purchasePanel, /<CartCheckoutPreview/);
-  assert.match(purchasePanel, /реальные платежи отключены/);
+  assert.match(purchasePanel, /Оплата пока отключена/);
   assert.doesNotMatch(purchasePanel, /api\/checkout|paymentUrl|Idempotency-Key/);
-  assert.match(cartPreview, /Добавить в корзину/);
-  assert.match(cartPreview, /Промокод ESIM10 применён/);
-  assert.match(cartPreview, /className=\{styles\.checkoutButton\} disabled/);
-  assert.match(cartPreview, /не отправляют данные, платежи отключены/);
+  assert.match(cartAction, /Добавить в корзину/);
+  assert.match(cartAction, /addItem\(/);
+  assert.match(cartAction, /if \(demo \|\| !safeAmount\) return/);
+  assert.match(cartAction, /href="\/cart"/);
+  assert.match(cartProvider, /localStorage/);
+  assert.doesNotMatch(cartAction, /api\/checkout|paymentUrl|Idempotency-Key/);
   assert.doesNotMatch(productPage, /<Link[^>]*>\s*(?:Купить|Оплатить|Оформить заказ)\s*<\/Link>/);
 });
 
@@ -76,7 +79,7 @@ test("header reflects the authenticated session instead of always showing login 
   assert.match(header, /onClick=\{logout\}/);
 });
 
-test("regional navigation preserves region scope and support links to contacts", async () => {
+test("regional navigation preserves region scope and support opens contacts", async () => {
   const [header, catalogPage, catalogClient] = await Promise.all([
     source("../components/Header.tsx"),
     source("../app/catalog/page.tsx"),
@@ -84,7 +87,7 @@ test("regional navigation preserves region scope and support links to contacts",
   ]);
 
   assert.equal((header.match(/href="\/catalog\?scope=region"/g) ?? []).length, 2);
-  assert.match(header, /href="\/contacts" onClick=\{close\}>Поддержка<\/Link>/);
+  assert.match(header, /href="\/contacts" className=\{styles\.supportLink\}/);
   assert.doesNotMatch(header, /href="\/#trust"/);
   assert.match(catalogPage, /params\.scope === "region"/);
   assert.match(catalogPage, /scope: initialScope/);
@@ -92,9 +95,29 @@ test("regional navigation preserves region scope and support links to contacts",
   assert.match(catalogClient, /useState<"all" \| "country" \| "region">\(initialScope\)/);
 });
 
-test("mobile home header hides secondary controls to prevent overflow", async () => {
+test("mobile home header keeps cart accessible while hiding locale controls", async () => {
   const styles = await source("../components/header-ui.module.css");
-  assert.match(styles, /@media \(max-width: 520px\)[\s\S]*?\.homeHeader \.headerIconLink,[\s\S]*?\.homeHeader \.localeControl \{\s*display: none;/);
+  const mobileRules = styles.split("@media (max-width: 520px)")[1] ?? "";
+  assert.match(mobileRules, /\.homeHeader \.localeControl \{\s*display: none;/);
+  assert.match(mobileRules, /\.homeHeader \.headerIconLink \{\s*display: inline-flex;/);
+});
+
+test("persistent cart is wired to layout, navigation, and catalogue actions", async () => {
+  const [layout, provider, header, catalog, productPage] = await Promise.all([
+    source("../app/layout.tsx"),
+    source("../components/CartProvider.tsx"),
+    source("../components/Header.tsx"),
+    source("../components/CatalogClient.tsx"),
+    source("../app/catalog/[id]/page.tsx"),
+  ]);
+
+  assert.match(layout, /<CartProvider>\{children\}<\/CartProvider>/);
+  assert.match(provider, /localStorage/);
+  assert.match(provider, /esimmobile-cart-v1/);
+  assert.match(header, /href="\/cart"/);
+  assert.match(header, /useCart\(\)/);
+  assert.match(catalog, /addItem\(/);
+  assert.match(productPage, /<PurchasePanel productId=/);
 });
 
 test("homepage links the device compatibility prompt to the existing directory", async () => {

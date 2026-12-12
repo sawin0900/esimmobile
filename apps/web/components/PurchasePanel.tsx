@@ -64,15 +64,16 @@ export default function PurchasePanel({ productId, productName, price, demo = fa
       <CartCheckoutPreview
         productId={productId}
         productName={productName}
-        priceLabel={price}
         amount={Number(price.replace(/[^0-9,.-]/g, "").replace(",", "."))}
         destination={coverage}
         demo={demo}
+        internet={internet}
+        duration={duration}
       />
       <p className="productBuyNote" id="purchase-status">
         {demo
           ? "Демонстрационные цены не предназначены для заказа."
-          : "Корзина и промокод показаны в демо-режиме; реальные платежи отключены."}
+          : "Добавляйте несколько тарифов в корзину. Оплата пока отключена."}
       </p>
       <button
         type="button"
