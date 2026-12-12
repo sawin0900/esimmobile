@@ -14,11 +14,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/catalog" },
 };
 
-async function load(query: { q?: string; country?: string; scope?: "all" | "country" | "region" }) {
+async function load(query: { q?: string; country?: string; scope?: "all" | "country" | "region"; page?: number }) {
   try {
     const data = await loadCatalog<Product>(
       fetch,
-      buildCatalogUrl("http://127.0.0.1:3001/api/catalog/products", { ...query, page: 1, limit: 24 }),
+      buildCatalogUrl("http://127.0.0.1:3001/api/catalog/products", { ...query, page: query.page ?? 1, limit: 24 }),
     );
     return {
       products: data.items,
@@ -33,13 +33,15 @@ async function load(query: { q?: string; country?: string; scope?: "all" | "coun
 export default async function CatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; country?: string; scope?: string }>;
+  searchParams: Promise<{ q?: string; country?: string; scope?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const initialQuery = typeof params.q === "string" ? params.q : "";
   const initialCountry = typeof params.country === "string" ? params.country.toUpperCase() : "";
   const initialScope = params.scope === "region" || params.scope === "country" ? params.scope : "all";
-  const { products, meta, status } = await load({ q: initialQuery, country: initialCountry, scope: initialScope });
+  const parsedPage = typeof params.page === "string" && /^[1-9]\\d*$/.test(params.page) ? Number(params.page) : 1;
+  const initialPage = Number.isSafeInteger(parsedPage) ? parsedPage : 1;
+  const { products, meta, status } = await load({ q: initialQuery, country: initialCountry, scope: initialScope, page: initialPage });
   return (
     <>
       <Header />
@@ -63,6 +65,7 @@ export default async function CatalogPage({
           initialQuery={initialQuery}
           initialCountry={initialCountry}
           initialScope={initialScope}
+          initialPage={initialPage}
           initialStatus={status}
         />
         <section className={styles.catalogBenefits} aria-label="Преимущества eSIM Mobile">
