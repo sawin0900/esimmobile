@@ -39,7 +39,7 @@ export default async function CatalogPage({
   const initialQuery = typeof params.q === "string" ? params.q : "";
   const initialCountry = typeof params.country === "string" ? params.country.toUpperCase() : "";
   const initialScope = params.scope === "region" || params.scope === "country" ? params.scope : "all";
-  const parsedPage = typeof params.page === "string" && /^[1-9]\\d*$/.test(params.page) ? Number(params.page) : 1;
+  const parsedPage = typeof params.page === "string" && /^[1-9]\d*$/.test(params.page) ? Number(params.page) : 1;
   const initialPage = Number.isSafeInteger(parsedPage) ? parsedPage : 1;
   const { products, meta, status } = await load({ q: initialQuery, country: initialCountry, scope: initialScope, page: initialPage });
   return (
