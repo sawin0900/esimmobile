@@ -24,7 +24,6 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 html.bg-background { background-color: var(--background); }
-body:has(header[class*="homeHeader"]) > .draftBanner { display: none; }
 body {
   margin: 0;
   color: var(--ink);
@@ -38,9 +37,13 @@ body:has(header[class*="homeHeader"]) { background: #f1f7ff; }
 a { color: inherit; }
 button, input, select { font: inherit; }
 .draftBanner {
-  padding: 9px 16px;
-  color: #342a78;
-  background: #f0edff;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px;
+  color: #243a68;
+  background: #eaf1ff;
   text-align: center;
   font-size: 12px;
   font-weight: 800;

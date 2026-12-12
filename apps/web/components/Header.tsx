@@ -93,7 +93,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
             <>
               <Link href="/catalog" className={styles.headerIconLink} aria-label="Поиск направлений"><Search aria-hidden="true" /></Link>
               <span className={styles.localeControl} aria-label="Язык: русский">
-                <span>Русский</span><ChevronDown aria-hidden="true" />
+                <span className={styles.ruFlag} aria-hidden="true" /><span>Русский</span><ChevronDown aria-hidden="true" />
               </span>
               <span className={styles.localeControl} aria-label="Валюта: российский рубль">
                 <span>RUB (₽)</span><ChevronDown aria-hidden="true" />
@@ -111,7 +111,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
               <Link href="/register" className="registerLink">Регистрация</Link>
             </>
           ))}
-          {isHome && <Link href="/catalog" className={styles.headerIconLink} aria-label="Открыть каталог eSIM"><ShoppingCart aria-hidden="true" /></Link>}
+          {isHome && <Link href="/catalog" className={styles.headerIconLink} aria-label="Корзина, 0 товаров"><ShoppingCart aria-hidden="true" /><span className={styles.cartCount} aria-hidden="true">0</span></Link>}
           <button className="menuButton" type="button" aria-label={open ? "Закрыть меню" : "Открыть меню"} aria-controls="site-navigation" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span /><span />
           </button>
