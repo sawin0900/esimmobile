@@ -476,7 +476,95 @@
   .reviewGrid { grid-template-columns: minmax(0, 1fr); }
   .stepArrow { display: none; }
   .step > div { padding-right: 24px; }
+}
+
+.plansSection {
+  overflow: hidden;
+  margin-top: 34px;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.plansBanner {
+  min-height: 178px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 18px;
+  padding: 26px 30px;
+  background: #eef7ff;
+}
+.plansBannerImage { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 65% 52%; }
+.plansBanner::after { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.99) 0%, rgba(255,255,255,.96) 34%, rgba(255,255,255,.76) 55%, rgba(255,255,255,.08) 100%); content: ""; }
+.plansBannerCopy { max-width: 650px; }
+.plansBannerCopy .eyebrow { margin-bottom: 8px; }
+.plansBannerCopy h2 { margin: 0; color: var(--navy); font-size: clamp(27px, 3.2vw, 40px); font-weight: 900; letter-spacing: -.045em; line-height: 1.1; text-wrap: balance; }
+.plansBannerCopy p { margin: 10px 0 0; color: var(--muted); font-size: 17px; line-height: 1.45; }
+.plansBannerLink { min-height: 54px; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; padding: 0 24px; color: var(--blue); background: #fff; box-shadow: 0 7px 20px rgba(16,38,61,.1); font-size: 17px; font-weight: 850; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
+.plansBannerLink:hover { transform: translateY(-2px); box-shadow: 0 11px 24px rgba(16,38,61,.15); }
+.plansBenefits { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 22px; margin: 13px 8px 18px; }
+.plansBenefits span { display: inline-flex; align-items: center; gap: 9px; color: var(--navy); font-size: 14px; font-weight: 750; line-height: 1.4; }
+.plansBenefits svg { width: 22px; height: 22px; flex: 0 0 auto; color: var(--blue); stroke-width: 2; }
+.plansSection > .draftNotice { margin: 0 8px 12px; font-size: 14px; }
+.plansSection .planGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.plansSection .planCard { min-height: 0; overflow: hidden; border: 1px solid rgba(16,38,61,.08); border-radius: 18px; padding: 0; box-shadow: 0 7px 20px rgba(16,38,61,.07); transition: transform .2s ease, box-shadow .2s ease; }
+.plansSection .planCard:hover { transform: translateY(-3px); box-shadow: 0 13px 28px rgba(16,38,61,.12); }
+.plansSection .planCardPopular { border-color: rgba(8,120,249,.27); box-shadow: 0 9px 24px rgba(8,120,249,.11); }
+.planPhoto { height: 142px; position: relative; flex: 0 0 auto; overflow: hidden; background: #e7f2fb; }
+.planPhoto > img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+.planCard:hover .planPhoto > img { transform: scale(1.035); }
+.popularBadge { position: absolute; top: 11px; left: 11px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 11px; color: #c91d2e; background: #fff; box-shadow: 0 3px 12px rgba(16,38,61,.12); font-size: 14px; font-weight: 850; }
+.popularBadge svg { color: #ed3444; }
+.planBody { min-height: 286px; display: flex; flex: 1; flex-direction: column; padding: 15px 15px 14px; }
+.plansSection .planTop { gap: 9px; align-items: flex-start; }
+.plansSection .planTop > div { gap: 3px; }
+.plansSection .planTop strong { font-size: 18px; }
+.plansSection .planTop small { font-size: 14px; line-height: 1.4; }
+.plansSection .price { gap: 6px; margin: 14px 0 11px; color: var(--navy); font-weight: 700; }
+.plansSection .price strong { font-size: clamp(22px, 2.1vw, 27px); }
+.plansSection .planSpecs { gap: 9px; margin-bottom: 15px; }
+.plansSection .planSpecs span { gap: 8px; font-size: 15px; line-height: 1.4; }
+.plansSection .planSpecs svg { color: #28679e; }
+.plansSection .planLink { min-height: 48px; gap: 8px; border-radius: 13px; padding: 0 10px; font-size: 15px; }
+.plansSection .planLink:hover { background: var(--navy); }
+@media (max-width: 1120px) {
+  .plansSection .planGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .plansSection { margin: 26px 14px 0; }
+  .plansBanner { min-height: 222px; align-items: flex-start; flex-direction: column; justify-content: center; gap: 14px; border-radius: 16px; padding: 21px 18px; }
+  .plansBannerImage { object-position: 68% center; }
+  .plansBanner::after { background: linear-gradient(90deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.9) 54%, rgba(255,255,255,.3) 100%); }
+  .plansBannerCopy h2 { max-width: 370px; font-size: 28px; }
+  .plansBannerCopy p { max-width: 320px; margin-top: 7px; font-size: 15px; }
+  .plansBannerLink { min-height: 44px; padding: 0 17px; font-size: 15px; }
+  .plansBenefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin: 15px 2px 16px; }
+  .plansBenefits span { align-items: flex-start; gap: 7px; font-size: 14px; }
+  .plansBenefits svg { width: 20px; height: 20px; }
+  .plansSection > .draftNotice { margin-inline: 2px; }
+  .plansSection .planGrid { display: flex; gap: 11px; overflow-x: auto; margin-right: -14px; padding: 0 14px 10px 0; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .plansSection .planGrid::-webkit-scrollbar { display: none; }
+  .plansSection .planCard { flex: 0 0 78%; scroll-snap-align: start; }
+  .planPhoto { height: 158px; }
+  .planBody { min-height: 272px; padding: 14px; }
+}
+@media (max-width: 390px) {
+  .plansSection { margin-right: 12px; margin-left: 12px; }
+  .plansBanner { min-height: 215px; padding: 18px 15px; }
+  .plansBannerCopy h2 { font-size: 25px; }
+  .plansSection .planCard { flex-basis: 84%; }
+}
+@media (max-width: 760px) {
   .stepArtwork { right: 20px; bottom: 2px; width: 42px; height: 42px; }
   .benefitGrid { grid-template-rows: none; }
   .benefitCard { min-height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plansBannerLink, .plansSection .planCard, .planPhoto > img { transition: none; }
+  .plansBannerLink:hover, .plansSection .planCard:hover { transform: none; }
 }
