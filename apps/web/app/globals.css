@@ -36,18 +36,6 @@ body {
 body:has(header[class*="homeHeader"]) { background: #f1f7ff; }
 a { color: inherit; }
 button, input, select { font: inherit; }
-.draftBanner {
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 16px;
-  color: #243a68;
-  background: #eaf1ff;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 800;
-}
 :focus-visible { outline: 3px solid #8574ed; outline-offset: 3px; }
 .pageMain { max-width: 1360px; margin: 0 auto; }
 
@@ -1933,7 +1921,6 @@ button {
 }
 
 /* Admin dashboard reference refresh */
-body:has(.adminPage) .draftBanner { display: none; }
 .adminPage { grid-template-columns: 226px minmax(0, 1fr); background: #f4f8fd; }
 .adminSidebar { padding: 18px 12px; background: #0e1b35; }
 .adminBrand { flex-wrap: nowrap; align-items: center; gap: 10px; padding: 4px 8px 23px; font-size: 14px; letter-spacing: -.02em; }

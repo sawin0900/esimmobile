@@ -47,13 +47,13 @@ test("standalone information pages restore readable headings, paragraphs, and li
   assert.match(styles, /@media \(max-width: 600px\)/);
 });
 
-test("all web pages identify the draft and remain out of search indexes", async () => {
+test("global draft banner is removed and pages remain out of search indexes", async () => {
   const [layout, robots] = await Promise.all([
     source("../app/layout.tsx"),
     source("../app/robots.ts"),
   ]);
 
-  assert.match(layout, /Черновая версия сайта/);
+  assert.doesNotMatch(layout, /Черновая версия сайта|Заказы и оплата недоступны|draftBanner/);
   assert.match(layout, /robots: \{ index: false, follow: false \}/);
   assert.match(robots, /disallow: "\/"/);
 });
