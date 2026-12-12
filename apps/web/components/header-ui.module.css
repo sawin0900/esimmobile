@@ -120,8 +120,8 @@
 .homeHeader :global(.loginLink svg) { width: 19px; height: 19px; }
 .headerIconLink { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 30px; color: #081a43; }
 .headerIconLink svg { width: 19px; height: 19px; stroke-width: 2.1; }
-.cartCount { position: absolute; top: -5px; right: -4px; min-width: 19px; height: 19px; display: grid; place-items: center; border-radius: 999px; color: #fff; background: #0878f9; font-size: 11px; font-weight: 800; line-height: 1; }
-.supportLink { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border: 1px solid #e4edf8; border-radius: 10px; color: #0b3977; background: #f5f9ff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .2s ease, border-color .2s ease, color .2s ease; }\n.supportLink:hover { border-color: #b9d5f7; color: #0866f5; background: #edf5ff; }\n.supportLink svg { width: 16px; height: 16px; stroke-width: 2; }\n.localeControl { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 0 2px 0 5px; border: 0; color: #081a43; background: transparent; font: inherit; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.supportLink { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border: 1px solid #e4edf8; border-radius: 10px; color: #0b3977; background: #f5f9ff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .2s ease, border-color .2s ease, color .2s ease; }\n.supportLink:hover { border-color: #b9d5f7; color: #0866f5; background: #edf5ff; }\n.supportLink svg { width: 16px; height: 16px; stroke-width: 2; }\n.cartCount { position: absolute; top: -5px; right: -4px; min-width: 19px; height: 19px; display: grid; place-items: center; border-radius: 999px; color: #fff; background: #0878f9; font-size: 11px; font-weight: 800; line-height: 1; }
+.localeControl { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; color: #081a43; background: transparent; font: inherit; font-size: 14px; font-weight: 650; white-space: nowrap; }
 .ruFlag { width: 19px; height: 13px; display: inline-block; border: 1px solid rgba(8, 26, 67, .08); border-radius: 2px; background: linear-gradient(to bottom, #fff 0 33.33%, #1655a8 33.33% 66.66%, #d52b1e 66.66%); }
 .localeControl img { border-radius: 2px; object-fit: cover; }
 .localeControl svg { width: 12px; height: 12px; stroke-width: 2.5; }
@@ -155,8 +155,8 @@
   .homeHeader .brandName { font-size: 15px; }
   .homeHeader :global(.headerInner) { height: 76px; padding-right: 16px; padding-left: 16px; }
   .homeHeader :global(.headerActions) { gap: 7px; }
-  .homeHeader .headerIconLink,
   .homeHeader .localeControl { display: none; }
+  .homeHeader .headerIconLink { display: inline-flex; }
   .homeCurrency { font-size: 12px; }
   .homeCurrency span { font-size: 9px; }
   .homeHeader :global(.loginLink) { height: 36px; padding: 0 9px; font-size: 16px; }
