@@ -419,9 +419,8 @@
 .stepNumber { top: 7px; right: 8px; left: auto; z-index: 2; }
 .step > div { padding-right: 32px; }
 @media (max-width: 760px) {
-  .step { padding-right: 30px; }
-  .stepNumber { top: 6px; right: 6px; }
-  .step > div { padding-right: 22px; }
+  .step { padding-right: 7px; }
+  .step > div { padding-right: 0; }
 }
 
 .step[data-tone="blue"], .benefitCard[data-tone="blue"] { --tone-accent: #0878f9; --tone-soft: #edf7ff; --tone-border: #d2e8ff; }
@@ -448,12 +447,10 @@
 .reviewDestinationPhoto img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .reviewDestinationPhoto :global(.countryFlag) { position: absolute; right: 5px; bottom: 5px; border: 2px solid #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(16,38,61,.16); }
 @media (max-width: 760px) {
-  .stepArtwork { opacity: .1; }
   .compatibilityLink { min-height: 66px; gap: 8px; padding: 9px; }
   .compatibilityAction { gap: 3px; padding: 8px; font-size: 14px; }
   .trustSection { grid-template-columns: minmax(0, 1fr); }
-  .benefitCard { min-height: 96px; }
-  .benefitArtwork { right: 6px; bottom: -12px; width: 66px; height: 66px; }
+  .reviewGrid { grid-template-columns: minmax(0, 1fr); }
   .reviewCard { min-height: 136px; padding-right: 96px; }
   .reviewDestinationPhoto { top: 10px; right: 10px; width: 74px; height: 74px; border-radius: 11px; }
 }
@@ -461,5 +458,11 @@
   .compatibilityLink { align-items: flex-start; flex-wrap: wrap; }
   .compatibilityLink > span:first-of-type { min-width: calc(100% - 36px); }
   .compatibilityAction { margin-left: auto; }
-  .benefitCard { min-height: 108px; }
+}
+.step { padding-right: 10px; }
+.step > div { padding-right: 0; }
+.trustSection { display: block; }
+.reviewGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .reviewGrid { grid-template-columns: minmax(0, 1fr); }
 }
