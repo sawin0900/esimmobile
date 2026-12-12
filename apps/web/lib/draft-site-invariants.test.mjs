@@ -29,7 +29,7 @@ test("product detail shows a demo cart while checkout remains interface-only", a
 
   assert.match(productPage, /<PurchasePanel productId=/);
   assert.match(purchasePanel, /<CartCheckoutPreview/);
-  assert.match(purchasePanel, /реальные платежи отключены/);
+  assert.match(purchasePanel, /Оплата пока отключена/);
   assert.doesNotMatch(purchasePanel, /api\/checkout|paymentUrl|Idempotency-Key/);
   assert.match(cartPreview, /Добавить в корзину/);
   assert.match(cartPreview, /Промокод ESIM10 применён/);
