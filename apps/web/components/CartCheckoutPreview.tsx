@@ -9,7 +9,6 @@ import styles from "./cart-checkout-preview.module.css";
 type CartCheckoutPreviewProps = {
   productId: string;
   productName: string;
-  priceLabel: string;
   amount: number;
   destination: string;
   internet: string;
@@ -17,7 +16,7 @@ type CartCheckoutPreviewProps = {
   demo?: boolean;
 };
 
-export default function CartCheckoutPreview({ productId, productName, priceLabel, amount, destination, internet, duration, demo = false }: CartCheckoutPreviewProps) {
+export default function CartCheckoutPreview({ productId, productName, amount, destination, internet, duration, demo = false }: CartCheckoutPreviewProps) {
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
   const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 0;
