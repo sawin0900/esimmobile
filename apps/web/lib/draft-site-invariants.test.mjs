@@ -20,21 +20,24 @@ test("legal pages are visibly drafts and do not assert unconfirmed seller facts"
   assert.match(terms, /цены, сроки, гарантии, правила оплаты и возврата .* не включены/i);
 });
 
-test("product detail shows a demo cart while checkout remains interface-only", async () => {
-  const [productPage, purchasePanel, cartPreview] = await Promise.all([
+test("product detail adds tariffs to the persistent cart without enabling checkout", async () => {
+  const [productPage, purchasePanel, cartAction, cartProvider] = await Promise.all([
     source("../app/catalog/[id]/page.tsx"),
     source("../components/PurchasePanel.tsx"),
     source("../components/CartCheckoutPreview.tsx"),
+    source("../components/CartProvider.tsx"),
   ]);
 
   assert.match(productPage, /<PurchasePanel productId=/);
   assert.match(purchasePanel, /<CartCheckoutPreview/);
   assert.match(purchasePanel, /Оплата пока отключена/);
   assert.doesNotMatch(purchasePanel, /api\/checkout|paymentUrl|Idempotency-Key/);
-  assert.match(cartPreview, /Добавить в корзину/);
-  assert.match(cartPreview, /Промокод ESIM10 применён/);
-  assert.match(cartPreview, /className=\{styles\.checkoutButton\} disabled/);
-  assert.match(cartPreview, /не отправляют данные, платежи отключены/);
+  assert.match(cartAction, /Добавить в корзину/);
+  assert.match(cartAction, /addItem\(/);
+  assert.match(cartAction, /if \(demo \|\| !safeAmount\) return/);
+  assert.match(cartAction, /href="\/cart"/);
+  assert.match(cartProvider, /localStorage/);
+  assert.doesNotMatch(cartAction, /api\/checkout|paymentUrl|Idempotency-Key/);
   assert.doesNotMatch(productPage, /<Link[^>]*>\s*(?:Купить|Оплатить|Оформить заказ)\s*<\/Link>/);
 });
 
