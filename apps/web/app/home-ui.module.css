@@ -90,7 +90,7 @@
 .reviewAuthor small { color: var(--muted); font-size: 14px; }
 
 .faqSection { margin-top: 26px; }
-.faqGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; }
+.faqGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 7px 12px; }
 .faqItem { min-width: 0; border: 1px solid rgba(16, 38, 61, .08); border-radius: 9px; padding: 0 12px; background: var(--white); }
 .faqItem summary { min-height: 39px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--navy); cursor: pointer; font-size: 14px; font-weight: 800; list-style: none; }
 .faqItem summary::-webkit-details-marker { display: none; }
