@@ -783,6 +783,9 @@
   transition: background .18s ease;
 }
 .planCardFooter a:hover { background: #0757ca; }
+.planCardFooter button { min-height: 36px; border: 1px solid #b9d7fa; border-radius: 9px; color: #075fc8; background: #f3f8ff; font-size: 11px; font-weight: 850; cursor: pointer; }
+.planCardFooter button:hover:not(:disabled) { border-color: #0878f9; background: #e8f2ff; }
+.planCardFooter button:disabled { color: #8795a7; background: #eef1f5; cursor: not-allowed; }
 .planCardFooter a:focus-visible,
 .catalogPage :global(.catalogPagination button:focus-visible),
 .catalogPage :global(.popularCatalogLinks button:focus-visible) {
