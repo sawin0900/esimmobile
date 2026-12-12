@@ -27,6 +27,7 @@ import type { Product } from "@/components/CatalogClient";
 import { countryInfo, daysWord, formatPrice, isUnlimited, trafficLabel } from "@/lib/countries";
 import { getRegionalCoverage } from "@/lib/catalog-country.mjs";
 import DestinationCarousel, { type Destination } from "@/components/DestinationCarousel";
+import headerStyles from "@/components/header-ui.module.css";
 import styles from "@/app/home-ui.module.css";
 
 type HomeExperienceProps = {
@@ -338,7 +339,7 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
       <footer className={styles.footer}>
         <div className={styles.footerMain}>
           <div className={styles.footerIntro}>
-            <Link href="/" className={styles.footerBrand} aria-label="eSIM Mobile — на главную"><Image src="/logo-esim-mobile.png" alt="" width={1774} height={887} className={styles.footerBrandLogo} /></Link>
+            <Link href="/" className={styles.footerBrand} aria-label="eSIM Mobile — на главную"><Image src="/images/esim-mobile-mark.svg" alt="" width={48} height={48} className={headerStyles.brandMark} /><span className={headerStyles.brandName}>ESIM MOBILE</span></Link>
             <p>Интернет для путешествий — сравните туристические eSIM по направлениям и условиям.</p>
             <div className={styles.paymentBlock}>
               <strong>Способы оплаты после запуска</strong>

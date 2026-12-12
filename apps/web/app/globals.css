@@ -1875,8 +1875,8 @@ button, input, select { font: inherit; }
   gap: 34px;
   padding: 28px 36px 25px;
 }
-.footerBrandLink { display: inline-flex; overflow: hidden; align-items: center; width: 164px; height: 48px; border-radius: 6px; background: #fff; }
-.footerBrandLogo { display: block; width: 164px; height: 48px; object-fit: cover; object-position: center; }
+.footerBrandLink { display: inline-flex; align-items: center; gap: 8px; width: fit-content; height: auto; border-radius: 0; background: transparent; }
+.siteFooter .footerBrandLink span { color: #fff; }
 .footerBrand p { max-width: 205px; margin: 9px 0 0; color: #d2dced; font-size: 11px; line-height: 1.5; }
 .footerColumn { gap: 8px; font-size: 10px; }
 .footerColumn strong { margin: 0 0 2px; color: #fff; font-size: 11px; }

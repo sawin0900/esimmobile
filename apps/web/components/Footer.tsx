@@ -1,13 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
+import headerStyles from "./header-ui.module.css";
 
 export default function Footer() {
   return (
     <footer className="siteFooter">
       <div className="footerInner">
         <div className="footerBrand">
-          <Link href="/" className="footerBrandLink" aria-label="eSIM Mobile — на главную">
-            <Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} className="footerBrandLogo" />
+          <Link href="/" className="brand footerBrandLink" aria-label="eSIM Mobile — на главную">
+            <Image src="/images/esim-mobile-mark.svg" alt="" width={48} height={48} className={headerStyles.brandMark} />
+            <span className={headerStyles.brandName}>ESIM MOBILE</span>
           </Link>
           <p>Международные eSIM для путешествий и бизнеса. Интернет в 200+ странах.</p>
         </div>

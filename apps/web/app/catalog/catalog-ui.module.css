@@ -871,7 +871,7 @@
 .catalogPage :global(.filterPanel) { border-color: #e1e9f2; border-radius: 13px; box-shadow: 0 6px 18px rgba(16,38,61,.045); }
 .catalogPage :global(.filterPanelTitle) { background: #f5f9ff; }
 .catalogToolbar { margin-top: 2px; }
-.planGrid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; }
+.planGrid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px; }
 .planCard { border-color: #e3ebf5; border-radius: 15px; box-shadow: 0 5px 15px rgba(16,38,61,.055); }
 .planCard:hover { box-shadow: 0 10px 24px rgba(16,38,61,.10); }
 .planCover { aspect-ratio: 1.8; }
@@ -1046,11 +1046,11 @@
 .catalogPagination .currentPage:hover { color: #fff; background: #0878f9; }
 .catalogPagination .pageArrow { color: #0878f9; font-size: 19px; }
 .pageEllipsis { padding: 0 3px; color: #75839a; font-size: 12px; }
-.catalogPage { padding-bottom: 16px; }
+.catalogPage { padding-bottom: 32px; }
 .catalogBenefits {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 0 0;
+  margin: 24px 0 0;
   overflow: hidden;
   border-radius: 12px;
   background: #eef6ff;
