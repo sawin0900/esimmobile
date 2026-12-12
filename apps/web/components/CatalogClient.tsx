@@ -8,6 +8,7 @@ import CountryFlag from "@/components/CountryFlag";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
 import { buildCatalogUrl } from "@/lib/catalog-query.mjs";
 import { isDisplayableCatalogProduct } from "@/lib/catalog-product.mjs";
+import { useCart } from "@/components/CartProvider";
 import {
   countryCountLabel,
   getRegionalCoverage,
@@ -181,6 +182,7 @@ export default function CatalogClient({
   initialPage?: number;
   initialStatus?: "success" | "error";
 }) {
+  const { addItem } = useCart();
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(products);
   const [catalogMeta, setCatalogMeta] = useState(meta);
   const [loadStatus, setLoadStatus] = useState<"loading" | "success" | "error">(initialStatus);
@@ -584,8 +586,11 @@ export default function CatalogClient({
                   </div>
                   <div className={styles.planCardFooter}>
                     <Link href={`/catalog/${encodeURIComponent(p.id)}`} aria-label={`Подробнее о тарифе для направления ${countryName}`}>
-                      Купить eSIM <ArrowRight size={15} aria-hidden="true" />
+                      Подробнее <ArrowRight size={15} aria-hidden="true" />
                     </Link>
+                    <button type="button" disabled={p.id.startsWith("demo-")} onClick={() => addItem({ productId: p.id, productName: p.name, price: Number(p.price), destination: countryName, internet: internet || "По условиям тарифа", duration: `${days} ${daysWord(days)}` })} aria-label={`Добавить тариф ${countryName} в корзину`}>
+                      В корзину
+                    </button>
                   </div>
                 </div>
               </article>
