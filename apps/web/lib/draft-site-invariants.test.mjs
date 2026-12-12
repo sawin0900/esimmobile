@@ -92,9 +92,11 @@ test("regional navigation preserves region scope and support links to contacts",
   assert.match(catalogClient, /useState<"all" \| "country" \| "region">\(initialScope\)/);
 });
 
-test("mobile home header hides secondary controls to prevent overflow", async () => {
+test("mobile home header keeps cart accessible while hiding locale controls", async () => {
   const styles = await source("../components/header-ui.module.css");
-  assert.match(styles, /@media \(max-width: 520px\)[\s\S]*?\.homeHeader \.headerIconLink,[\s\S]*?\.homeHeader \.localeControl \{\s*display: none;/);
+  const mobileRules = styles.split("@media (max-width: 520px)")[1] ?? "";
+  assert.match(mobileRules, /\.homeHeader \.localeControl \{\s*display: none;/);
+  assert.match(mobileRules, /\.homeHeader \.headerIconLink \{\s*display: inline-flex;/);
 });
 
 test("homepage links the device compatibility prompt to the existing directory", async () => {
