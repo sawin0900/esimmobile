@@ -64,7 +64,6 @@ export default function PurchasePanel({ productId, productName, price, demo = fa
       <CartCheckoutPreview
         productId={productId}
         productName={productName}
-        priceLabel={price}
         amount={Number(price.replace(/[^0-9,.-]/g, "").replace(",", "."))}
         destination={coverage}
         demo={demo}
