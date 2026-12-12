@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ShoppingCart, UserRound } from "lucide-react";
+import { useCart } from "@/components/CartProvider";
 import styles from "./header-ui.module.css";
 
 type HeaderUser = { id: string; email: string; name: string | null };
@@ -14,6 +15,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
   const [user, setUser] = useState<HeaderUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const router = useRouter();
+  const { count } = useCart();
 
   useEffect(() => {
     let active = true;
@@ -111,7 +113,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
               <Link href="/register" className="registerLink">Регистрация</Link>
             </>
           ))}
-          {isHome && <Link href="/catalog" className={styles.headerIconLink} aria-label="Корзина, 0 товаров"><ShoppingCart aria-hidden="true" /><span className={styles.cartCount} aria-hidden="true">0</span></Link>}
+          <Link href="/cart" className={styles.headerIconLink} aria-label={`Корзина, ${count} товаров`}><ShoppingCart aria-hidden="true" /><span className={styles.cartCount} aria-hidden="true">{count}</span></Link>
           <button className="menuButton" type="button" aria-label={open ? "Закрыть меню" : "Открыть меню"} aria-controls="site-navigation" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span /><span />
           </button>
