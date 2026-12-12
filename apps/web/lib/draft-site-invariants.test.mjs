@@ -76,7 +76,7 @@ test("header reflects the authenticated session instead of always showing login 
   assert.match(header, /onClick=\{logout\}/);
 });
 
-test("regional navigation preserves region scope and support links to contacts", async () => {
+test("regional navigation preserves region scope and support opens contacts", async () => {
   const [header, catalogPage, catalogClient] = await Promise.all([
     source("../components/Header.tsx"),
     source("../app/catalog/page.tsx"),
@@ -84,7 +84,7 @@ test("regional navigation preserves region scope and support links to contacts",
   ]);
 
   assert.equal((header.match(/href="\/catalog\?scope=region"/g) ?? []).length, 2);
-  assert.match(header, /href="\/contacts" onClick=\{close\}>Поддержка<\/Link>/);
+  assert.match(header, /href="\/contacts" className=\{styles\.supportLink\}/);
   assert.doesNotMatch(header, /href="\/#trust"/);
   assert.match(catalogPage, /params\.scope === "region"/);
   assert.match(catalogPage, /scope: initialScope/);
