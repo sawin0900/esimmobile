@@ -957,6 +957,63 @@
 @media(max-width:940px) { .catalogTopSearch { align-items:flex-start; flex-direction:column; gap:9px; } .catalogSearch { width:100%; flex-basis:auto; } }
 @media(max-width:520px) { .catalogSearch { min-height:49px; gap:8px; padding:0 9px; } .catalogSearch input { font-size:12px; } .submitSearch { min-height:36px; padding:0 12px; font-size:11px; } .popularCatalogLinks { flex-wrap:nowrap; width:100%; overflow-x:auto; padding-bottom:5px; } }
 
+.destinationPicker {
+  display: grid;
+  gap: 13px;
+  margin: 0 0 19px;
+  border: 1px solid #dce7f5;
+  border-radius: 17px;
+  padding: 14px 15px 13px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(24, 55, 92, .045);
+}
+.destinationPickerTop { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.destinationPicker .catalogSearch { flex: 0 1 345px; min-height: 45px; border-radius: 12px; box-shadow: none; }
+.destinationPicker .catalogSearch input { height: 43px; font-size: 12px; }
+.destinationPicker .catalogSearch > svg { width: 17px; }
+.destinationPicker .catalogSearch .submitSearch { display: none; }
+.destinationGroups { min-width: 0; flex: 1; display: flex; align-items: center; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+.destinationGroups::-webkit-scrollbar, .destinationChips::-webkit-scrollbar { display: none; }
+.destinationGroups button {
+  min-height: 39px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  padding: 0 10px;
+  color: #263d56;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.destinationGroups button:hover { background: #f3f7fd; }
+.destinationGroups .destinationGroupActive { border-color: #d5e4fb; color: #fff; background: #0878f9; }
+.destinationGroups .destinationGroupActive:hover { background: #075fce; }
+.destinationChips { min-height: 40px; flex-wrap: nowrap; overflow-x: auto; padding: 0 0 1px; }
+.destinationChips button { min-height: 37px; flex: 0 0 auto; border: 1px solid #e3ebf5; border-radius: 999px; padding: 0 12px; background: #f7faff; font-size: 11px; }
+.destinationChips button:hover, .destinationChips button.isActive { border-color: #b9d4fa; color: #075fce; background: #edf5ff; }
+.destinationGroups button:focus-visible, .destinationChips button:focus-visible { outline: 2px solid #0878f9; outline-offset: 2px; }
+@media(max-width:940px) {
+  .destinationPicker { gap: 10px; }
+  .destinationPickerTop { align-items: stretch; flex-direction: column; gap: 7px; }
+  .destinationPicker .catalogSearch { width: 100%; flex-basis: auto; }
+  .destinationGroups { padding: 2px 0; }
+  .destinationGroups button { min-height: 36px; }
+}
+@media(max-width:520px) {
+  .destinationPicker { gap: 7px; margin-bottom: 14px; border-radius: 13px; padding: 10px 10px 8px; }
+  .destinationGroups { margin: 0 -2px; }
+  .destinationGroups button { gap: 5px; padding: 0 9px; font-size: 10px; }
+  .destinationGroups button svg { width: 14px; height: 14px; }
+  .destinationChips { min-height: 36px; gap: 6px; }
+  .destinationChips button { min-height: 34px; padding: 0 10px; font-size: 10px; }
+}
+
 .catalogPagination {
   display: flex;
   align-items: center;
@@ -1165,4 +1222,21 @@
   .productImageBadges { right:7px; bottom:7px; left:7px; gap:4px; padding:6px; }
   .productImageBadges span { gap:4px; padding:5px 7px; font-size:9px; }
   .productDetailSidebar .productHowItWorks { display:block; }
+}
+
+.planGrid { grid-auto-rows: 1fr; align-items: stretch; }
+.planCard { height: 100%; min-height: 360px; border-radius: 18px; box-shadow: 0 8px 24px rgba(24, 55, 92, .075); }
+.planCover { aspect-ratio: 1.62; }
+.planCardBody { min-height: 0; padding: 13px; }
+.planTitle { min-height: 34px; gap: 9px; }
+.planTitle :global(.countryFlag) { border-radius: 4px; }
+.planTitle strong { font-size: 14px; font-weight: 850; }
+.planName { min-height: 34px; }
+@media (max-width: 820px) {
+  .planCard { min-height: 350px; }
+  .planCardBody { padding: 11px; }
+}
+@media (max-width: 480px) {
+  .planCard { min-height: 340px; }
+  .planCover { aspect-ratio: 1.45; }
 }

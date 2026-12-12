@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Database, Globe2, Search } from "lucide-react";
+import { ArrowRight, CalendarDays, Database, Flame, Globe2, Grid2X2, Landmark, MapPin, Moon, Search } from "lucide-react";
 import { countryInfo, daysWord, formatPrice, trafficLabel } from "@/lib/countries";
 import CountryFlag from "@/components/CountryFlag";
 import { loadCatalog } from "@/lib/catalog-loader.mjs";
@@ -37,6 +37,16 @@ const POPULAR_DESTINATIONS = [
   { code: "CA", name: "Канада" },
 ];
 
+const DESTINATION_GROUPS = [
+  { id: "all", label: "Все", icon: Grid2X2, codes: [] as string[] },
+  { id: "popular", label: "Популярные", icon: Flame, codes: [] as string[] },
+  { id: "europe", label: "Европа", icon: Globe2, codes: ["EU", "AL", "AD", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IS", "IE", "IT", "LV", "LI", "LT", "LU", "MT", "MC", "ME", "NL", "MK", "NO", "PL", "PT", "RO", "SM", "RS", "SK", "SI", "ES", "SE", "CH", "UA", "GB"] },
+  { id: "asia", label: "Азия", icon: MapPin, codes: ["AF", "AM", "AZ", "BH", "BD", "BT", "BN", "KH", "CN", "GE", "HK", "IN", "ID", "IR", "IQ", "IL", "JP", "JO", "KZ", "KW", "KG", "LA", "LB", "MO", "MY", "MV", "MN", "MM", "NP", "KP", "OM", "PK", "PS", "PH", "QA", "SA", "SG", "KR", "LK", "TW", "TJ", "TH", "TL", "TR", "TM", "AE", "UZ", "VN", "YE"] },
+  { id: "americas", label: "Америка", icon: Globe2, codes: ["AG", "AR", "BS", "BB", "BZ", "BO", "BR", "CA", "CL", "CO", "CR", "CU", "DM", "DO", "EC", "SV", "GD", "GT", "GY", "HT", "HN", "JM", "MX", "NI", "PA", "PY", "PE", "KN", "LC", "VC", "SR", "TT", "US", "UY", "VE"] },
+  { id: "middle-east", label: "Ближний Восток", icon: Moon, codes: ["BH", "EG", "IR", "IQ", "IL", "JO", "KW", "LB", "OM", "PS", "QA", "SA", "SY", "TR", "AE", "YE"] },
+  { id: "other", label: "Другое", icon: Landmark, codes: [] as string[] },
+] as const;
+
 const DESTINATION_COVERS: Record<string, string> = {
   TR: "/images/catalog/TR.png",
   US: "/images/catalog/US.png",
@@ -59,7 +69,7 @@ function DestinationCover({ code, name }: { code?: string; name: string }) {
   const countryCode = code?.split(",")[0]?.trim().toUpperCase() || "";
   const localCover = DESTINATION_COVERS[countryCode];
   const [imageFailed, setImageFailed] = useState(false);
-  const coverSrc = localCover || (!imageFailed && countryCode ? `/api/catalog/country-image?code=${encodeURIComponent(countryCode)}` : null);
+  const coverSrc = localCover || (!imageFailed && countryCode ? `/api/catalog/country-image?code=${encodeURIComponent(countryCode)}&v=2` : null);
 
   if (!coverSrc) {
     return <div className={styles.planCoverFallback} aria-hidden="true"><CountryFlag code={countryCode} size={54} /></div>;
@@ -176,6 +186,7 @@ export default function CatalogClient({
   const [q, setQ] = useState(initialQuery);
   const [country, setCountry] = useState(initialCountry.toUpperCase());
   const [scope, setScope] = useState<"all" | "country" | "region">(initialScope);
+  const [destinationGroup, setDestinationGroup] = useState("all");
   const [type, setType] = useState<"all" | "normal" | "unlimited">("all");
   const [sort, setSort] = useState<"price-asc" | "price-desc" | "gb-desc" | "days-desc">("price-asc");
   const [minGb, setMinGb] = useState("");
@@ -253,13 +264,29 @@ export default function CatalogClient({
   }, [catalogProducts]);
 
   const countries = useMemo(() => {
-    return catalogMeta?.countryCodes || [];
+    return catalogMeta?.countryCodes?.length
+      ? catalogMeta.countryCodes
+      : DEMO_PRODUCTS.map((product) => product.attributes.country_code || "").filter(Boolean);
   }, [catalogMeta]);
 
   const popularDestinations = useMemo(() => {
-    const available = new Set(catalogMeta?.popularDestinationCodes || []);
+    const availableCodes = catalogMeta?.popularDestinationCodes?.length
+      ? catalogMeta.popularDestinationCodes
+      : DEMO_PRODUCTS.map((product) => product.attributes.country_code || "");
+    const available = new Set(availableCodes);
     return POPULAR_DESTINATIONS.filter((destination) => available.has(destination.code));
   }, [catalogMeta]);
+
+  const groupedDestinations = useMemo(() => {
+    const group = DESTINATION_GROUPS.find((item) => item.id === destinationGroup);
+    if (!group || group.id === "all" || group.id === "popular") return popularDestinations;
+    if (group.id === "other") {
+      const knownCodes = new Set<string>(DESTINATION_GROUPS.flatMap((item) => [...item.codes]));
+      return countries.filter((code) => !knownCodes.has(code)).map((code) => ({ code, name: countryInfo(code).name }));
+    }
+    const codes = new Set<string>(group.codes);
+    return popularDestinations.filter((destination) => codes.has(destination.code));
+  }, [countries, destinationGroup, popularDestinations]);
 
   const total = catalogMeta?.total ?? uniqueProducts.length;
   const catalogTotal = catalogMeta?.catalogTotal ?? uniqueProducts.length;
@@ -291,23 +318,38 @@ export default function CatalogClient({
 
   return (
     <div className={styles.catalogDiscovery}>
-      <div className={styles.catalogTopSearch}>
-        <form className={styles.catalogSearch} onSubmit={event => { event.preventDefault(); setPage(1); }}>
-          <Search size={20} aria-hidden="true" />
-          <input
-            type="search"
-            value={q}
-            onChange={e => { setPage(1); setQ(e.target.value); }}
-            placeholder="Найдите страну, регион или тариф"
-            aria-label="Поиск страны или тарифа"
-          />
-          {q && <button className={styles.clearSearch} type="button" onClick={() => { setPage(1); setQ(""); }} aria-label="Очистить поиск">×</button>}
-          <button className={styles.submitSearch} type="submit">Найти <ArrowRight size={15} aria-hidden="true" /></button>
-        </form>
-        {loadStatus === "success" && popularDestinations.length > 0 && (
-          <div className={`popularCatalogLinks ${styles.popularCatalogLinks}`} aria-label="Популярные направления">
-            <span className={styles.popularLabel}>Популярные:</span>
-            {popularDestinations.map((destination) => (
+      <section className={styles.destinationPicker} aria-label="Поиск и выбор направления">
+        <div className={styles.destinationPickerTop}>
+          <form className={styles.catalogSearch} onSubmit={event => { event.preventDefault(); setPage(1); }}>
+            <Search size={20} aria-hidden="true" />
+            <input
+              type="search"
+              value={q}
+              onChange={e => { setPage(1); setQ(e.target.value); }}
+              placeholder="Найдите страну, регион или тариф..."
+              aria-label="Поиск страны, региона или тарифа"
+            />
+            {q && <button className={styles.clearSearch} type="button" onClick={() => { setPage(1); setQ(""); }} aria-label="Очистить поиск">×</button>}
+            <button className={styles.submitSearch} type="submit">Найти <ArrowRight size={15} aria-hidden="true" /></button>
+          </form>
+          <nav className={styles.destinationGroups} aria-label="Категории направлений">
+            {DESTINATION_GROUPS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={destinationGroup === id ? styles.destinationGroupActive : ""}
+                aria-pressed={destinationGroup === id}
+                onClick={() => setDestinationGroup(id)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </nav>
+        </div>
+        {groupedDestinations.length > 0 && (
+          <div className={`popularCatalogLinks ${styles.destinationChips}`} aria-label="Страны и регионы">
+            {groupedDestinations.map((destination) => (
               <button
                 key={destination.code}
                 type="button"
@@ -320,7 +362,7 @@ export default function CatalogClient({
             ))}
           </div>
         )}
-      </div>
+      </section>
       <div className={`${styles.catalogLayout} catalogLayout`}>
       <details className={`filterPanel ${styles.mobileCatalogEnhancement}`} ref={filterPanelRef}>
         <summary className="filterPanelTitle">
@@ -452,7 +494,7 @@ export default function CatalogClient({
                       <DestinationCover code={product.attributes.country_code} name={countryName} />
                     </div>
                     <div className={styles.planCardBody}>
-                      <div className={styles.planTitle}><CountryFlag code={product.attributes.country_code} size={22} /><strong title={countryName}>{countryName}</strong></div>
+                      <div className={styles.planTitle}><CountryFlag code={product.attributes.country_code} size={26} /><strong title={countryName}>{countryName}</strong></div>
                       <p className={styles.planName}>{product.name}</p>
                       <div className={styles.planPrice}><span>от</span><strong>{price} <small>₽</small></strong></div>
                       <div className={styles.planFacts}>
@@ -520,7 +562,7 @@ export default function CatalogClient({
                 </div>
                 <div className={styles.planCardBody}>
                   <div className={styles.planTitle}>
-                    <CountryFlag code={p.attributes?.country_code} size={22} />
+                    <CountryFlag code={p.attributes?.country_code} size={26} />
                     <strong title={countryName}>{countryName}</strong>
                   </div>
                   <p className={styles.planName} title={p.name}>{p.name}</p>

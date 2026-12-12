@@ -2,6 +2,26 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  BadgePercent,
+  CalendarDays,
+  ClipboardList,
+  Headset,
+  CreditCard,
+  FileText,
+  Globe2,
+  LayoutDashboard,
+  Receipt,
+  RefreshCw,
+  Settings2,
+  ShoppingCart,
+  Smartphone,
+  TicketPercent,
+  UsersRound,
+  WalletCards,
+  Webhook,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import EnotPaymentSettings from "./enot-payment-settings";
 import PaymentProviders from "./payment-providers";
 import AdminDashboard from "../../components/AdminDashboard";
@@ -12,17 +32,32 @@ type Row = Record<string, any>;
 const tabs: { id: Tab; label: string }[] = [
   { id: "overview", label: "Обзор" },
   { id: "orders", label: "Заказы" },
-  { id: "payments", label: "Платежи" },
   { id: "users", label: "Пользователи" },
+  { id: "catalog", label: "Тарифы eSIM" },
   { id: "esims", label: "Профили eSIM" },
-  { id: "catalog", label: "Каталог FoxReload" },
-  { id: "finance", label: "Финансы" },
-  { id: "audit", label: "Журнал действий" },
-  { id: "webhooks", label: "Вебхуки" },
+  { id: "payments", label: "Платежи" },
+  { id: "finance", label: "Финансы и аналитика" },
   { id: "integrations", label: "Интеграции" },
   { id: "paymentProviders", label: "Платёжные системы" },
   { id: "enot", label: "Оплата ENOT" },
+  { id: "webhooks", label: "Вебхуки" },
+  { id: "audit", label: "Журнал действий" },
 ];
+
+const tabIcons: Record<Tab, LucideIcon> = {
+  overview: LayoutDashboard,
+  orders: ShoppingCart,
+  payments: CreditCard,
+  users: UsersRound,
+  esims: Smartphone,
+  catalog: Globe2,
+  finance: WalletCards,
+  audit: FileText,
+  webhooks: Webhook,
+  integrations: Settings2,
+  enot: BadgePercent,
+  paymentProviders: Receipt,
+};
 
 const labels: Record<string, string> = {
   awaiting_payment: "Ожидает оплаты", payment_review: "Проверка оплаты", paid: "Оплачен",
@@ -263,19 +298,31 @@ export default function AdminPage() {
   return (
     <main className="adminPage">
       <aside className="adminSidebar">
-        <Link href="/" className="adminBrand"><span>eSIM</span> MOBILE <small>CONTROL CENTER</small></Link>
+        <Link href="/" className="adminBrand"><span className="adminBrandIcon"><Smartphone aria-hidden="true" /></span><span className="adminBrandCopy">ESIM MOBILE<small>АДМИН-ПАНЕЛЬ</small></span></Link>
         <div className="adminSideCaption">УПРАВЛЕНИЕ</div>
         <nav className="adminNav" aria-label="Разделы админ-панели">
-          {tabs.map(item => <button key={item.id} className={tab === item.id ? "isActive" : ""} onClick={() => setTab(item.id)}>{item.label}</button>)}
+          {tabs.map(item => {
+            const Icon = tabIcons[item.id];
+            return <button key={item.id} type="button" className={tab === item.id ? "isActive" : ""} aria-pressed={tab === item.id} onClick={() => setTab(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span>{item.id === "orders" && Number(data?.totals?.orders) > 0 && <small>{Number(data?.totals?.orders).toLocaleString("ru-RU")}</small>}</button>;
+          })}
         </nav>
-        <nav className="adminNav" aria-label="Поддержка и продажи"><Link href="/admin/support">Обращения покупателей</Link><Link href="/admin/promos">Промокоды</Link><Link href="/admin/reconciliation">Очередь сверки</Link></nav>
-        <div className="adminSideBottom"><span>Безопасное управление</span><small>Цены сохраняются только как черновики. Платежи и закупки не запускаются</small><Link href="/">← На сайт</Link></div>
+        <div className="adminSideCaption">ДОПОЛНИТЕЛЬНО</div>
+        <nav className="adminNav adminNavSecondary" aria-label="Дополнительные разделы">
+          <Link href="/admin/support"><Headset aria-hidden="true" /><span>Обращения</span></Link>
+          <Link href="/admin/promos"><TicketPercent aria-hidden="true" /><span>Промокоды</span></Link>
+          <Link href="/admin/reconciliation"><ClipboardList aria-hidden="true" /><span>Очередь сверки</span></Link>
+        </nav>
+        <div className="adminSideBottom"><span>Безопасное управление</span><small>Платежи и закупки остаются отключёнными до отдельного допуска.</small><Link href="/">На сайт <span aria-hidden="true">↗</span></Link></div>
       </aside>
 
       <section className="adminMain">
         <header className="adminTopbar">
-          <div><span className="adminEyebrow">ESIM MOBILE / ADMIN</span><h1>{tabs.find(item => item.id === tab)?.label}</h1></div>
-          <div className="adminTopActions">{admin && <span>{admin.email}</span>}<button onClick={refresh} disabled={loading}>Обновить данные</button></div>
+          <div><h1>{tabs.find(item => item.id === tab)?.label}</h1></div>
+          <div className="adminTopActions">
+            <span className="adminDateFilter"><CalendarDays aria-hidden="true" />Последние 30 дней</span>
+            <button type="button" onClick={refresh} disabled={loading}><RefreshCw aria-hidden="true" />Обновить</button>
+            <span className="adminHeaderProfile"><span className="adminProfileAvatar"><UsersRound aria-hidden="true" /></span><span><strong>Администратор</strong><small>{admin?.email || "Управление магазином"}</small></span></span>
+          </div>
         </header>
 
         {error && <div className="adminAlert" role="alert">{error}{error.includes("войдите") && <Link href="/login">Войти</Link>}</div>}

@@ -75,49 +75,56 @@
   }
 }
 
-.brandLogo {
+.brandMark {
   display: block;
-  width: 176px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   flex: 0 0 auto;
-  object-fit: cover;
-  object-position: center;
 }
-.homeHeader .brandLogo { width: 154px; height: 46px; }
-.homeHeader {
-  height: 62px !important;
-  width: calc(100% - 36px);
-  max-width: 1440px;
-  margin: 14px auto 0;
-  border: 1px solid #dce4ea;
-  border-radius: 18px;
-  background: #fff !important;
-  box-shadow: 0 5px 18px rgba(8, 26, 67, .07);
-}
-.homeHeader :global(.headerInner) {
-  height: 62px;
-  max-width: 1440px;
-  grid-template-columns: 170px minmax(0, 1fr) auto;
-  gap: 12px;
-  padding: 0 4.5%;
-}
-.homeHeader :global(.brand) { color: #10263d; }
-.homeHeader :global(.mainNav) { gap: clamp(10px, 1.6vw, 23px); }
-.homeHeader :global(.mainNav a) { display: inline-flex; align-items: center; gap: 3px; color: #081a43; font-size: 16px; font-weight: 500; white-space: nowrap; }
-.homeHeader :global(.mainNav a svg) { width: 11px; height: 11px; stroke-width: 2.5; }
-.homeHeader :global(.mainNav a:hover) { color: #0878f9; }
-.homeHeader :global(.headerActions) { gap: 11px; }
-.homeHeader :global(.registerLink) { display: none !important; }
-.homeHeader :global(.loginLink) { height: 36px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-left: 1px solid rgba(7, 27, 69, .12); border-radius: 0; padding: 0 0 0 10px; color: #081a43; background: transparent; font-size: 16px; font-weight: 500; white-space: nowrap; }
-.homeHeader :global(.loginLink svg) { width: 15px; height: 15px; }
-.headerIconLink { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 30px; color: #081a43; }
-.headerIconLink svg { width: 16px; height: 16px; stroke-width: 2.2; }
-.localeControl { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; color: #081a43; background: transparent; font: inherit;   font-size: 10px;
-  font-weight: 700;
+.brandName {
+  color: #081a43;
+  font-size: 16px;
+  font-weight: 850;
+  letter-spacing: -.045em;
+  line-height: 1;
   white-space: nowrap;
 }
+.homeHeader .brandMark { width: 46px; height: 46px; }
+.homeHeader .brandName { font-size: 18px; }
+.homeHeader {
+  width: 100%;
+  max-width: none;
+  height: 90px !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff !important;
+  box-shadow: 0 4px 14px rgba(8, 26, 67, .06);
+}
+.homeHeader :global(.headerInner) {
+  width: 100%;
+  max-width: 1440px;
+  height: 90px;
+  grid-template-columns: 190px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 0 3.3%;
+}
+.homeHeader :global(.brand) { color: #10263d; }
+.homeHeader :global(.mainNav) { justify-content: flex-start; gap: clamp(12px, 1.55vw, 23px); }
+.homeHeader :global(.mainNav a) { display: inline-flex; align-items: center; gap: 3px; color: #081a43; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.homeHeader :global(.mainNav a svg) { width: 11px; height: 11px; stroke-width: 2.5; }
+.homeHeader :global(.mainNav a:hover) { color: #0878f9; }
+.homeHeader :global(.headerActions) { gap: 13px; }
+.homeHeader :global(.registerLink) { display: none !important; }
+.homeHeader :global(.loginLink) { height: 36px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 0; padding: 0; color: #081a43; background: transparent; font-size: 18px; font-weight: 600; white-space: nowrap; }
+.homeHeader :global(.loginLink svg) { width: 19px; height: 19px; }
+.headerIconLink { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 30px; color: #081a43; }
+.headerIconLink svg { width: 19px; height: 19px; stroke-width: 2.1; }
+.cartCount { position: absolute; top: -5px; right: -4px; min-width: 19px; height: 19px; display: grid; place-items: center; border-radius: 999px; color: #fff; background: #0878f9; font-size: 11px; font-weight: 800; line-height: 1; }
+.localeControl { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; color: #081a43; background: transparent; font: inherit; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.ruFlag { width: 19px; height: 13px; display: inline-block; border: 1px solid rgba(8, 26, 67, .08); border-radius: 2px; background: linear-gradient(to bottom, #fff 0 33.33%, #1655a8 33.33% 66.66%, #d52b1e 66.66%); }
 .localeControl img { border-radius: 2px; object-fit: cover; }
-.localeControl svg { width: 11px; height: 11px; stroke-width: 2.5; }
+.localeControl svg { width: 12px; height: 12px; stroke-width: 2.5; }
 .homeHeader :global(.menuButton) { display: none; width: 36px; height: 36px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid rgba(7, 27, 69, .12); border-radius: 9px; background: #fff; cursor: pointer; }
 .homeHeader :global(.menuButton span) { width: 17px; height: 2px; border-radius: 2px; background: #081a43; }
 .homeDrawer .panel { border-radius: 0; background: #fff; }
@@ -127,9 +134,12 @@
 .homeDrawer .ghost { color: #081a43; }
 
 @media (max-width: 1100px) {
-  .homeHeader :global(.headerInner) { padding-right: 3%; padding-left: 3%; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 9px; }
+  .homeHeader .brandMark { width: 42px; height: 42px; }
+  .homeHeader .brandName { font-size: 16px; }
+  .homeHeader :global(.headerInner) { padding-right: 3%; padding-left: 3%; grid-template-columns: 165px minmax(0, 1fr) auto; gap: 9px; }
   .homeHeader :global(.mainNav) { gap: 10px; }
-  .homeHeader :global(.mainNav a) { font-size: 16px; }
+  .homeHeader :global(.mainNav a) { font-size: 14px; }
+  .homeHeader :global(.headerActions) { gap: 8px; }
 }
 
 @media (max-width: 900px) {
@@ -140,7 +150,10 @@
 }
 
 @media (max-width: 520px) {
-  .homeHeader :global(.headerInner) { padding-right: 16px; padding-left: 16px; }
+  .homeHeader { height: 76px !important; }
+  .homeHeader .brandMark { width: 38px; height: 38px; }
+  .homeHeader .brandName { font-size: 15px; }
+  .homeHeader :global(.headerInner) { height: 76px; padding-right: 16px; padding-left: 16px; }
   .homeHeader :global(.headerActions) { gap: 7px; }
   .homeHeader .headerIconLink,
   .homeHeader .localeControl { display: none; }

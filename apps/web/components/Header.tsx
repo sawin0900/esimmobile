@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Search, ShoppingCart, UserRound } from "lucide-react";
+import { ChevronDown, ShoppingCart, UserRound } from "lucide-react";
 import styles from "./header-ui.module.css";
 
 type HeaderUser = { id: string; email: string; name: string | null };
@@ -66,7 +66,8 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
     <header className={isHome ? `siteHeader ${styles.homeHeader}` : "siteHeader"}>
       <div className="headerInner">
         <Link href="/" className="brand" aria-label="eSIM Mobile">
-          <Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} priority className={styles.brandLogo} />
+          <Image src="/images/esim-mobile-mark.svg" alt="" width={48} height={48} priority className={styles.brandMark} />
+          <span className={styles.brandName}>ESIM MOBILE</span>
         </Link>
         <nav id="site-navigation" className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
           {isHome ? (
@@ -91,9 +92,8 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
         <div className="headerActions">
           {isHome && (
             <>
-              <Link href="/catalog" className={styles.headerIconLink} aria-label="Поиск направлений"><Search aria-hidden="true" /></Link>
               <span className={styles.localeControl} aria-label="Язык: русский">
-                <span>Русский</span><ChevronDown aria-hidden="true" />
+                <span className={styles.ruFlag} aria-hidden="true" /><span>Русский</span><ChevronDown aria-hidden="true" />
               </span>
               <span className={styles.localeControl} aria-label="Валюта: российский рубль">
                 <span>RUB (₽)</span><ChevronDown aria-hidden="true" />
@@ -111,7 +111,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
               <Link href="/register" className="registerLink">Регистрация</Link>
             </>
           ))}
-          {isHome && <Link href="/catalog" className={styles.headerIconLink} aria-label="Открыть каталог eSIM"><ShoppingCart aria-hidden="true" /></Link>}
+          {isHome && <Link href="/catalog" className={styles.headerIconLink} aria-label="Корзина, 0 товаров"><ShoppingCart aria-hidden="true" /><span className={styles.cartCount} aria-hidden="true">0</span></Link>}
           <button className="menuButton" type="button" aria-label={open ? "Закрыть меню" : "Открыть меню"} aria-controls="site-navigation" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span /><span />
           </button>
