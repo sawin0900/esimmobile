@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Search, ShoppingCart, UserRound } from "lucide-react";
+import { ChevronDown, ShoppingCart, UserRound } from "lucide-react";
 import styles from "./header-ui.module.css";
 
 type HeaderUser = { id: string; email: string; name: string | null };
@@ -66,7 +66,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
     <header className={isHome ? `siteHeader ${styles.homeHeader}` : "siteHeader"}>
       <div className="headerInner">
         <Link href="/" className="brand" aria-label="eSIM Mobile">
-          <Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} priority unoptimized className={styles.brandLogo} />
+          <Image src="/images/esim-mobile-logo.png" alt="" width={1774} height={887} priority quality={100} sizes="(max-width: 520px) 145px, (max-width: 1100px) 160px, 180px" className={styles.brandLogo} />
         </Link>
         <nav id="site-navigation" className={open ? "mainNav isOpen" : "mainNav"} aria-label="Основная навигация">
           {isHome ? (
@@ -91,7 +91,6 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
         <div className="headerActions">
           {isHome && (
             <>
-              <Link href="/catalog" className={styles.headerIconLink} aria-label="Поиск направлений"><Search aria-hidden="true" /></Link>
               <span className={styles.localeControl} aria-label="Язык: русский">
                 <span className={styles.ruFlag} aria-hidden="true" /><span>Русский</span><ChevronDown aria-hidden="true" />
               </span>
