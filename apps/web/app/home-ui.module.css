@@ -245,13 +245,15 @@
 .homeTrustStrip strong { color: #10263d; font-size: 14px; font-weight: 850; }
 .homeTrustStrip small { color: #5c6a78; font-size: 14px; line-height: 1.3; }
 .destinationSection { margin-top: 24px; }
-.destinationSection :global(.destinationTrack) { gap: 10px; }
-.destinationSection :global(.destinationCard) { flex-basis: calc((100% - 70px) / 8); height: auto; overflow: visible; border-radius: 12px; background: transparent; box-shadow: none; }
-.destinationSection :global(.destinationCard > img) { height: 76px; display: block; border-radius: 10px; }
+.destinationSection :global(.destinationTrack) { gap: 12px; align-items: stretch; }
+.destinationSection :global(.destinationCard) { flex-basis: calc((100% - 84px) / 7); height: 194px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(16, 38, 61, .08); border-radius: 18px; background: #fff; box-shadow: 0 8px 22px rgba(16, 38, 61, .08); transition: transform .2s ease, box-shadow .2s ease; }
+.destinationSection :global(.destinationCard:hover) { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(16, 38, 61, .13); }
+.destinationSection :global(.destinationCard > img) { width: 100%; height: 142px; flex: 0 0 142px; display: block; object-fit: cover; }
 .destinationSection :global(.destinationOverlay) { display: none; }
-.destinationSection :global(.destinationMeta) { position: static; justify-content: center; gap: 6px; padding: 5px 2px 0; color: #10263d; }
-.destinationSection :global(.destinationFlag) { width: 22px; height: 22px; border: 0; background: transparent; }
-.destinationSection :global(.destinationMeta strong) { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.destinationSection :global(.destinationMeta) { position: static; min-height: 51px; display: flex; flex: 1; align-items: center; justify-content: center; gap: 9px; padding: 7px 10px; color: #10263d; }
+.destinationSection :global(.destinationFlag) { width: auto; height: auto; display: flex; flex: 0 0 auto; overflow: visible; border: 0; border-radius: 0; background: transparent; }
+.destinationSection :global(.destinationFlag .countryFlag) { border-radius: 4px; }
+.destinationSection :global(.destinationMeta strong) { overflow: hidden; font-size: 15px; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
 .destinationSection :global(.destinationArrow) { width: 36px; height: 36px; }
 .destinationSection :global(.destinationArrowPrev) { left: -18px; }
 .destinationSection :global(.destinationArrowNext) { right: -18px; }
@@ -271,8 +273,8 @@
   .homeTrustStrip > div > svg { width: 23px; height: 23px; }
   .homeTrustStrip strong { font-size: 14px; }
   .homeTrustStrip small { font-size: 14px; }
-  .destinationSection :global(.destinationCard) { flex-basis: 128px; }
-  .destinationSection :global(.destinationCard > img) { height: 72px; }
+  .destinationSection :global(.destinationCard) { flex-basis: 156px; height: 180px; }
+  .destinationSection :global(.destinationCard > img) { height: 128px; flex-basis: 128px; }
 }
 
 .homePage {

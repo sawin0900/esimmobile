@@ -452,7 +452,7 @@ export default function CatalogClient({
                       <DestinationCover code={product.attributes.country_code} name={countryName} />
                     </div>
                     <div className={styles.planCardBody}>
-                      <div className={styles.planTitle}><CountryFlag code={product.attributes.country_code} size={22} /><strong title={countryName}>{countryName}</strong></div>
+                      <div className={styles.planTitle}><CountryFlag code={product.attributes.country_code} size={26} /><strong title={countryName}>{countryName}</strong></div>
                       <p className={styles.planName}>{product.name}</p>
                       <div className={styles.planPrice}><span>от</span><strong>{price} <small>₽</small></strong></div>
                       <div className={styles.planFacts}>
@@ -520,7 +520,7 @@ export default function CatalogClient({
                 </div>
                 <div className={styles.planCardBody}>
                   <div className={styles.planTitle}>
-                    <CountryFlag code={p.attributes?.country_code} size={22} />
+                    <CountryFlag code={p.attributes?.country_code} size={26} />
                     <strong title={countryName}>{countryName}</strong>
                   </div>
                   <p className={styles.planName} title={p.name}>{p.name}</p>

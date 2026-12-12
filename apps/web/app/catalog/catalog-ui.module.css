@@ -1166,3 +1166,20 @@
   .productImageBadges span { gap:4px; padding:5px 7px; font-size:9px; }
   .productDetailSidebar .productHowItWorks { display:block; }
 }
+
+.planGrid { grid-auto-rows: 1fr; align-items: stretch; }
+.planCard { height: 100%; min-height: 360px; border-radius: 18px; box-shadow: 0 8px 24px rgba(24, 55, 92, .075); }
+.planCover { aspect-ratio: 1.62; }
+.planCardBody { min-height: 0; padding: 13px; }
+.planTitle { min-height: 34px; gap: 9px; }
+.planTitle :global(.countryFlag) { border-radius: 4px; }
+.planTitle strong { font-size: 14px; font-weight: 850; }
+.planName { min-height: 34px; }
+@media (max-width: 820px) {
+  .planCard { min-height: 350px; }
+  .planCardBody { padding: 11px; }
+}
+@media (max-width: 480px) {
+  .planCard { min-height: 340px; }
+  .planCover { aspect-ratio: 1.45; }
+}
