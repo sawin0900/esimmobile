@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ShoppingCart, UserRound } from "lucide-react";
+import { ChevronDown, Headset, ShoppingCart, UserRound } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import styles from "./header-ui.module.css";
 
@@ -78,7 +78,6 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
               <Link href="/catalog?scope=region" onClick={close}>Региональные eSIM <ChevronDown aria-hidden="true" /></Link>
               <Link href="/catalog?q=global" onClick={close}>Глобальная eSIM</Link>
               <Link href="/#how" onClick={close}>Как это работает</Link>
-              <Link href="/contacts" onClick={close}>Поддержка</Link>
             </>
           ) : (
             <>
@@ -94,6 +93,7 @@ export default function Header({ variant = "default" }: { variant?: "default" | 
         <div className="headerActions">
           {isHome && (
             <>
+              <Link href="/contacts" className={styles.supportLink} aria-label="Поддержка"><Headset aria-hidden="true" /><span>Поддержка</span></Link>
               <span className={styles.localeControl} aria-label="Язык: русский">
                 <span className={styles.ruFlag} aria-hidden="true" /><span>Русский</span><ChevronDown aria-hidden="true" />
               </span>
