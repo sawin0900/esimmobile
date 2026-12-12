@@ -37,28 +37,30 @@ const fallbackPlans = [
   { code: null, name: "Глобальная eSIM", price: "1 990", data: "20 ГБ", period: "30 дней", coverage: "200+ стран", href: "/catalog?q=global" },
 ];
 const benefits = [
-  { icon: Globe2, title: "Для нужного направления", text: "Сравните тарифы по стране или региону поездки" },
-  { icon: ShieldCheck, title: "Условия до покупки", text: "Объём интернета и срок указаны в карточке тарифа" },
-  { icon: Smartphone, title: "Цифровая SIM-карта", text: "Без пластика — установите профиль на совместимое устройство" },
-  { icon: Headphones, title: "Помощь с выбором", text: "Проверьте совместимость и задайте вопрос поддержке" },
+  { icon: Globe2, title: "Для нужного направления", text: "Сравните тарифы по стране или региону поездки", tone: "blue" },
+  { icon: ShieldCheck, title: "Условия до покупки", text: "Объём интернета и срок указаны в карточке тарифа", tone: "teal" },
+  { icon: Smartphone, title: "Цифровая SIM-карта", text: "Без пластика — установите профиль на совместимое устройство", tone: "violet" },
+  { icon: Headphones, title: "Помощь с выбором", text: "Проверьте совместимость и задайте вопрос поддержке", tone: "orange" },
 ];
 const steps = [
-  { icon: MapPin, title: "Выберите страну", text: "Найдите страну или регион" },
-  { icon: Layers3, title: "Подберите тариф", text: "Сравните условия и срок" },
-  { icon: QrCode, title: "Получите QR-код", text: "После запуска оформления" },
-  { icon: Smartphone, title: "Установите eSIM", text: "Следуйте инструкции" },
+  { icon: MapPin, illustration: Globe2, title: "Выберите страну", text: "Найдите страну или регион", tone: "blue" },
+  { icon: Layers3, illustration: Wifi, title: "Подберите тариф", text: "Сравните условия и срок", tone: "violet" },
+  { icon: QrCode, illustration: QrCode, title: "Получите QR-код", text: "После запуска оформления", tone: "teal" },
+  { icon: Smartphone, illustration: Check, title: "Установите eSIM", text: "Следуйте инструкции", tone: "orange" },
 ];
 const customerReviews = [
   {
     quote: "Пользуюсь eSIM MOBILE уже не первый раз. Быстрое подключение, стабильный интернет и отличная цена!",
     name: "Анна К.",
     destination: "Турция",
+    code: "TR",
     initials: "А",
   },
   {
     quote: "Отличный сервис! Купил eSIM для поездки в ОАЭ, подключился за пару минут. Удобно и выгодно.",
     name: "Иван М.",
     destination: "ОАЭ",
+    code: "AE",
     initials: "И",
   },
 ];
@@ -195,19 +197,20 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
             <h2 id="how-title">Интернет за четыре простых шага</h2>
           </div>
           <div className={styles.stepsGrid}>
-            {steps.map(({ icon: Icon, title, text }, index) => (
-              <article className={styles.step} key={title}>
+            {steps.map(({ icon: Icon, illustration: Illustration, title, text, tone }, index) => (
+              <article className={styles.step} data-tone={tone} key={title}>
                 <span className={styles.stepIcon}><Icon size={25} aria-hidden="true" /></span>
                 <span className={styles.stepNumber}>{String(index + 1).padStart(2, "0")}</span>
                 <div><strong>{title}</strong><small>{text}</small></div>
+                <span className={styles.stepArtwork} aria-hidden="true"><Illustration size={92} strokeWidth={1.4} /></span>
                 {index < steps.length - 1 && <ArrowRight className={styles.stepArrow} size={17} aria-hidden="true" />}
               </article>
             ))}
           </div>
           <Link className={styles.compatibilityLink} href="/compatible-devices-esim">
-            <Smartphone size={18} aria-hidden="true" />
+            <Smartphone size={20} aria-hidden="true" />
             <span><strong>Подойдёт ли ваше устройство?</strong><small>Найдите модель в списке и проверьте особенности её версии перед покупкой.</small></span>
-            <ArrowRight size={16} aria-hidden="true" />
+            <span className={styles.compatibilityAction}>Проверить устройство <ArrowRight size={16} aria-hidden="true" /></span>
           </Link>
         </section>
 
@@ -218,10 +221,11 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
               <h2>Почему выбирают eSIM Mobile</h2>
             </div>
             <div className={styles.benefitGrid}>
-              {benefits.map(({ icon: Icon, title, text }) => (
-                <article className={styles.benefitCard} key={title}>
+              {benefits.map(({ icon: Icon, title, text, tone }) => (
+                <article className={styles.benefitCard} data-tone={tone} key={title}>
                   <span><Icon size={20} aria-hidden="true" /></span>
                   <div><strong>{title}</strong><small>{text}</small></div>
+                  <Icon className={styles.benefitArtwork} size={82} strokeWidth={1.4} aria-hidden="true" />
                 </article>
               ))}
             </div>
@@ -232,18 +236,28 @@ export default function HomeExperience({ products, destinations }: HomeExperienc
               <ArrowRight size={17} aria-hidden="true" />
             </div>
             <div className={styles.reviewGrid}>
-              {customerReviews.map((review) => (
-                <article className={styles.reviewCard} key={review.name}>
-                  <div className={styles.reviewStars} role="img" aria-label="5 из 5 звёзд">
-                    {Array.from({ length: 5 }, (_, index) => <Star key={index} size={15} fill="currentColor" aria-hidden="true" />)}
-                  </div>
-                  <blockquote>«{review.quote}»</blockquote>
-                  <div className={styles.reviewAuthor}>
-                    <span className={styles.reviewAvatar} aria-hidden="true">{review.initials}</span>
-                    <span><strong>{review.name}</strong><small>{review.destination}</small></span>
-                  </div>
-                </article>
-              ))}
+              {customerReviews.map((review) => {
+                const destination = featuredDestinations.find((item) => item.code === review.code);
+                return (
+                  <article className={styles.reviewCard} key={review.name}>
+                    <div className={styles.reviewStars} role="img" aria-label="5 из 5 звёзд">
+                      {Array.from({ length: 5 }, (_, index) => <Star key={index} size={15} fill="currentColor" aria-hidden="true" />)}
+                    </div>
+                    {destination && (
+                      <div className={styles.reviewDestinationPhoto}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={destination.image} alt={`Пейзаж направления: ${review.destination}`} />
+                        <CountryFlag code={review.code} size={22} />
+                      </div>
+                    )}
+                    <blockquote>«{review.quote}»</blockquote>
+                    <div className={styles.reviewAuthor}>
+                      <span className={styles.reviewAvatar} aria-hidden="true">{review.initials}</span>
+                      <span><strong>{review.name}</strong><small>{review.destination}</small></span>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </aside>
         </section>
