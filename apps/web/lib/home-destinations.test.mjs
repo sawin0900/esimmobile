@@ -9,7 +9,6 @@ test("uses available destination facets in the requested homepage order", () => 
     { name: "Турция", code: "TR", image: "/images/turkey.jpg" },
     { name: "Япония", code: "JP", image: "/images/tokyo.jpg" },
     { name: "Франция", code: "FR", image: "/images/france-home.png" },
-    { name: "Испания", code: "ES", image: "/images/spain-home.png" },
   ]);
 });
 
