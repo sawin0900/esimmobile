@@ -155,8 +155,8 @@
   .homeHeader .brandName { font-size: 15px; }
   .homeHeader :global(.headerInner) { height: 76px; padding-right: 16px; padding-left: 16px; }
   .homeHeader :global(.headerActions) { gap: 7px; }
-  .homeHeader .headerIconLink,
   .homeHeader .localeControl { display: none; }
+  .homeHeader .headerIconLink { display: inline-flex; }
   .homeCurrency { font-size: 12px; }
   .homeCurrency span { font-size: 9px; }
   .homeHeader :global(.loginLink) { height: 36px; padding: 0 9px; font-size: 16px; }
